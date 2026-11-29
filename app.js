@@ -303,6 +303,7 @@
   let itemPurity = 0;
   let reachedQualityId = "standard";
   let turnNumber = 1;
+  let maxTurns = 3;
   let turnEnergy = 3;
   let maxTurnEnergy = 3;
   let currentIntentId = "overload_light";
@@ -315,7 +316,7 @@
   // Per-Turn & Per-Order Modifiers
   let cardsPlayedThisTurn = 0;
   let lastCardTypeThisTurn = null;
-  let turnPurityMult = 1;
+  let turnPurityBonus = 0;
   let stardustTurnMult = false;
   let pressureLockedThisTurn = false;
   let intentNullified = false;
@@ -338,7 +339,7 @@
 
   let pineResinActive = false;
   let sealWaxActive = false;
-  let anchorActive = false;
+  let anchorTurnsLeft = 0;
   let brandyActive = false;
 
   // ==========================================================================
@@ -436,11 +437,20 @@
     return Math.round((map[5] || 4000) * Math.pow(1.4, Math.max(0, nightNum - 5)));
   }
 
+  function getConsumableScale(nightNum) {
+    const map = NIGHT_SCALE.consumableByNextNight || {};
+    if (nightNum <= 1) return map[1] || 20;
+    if (nightNum === 2) return map[2] || 55;
+    if (nightNum === 3) return map[3] || 650;
+    if (nightNum === 4) return map[4] || 8000;
+    return Math.round((map[5] || 22000) * Math.pow(1.4, Math.max(0, nightNum - 5)));
+  }
+
   function getConsumableCost(item, nightNum) {
-    const scale = getPrepScale(nightNum || nextNightToPlay || gameState.night || 1);
+    const scale = getConsumableScale(nightNum || nextNightToPlay || gameState.night || 1);
     const raw = (item.baseCost || 4) * scale;
     const step = raw >= 10000 ? 1000 : raw >= 500 ? 50 : 10;
-    return Math.max(10, Math.round(raw / step) * step);
+    return Math.max(20, Math.round(raw / step) * step);
   }
 
   function getShopRerollCost(nightNum) {
@@ -1495,14 +1505,36 @@
     return Math.max(0, (card.energy || 0) + (entry && entry.frozen ? 1 : 0));
   }
 
+  function getMaxPurity() {
+    return CONFIG.maxPurity || 160;
+  }
+
+  function addItemRepair(amount) {
+    const before = itemRepair;
+    itemRepair = Math.max(0, Math.min(repairTarget, itemRepair + Math.round(amount || 0)));
+    return itemRepair - before;
+  }
+
+  function addItemPurity(amount) {
+    const before = itemPurity;
+    itemPurity = Math.max(0, Math.min(getMaxPurity(), itemPurity + Math.round(amount || 0)));
+    return itemPurity - before;
+  }
+
+  function isAnchorProtected() {
+    return anchorTurnsLeft > 0;
+  }
+
   function isInForgeZone() {
-    return itemPressure >= (CONFIG.forgeZoneMin || 60) && itemPressure < maxPressure;
+    return itemPressure >= (CONFIG.forgeZoneMin || 65) && itemPressure < maxPressure;
   }
 
   function getPurityGainMultiplier() {
-    const forgeMult = isInForgeZone() ? 1.5 : 1;
-    const starMult = stardustTurnMult ? 2 : 1;
-    return forgeMult * turnPurityMult * starMult;
+    let bonus = 0;
+    if (isInForgeZone()) bonus += 0.4;
+    if (turnPurityBonus > 0) bonus += turnPurityBonus;
+    if (stardustTurnMult) bonus += 0.5;
+    return 1 + bonus;
   }
 
   function setWorkbenchAlert(text, mode) {
@@ -1658,6 +1690,39 @@
     updateChatButtonVisibility();
   }
 
+  function handleOrderTimeout() {
+    const timedOutItem = activeCustomer;
+    if (!timedOutItem) return;
+    workbenchOverlay.classList.add("hidden");
+    phase = "reaction";
+    lastOrderSucceeded = false;
+
+    const net = -materialSpent;
+    gameState.vault = Math.max(0, gameState.vault + net);
+    nightNet += net;
+    nightBrokenCount += 1;
+
+    const remLanterns = changeLanterns(-1, `工期逾時未能完修「${timedOutItem.itemName}」`);
+    saveState();
+    refreshHud();
+
+    SoundEngine.playSfx("error");
+    triggerShake();
+    const lanternMsg = remLanterns <= 0 ? "｜最後一盞夜燈熄滅！" : `｜夜燈 -1（剩 ${remLanterns}）`;
+    showToast(`⌛ 工期逾時退單！損失耗材 ${formatMoney(materialSpent)}${lanternMsg}`, "negative");
+    historyLog.push({
+      type: "choice",
+      speaker: `逾時退單｜${timedOutItem.guestName}`,
+      text: `${timedOutItem.itemName} 未能在 ${maxTurns} 回合工期內完修遭退單（耗材淨損 ${formatSignedMoney(net)}，夜燈剩 ${remLanterns}）`
+    });
+    applyPortraits("richter_dim", timedOutItem.guestKey);
+    showDialogueLine(
+      timedOutItem.guestName,
+      "「太慢了，利希塔……天都快亮了卻連基本結構都沒修好，這件魔導具我還是另請高明吧。」"
+    );
+    updateChatButtonVisibility();
+  }
+
   function evaluateMoodAndProfit() {
     const isRepaired = itemRepair >= repairTarget;
     const qTier = getQualityTier(itemPurity);
@@ -1669,7 +1734,7 @@
     if (teaCardBudgetPct > 0) budgetPctMod += teaCardBudgetPct;
     if (isOldFriend) budgetPctMod += 10;
     if (nightEventBuff && nightEventBuff.budgetPct) budgetPctMod += nightEventBuff.budgetPct;
-    if (brandyActive) budgetPctMod += 25;
+    if (brandyActive) budgetPctMod += 22;
     if (sealWaxActive) budgetPctMod += 15;
     if (bargainLevelUsed > 0) {
       budgetPctMod += bargainLevelUsed >= 3 ? 28 : bargainLevelUsed === 2 ? 18 : 10;
@@ -1701,7 +1766,7 @@
       (qTier.haggleBoost || 0) +
       bargainBoost +
       (nightEventBuff && nightEventBuff.haggleMod ? nightEventBuff.haggleMod : 0) +
-      (brandyActive ? 25 : 0) +
+      (brandyActive ? 22 : 0) +
       (sealWaxActive ? 15 : 0) +
       (hasSynergy("frugal_broker") ? 15 : 0);
 
@@ -1733,7 +1798,7 @@
     const qualityMultBonus = Math.round(currentPrice * Math.max(0, qTier.multiplier - 1));
     const royalBonus =
       hasSynergy("royal_atelier") && isHighQuality && mood === "happy"
-        ? Math.round((currentPrice + qualityMultBonus) * 0.3)
+        ? Math.round((currentPrice + qualityMultBonus) * 0.25)
         : 0;
     const engraverBonus = hasEquipped("engraver") && isHighQuality ? calcPctValue(15, 10) : 0;
     const varnishBonus = hasEquipped("amber_varnish") ? calcPctValue(10, 6) : 0;
@@ -1756,7 +1821,7 @@
       nightEventBuff && nightEventBuff.orderBonusPct
         ? calcPctValue(nightEventBuff.orderBonusPct, 10)
         : 0;
-    const brandyHighFee = brandyActive && dealChance > 0 && dealChance < 100 ? calcPctValue(20, 15) : 0;
+    const brandyHighFee = brandyActive && dealChance > 0 && dealChance < 100 ? calcPctValue(18, 15) : 0;
     const sealWaxFee = sealWaxActive ? calcPctValue(10, 6) : 0;
 
     const totalBonus =
@@ -1820,14 +1885,14 @@
     wbRarityBadge.textContent =
       baseRarity === "legendary" ? "★★★★+ 傳說真品" : `${rMeta.badge} ‧ 鑑定升階`;
 
-    itemPurity += 20;
+    addItemPurity(12);
     checkQualityMilestone(silentBanner);
     flashRune("icefire");
     SoundEngine.playSfx("rune");
     if (!silentBanner) {
       showEpicBanner(
         sourceLabel || "APPRAISAL // 古紋析出",
-        `💎 隱藏古紋升階！估價躍升至 ${formatMoney(activeSuggestPrice)}（靈韻 +20）`,
+        `💎 隱藏古紋升階！估價躍升至 ${formatMoney(activeSuggestPrice)}（靈韻 +12）`,
         "storm"
       );
     }
@@ -1848,12 +1913,12 @@
       parts.push(`修復 +${rep}${rMult > 1 ? "▲" : ""}`);
     }
     if (card.purityToRepairPct) {
-      const projectedPurity = itemPurity + Math.round((card.purity || 0) * pMult);
+      const projectedPurity = Math.min(getMaxPurity(), itemPurity + Math.round((card.purity || 0) * pMult));
       const rep = Math.round(projectedPurity * card.purityToRepairPct * rMult);
       parts.push(`靈韻轉修 +${rep}`);
     }
     if (card.pressure) {
-      if (card.pressure > 0 && (pressureLockedThisTurn || anchorActive)) {
+      if (card.pressure > 0 && (pressureLockedThisTurn || isAnchorProtected())) {
         parts.push("魔壓鎖定(0)");
       } else {
         parts.push(`魔壓 ${card.pressure > 0 ? `+${card.pressure}` : card.pressure}`);
@@ -1868,11 +1933,15 @@
       parts.push(`連牌靈韻 +${extra}`);
     }
     if (card.comboPurity) {
-      parts.push(cardsPlayedThisTurn > 0 ? `靈韻 +${Math.round(card.comboPurity * pMult)}` : "連牌靈韻+10");
+      parts.push(
+        cardsPlayedThisTurn > 0
+          ? `靈韻 +${Math.round(card.comboPurity * pMult)}`
+          : `連牌靈韻+${card.comboPurity}`
+      );
     }
-    if (card.purityMultIfForgeOrFine) {
-      const activeCond = isInForgeZone() || itemPurity >= 35;
-      parts.push(activeCond ? "總靈韻 ×1.5★" : "臨界/良作靈韻×1.5");
+    if (card.forgeBonusPurity) {
+      const bonus = Math.round(card.forgeBonusPurity * pMult);
+      parts.push(isInForgeZone() ? `臨界再 +${bonus}★` : `臨界區再+${card.forgeBonusPurity}韻`);
     }
     if (card.draw) parts.push(`抽 ${card.draw} 牌`);
     if (card.energyGain) parts.push(`精力 +${card.energyGain}`);
@@ -1903,14 +1972,14 @@
     if (doubleNextCard) parts.push(`<span class="buff-pill">🔥 下牌連發 ×2</span>`);
     if (nextRepairMult > 1) parts.push(`<span class="buff-pill">🔍 下修 ×${nextRepairMult}</span>`);
     if (freeCardPlaysLeft > 0) parts.push(`<span class="buff-pill">👁️ 下 ${freeCardPlaysLeft} 牌 0 精力</span>`);
-    if (turnPurityMult > 1 || stardustTurnMult) {
-      const m = Math.round(turnPurityMult * (stardustTurnMult ? 2 : 1) * 100);
-      parts.push(`<span class="buff-pill">✨ 本回靈韻 ${m}%</span>`);
+    if (turnPurityBonus > 0 || stardustTurnMult) {
+      const bonusPct = Math.round(((turnPurityBonus || 0) + (stardustTurnMult ? 0.5 : 0)) * 100);
+      parts.push(`<span class="buff-pill">✨ 本回靈韻 +${bonusPct}%</span>`);
     }
     if (pressureLockedThisTurn) parts.push(`<span class="buff-pill">🗜️ 本回魔壓鎖定</span>`);
-    if (anchorActive) parts.push(`<span class="buff-pill">🪨 岩心免反動</span>`);
+    if (anchorTurnsLeft > 0) parts.push(`<span class="buff-pill">🪨 岩心免反動（剩 ${anchorTurnsLeft} 回）</span>`);
     if (pineResinActive) parts.push(`<span class="buff-pill">🌲 本單免耗材</span>`);
-    if (brandyActive) parts.push(`<span class="buff-pill">🥂 陳釀議價 +25%</span>`);
+    if (brandyActive) parts.push(`<span class="buff-pill">🥂 陳釀議價 +22%</span>`);
     if (sealWaxActive) parts.push(`<span class="buff-pill">🕯️ 封蠟 +15%預算</span>`);
     if (bargainLevelUsed >= 3) parts.push(`<span class="buff-pill">💬 談判奧義保底</span>`);
     if (nightEventBuff && nightEventBuff.label) {
@@ -1926,13 +1995,24 @@
   }
 
   function renderWorkbenchMetersAndBlueprint() {
-    wbTurnBadge.textContent = `第 ${turnNumber} 回合`;
+    const isLastTurn = turnNumber >= maxTurns;
+    wbTurnBadge.textContent = isLastTurn
+      ? `⏳ 末回（${turnNumber} / ${maxTurns}）`
+      : `第 ${turnNumber} / ${maxTurns} 回合`;
+    wbTurnBadge.classList.toggle("last-turn", isLastTurn);
     wbDeckBadge.textContent = `牌庫 ${drawPile.length} / 棄 ${discardPile.length}`;
     wbMatCostBadge.textContent = `耗材：${formatMoneyShort(materialSpent)}`;
 
     // Intent banner
     const intent = INTENTS[currentIntentId] || INTENTS.overload_light;
-    if (intentNullified || anchorActive) {
+    if (isLastTurn) {
+      wbIntentBanner.className = "wb-intent-banner kind-overload";
+      wbIntentText.textContent =
+        itemRepair >= repairTarget
+          ? `⏳ 工期最後回合：可打完剩餘手牌後「💰 敲定收銀」交件！`
+          : `⏳ 工期最後回合：務必在本回合推滿修復進度，否則將逾時退單！`;
+      wbIntentBanner.title = "此為本筆委託最後回合，無法再延展工期！";
+    } else if (intentNullified || isAnchorProtected()) {
       wbIntentBanner.className = "wb-intent-banner nullified";
       wbIntentText.textContent = `✅ 本回合反動已化解（原：${intent.icon} ${intent.name}）`;
       wbIntentBanner.title = "本回合結束不會觸發魔導具反動！";
@@ -1949,20 +2029,24 @@
       "wb-svg-mount deck-svg-mount" +
       (inDanger ? " in-danger" : inForge ? " in-forge" : itemRepair >= repairTarget ? " repaired" : "");
 
-    // 1. Repair Meter
+    // 1. Repair Meter (Strictly capped at repairTarget)
     const repPct = Math.min(100, Math.round((itemRepair / Math.max(1, repairTarget)) * 100));
-    wbRepairVal.textContent = `${itemRepair} / ${repairTarget}（${repPct}%）`;
+    wbRepairVal.textContent =
+      itemRepair >= repairTarget
+        ? `${repairTarget} / ${repairTarget}（已完修）`
+        : `${itemRepair} / ${repairTarget}（${repPct}%）`;
     wbRepairFill.style.width = `${repPct}%`;
     wbRepairFill.classList.toggle("done", itemRepair >= repairTarget);
 
-    // 2. Pressure Meter + Forge Zone Band (60 .. maxPressure - 5)
+    // 2. Pressure Meter + Forge Zone Band (forgeZoneMin .. maxPressure - 1)
+    const fMin = CONFIG.forgeZoneMin || 65;
     const pPct = Math.min(100, Math.round((itemPressure / Math.max(1, maxPressure)) * 100));
     wbPressureVal.textContent = `${itemPressure} / ${maxPressure}`;
     wbPressureFill.style.width = `${pPct}%`;
     wbPressureFill.className =
       "meter-fill pressure" + (inDanger ? " danger" : inForge ? " in-forge" : "");
-    const fStartPct = Math.round(((CONFIG.forgeZoneMin || 60) / maxPressure) * 100);
-    const fWidthPct = Math.max(8, Math.round(((maxPressure - 5 - (CONFIG.forgeZoneMin || 60)) / maxPressure) * 100));
+    const fStartPct = Math.round((fMin / maxPressure) * 100);
+    const fWidthPct = Math.max(8, Math.round(((maxPressure - 1 - fMin) / maxPressure) * 100));
     if (wbForgeBand) {
       wbForgeBand.style.left = `${fStartPct}%`;
       wbForgeBand.style.width = `${fWidthPct}%`;
@@ -1970,16 +2054,17 @@
     if (wbForgeZoneTag) {
       wbForgeZoneTag.classList.toggle("active", inForge);
       wbForgeZoneTag.textContent = inForge
-        ? "★ 臨界淬鍊中：靈韻 +50%！"
-        : `${CONFIG.forgeZoneMin || 60}～${maxPressure - 5} 臨界靈韻+50%`;
+        ? "★ 臨界淬鍊中：靈韻 +40%！"
+        : `${fMin}～${maxPressure - 1} 臨界靈韻+40%`;
     }
 
-    // 3. Purity Meter + Quality Tier
+    // 3. Purity Meter + Quality Tier (Strictly capped at maxPurity = 160)
+    const maxPur = getMaxPurity();
     const qTier = getQualityTier(itemPurity);
-    const purPct = Math.min(100, Math.round((itemPurity / 125) * 100));
+    const purPct = Math.min(100, Math.round((itemPurity / maxPur) * 100));
     wbQualityTag.textContent = `${qTier.label} ×${qTier.multiplier}`;
     wbQualityTag.className = `quality-tier-tag tier-${qTier.id}`;
-    wbPurityVal.textContent = `${itemPurity}（良35 / 逸75 / 傳125）`;
+    wbPurityVal.textContent = `${itemPurity} / ${maxPur}（良40 / 逸95 / 傳${maxPur}）`;
     wbPurityFill.style.width = `${purPct}%`;
   }
 
@@ -1987,12 +2072,35 @@
     wbEnergyPill.textContent = `⚡ 精力 ${"◆".repeat(Math.min(6, turnEnergy))}${"◇".repeat(Math.max(0, maxTurnEnergy - turnEnergy))} ${turnEnergy}/${maxTurnEnergy}`;
     wbEnergyPill.classList.toggle("empty", turnEnergy <= 0);
 
+    const isLastTurn = turnNumber >= maxTurns;
+    const isRepaired = itemRepair >= repairTarget;
+    if (isLastTurn) {
+      if (isRepaired) {
+        btnEndTurn.disabled = true;
+        btnEndTurn.textContent = "⏳ 末回・請收銀";
+        btnEndTurn.classList.remove("timeout-btn", "pulse-suggest");
+        btnEndTurn.title = "已達最後回合且完成修復，請於下方點擊「敲定收銀」交件！";
+      } else {
+        btnEndTurn.disabled = false;
+        btnEndTurn.textContent = "⌛ 逾時放棄退單";
+        btnEndTurn.classList.add("timeout-btn");
+        btnEndTurn.title = "無法於工期內修完：點擊將賠付已用耗材並熄滅 1 盞夜燈。";
+      }
+    } else {
+      btnEndTurn.disabled = false;
+      btnEndTurn.textContent = "結束回合 →";
+      btnEndTurn.classList.remove("timeout-btn");
+      btnEndTurn.title = "棄掉剩餘手牌、結算魔導具反動並進入下一回合";
+    }
+
     wbHandRow.innerHTML = "";
     wbHandRow.classList.toggle("many", handCards.length >= 5);
 
     if (handCards.length === 0) {
-      wbHandRow.innerHTML = `<div class="hand-empty-note">本回合手牌已出盡，請點擊右上角「結束回合 →」抽取新牌（或施展法術／秘藥過牌）</div>`;
-      btnEndTurn.classList.add("pulse-suggest");
+      wbHandRow.innerHTML = isLastTurn
+        ? `<div class="hand-empty-note">${isRepaired ? "末回手牌已出盡，請點擊下方「💰 敲定收銀」交付成品！" : "末回手牌已出盡且尚未完修（可施展法術／秘藥補救，或點擊右上角逾時退單）"}</div>`
+        : `<div class="hand-empty-note">本回合手牌已出盡，請點擊右上角「結束回合 →」抽取新牌（或施展法術／秘藥過牌）</div>`;
+      btnEndTurn.classList.toggle("pulse-suggest", !isLastTurn || !isRepaired);
       return;
     }
 
@@ -2049,7 +2157,7 @@
       wbHandRow.appendChild(btn);
     });
 
-    btnEndTurn.classList.toggle("pulse-suggest", !anyPlayable);
+    btnEndTurn.classList.toggle("pulse-suggest", !anyPlayable && (!isLastTurn || !isRepaired));
   }
 
   function playHandCard(handIdx) {
@@ -2081,9 +2189,9 @@
       logNotes.push("矮人古爐返能 +1⚡");
     }
 
-    // 中央商會衡法: playing 0-energy cards stacks completion bonus (+8% up to +40%)
+    // 中央商會衡法: playing 0-energy cards stacks completion bonus (+6% up to +30%)
     if (hasSynergy("frugal_broker") && effEnergy === 0) {
-      zeroCostBonusPct = Math.min(40, zeroCostBonusPct + 8);
+      zeroCostBonusPct = Math.min(30, zeroCostBonusPct + 6);
       logNotes.push(`商會衡法賞金 +${zeroCostBonusPct}%`);
     }
 
@@ -2093,7 +2201,7 @@
       curIntent &&
       curIntent.sameTypeBacklash &&
       !intentNullified &&
-      !anchorActive &&
+      !isAnchorProtected() &&
       !pressureLockedThisTurn &&
       !hasEquipped("tuning_fork") &&
       lastCardTypeThisTurn &&
@@ -2120,72 +2228,64 @@
     let totalPur = 0;
     let totalDraw = 0;
     let ventedFromHigh = false;
+    const fMin = CONFIG.forgeZoneMin || 65;
 
     for (let t = 0; t < castTimes; t++) {
       const pMult = getPurityGainMultiplier();
       const rMult = nextRepairMult || 1;
       const pressureBefore = itemPressure;
+      const wasInForge = isInForgeZone();
       let didRepair = false;
 
       if (card.ventPressureToRepairPct) {
         const vented = itemPressure;
         itemPressure = 0;
-        const rep = Math.round(vented * card.ventPressureToRepairPct * rMult);
-        itemRepair += rep;
+        const rep = addItemRepair(vented * card.ventPressureToRepairPct * rMult);
         totalRep += rep;
-        didRepair = rep > 0;
-        if (pressureBefore >= (CONFIG.forgeZoneMin || 60)) ventedFromHigh = true;
+        didRepair = vented > 0;
+        if (pressureBefore >= fMin) ventedFromHigh = true;
       }
 
       if (card.repair) {
-        const rep = Math.round(card.repair * rMult);
-        itemRepair += rep;
+        const rep = addItemRepair(card.repair * rMult);
         totalRep += rep;
         didRepair = true;
       }
 
       if (card.pressure) {
         if (card.pressure > 0) {
-          if (!pressureLockedThisTurn && !anchorActive) {
+          if (!pressureLockedThisTurn && !isAnchorProtected()) {
             itemPressure += card.pressure;
           }
         } else {
           itemPressure = Math.max(0, itemPressure + card.pressure);
-          if (pressureBefore >= (CONFIG.forgeZoneMin || 60) && itemPressure < 30) {
+          if (pressureBefore >= fMin && itemPressure < 30) {
             ventedFromHigh = true;
           }
         }
       }
 
       if (card.purity) {
-        const pur = Math.round(card.purity * pMult);
-        itemPurity += pur;
-        totalPur += pur;
+        totalPur += addItemPurity(card.purity * pMult);
       }
 
       if (card.purityPerPlayed && playedBeforeThis > 0) {
-        const extra = Math.round(card.purityPerPlayed * playedBeforeThis * pMult);
-        itemPurity += extra;
-        totalPur += extra;
+        totalPur += addItemPurity(card.purityPerPlayed * playedBeforeThis * pMult);
       }
 
       if (card.comboPurity && playedBeforeThis > 0) {
-        const extra = Math.round(card.comboPurity * pMult);
-        itemPurity += extra;
-        totalPur += extra;
+        totalPur += addItemPurity(card.comboPurity * pMult);
+      }
+
+      if (card.forgeBonusPurity && wasInForge) {
+        totalPur += addItemPurity(card.forgeBonusPurity * pMult);
+        logNotes.push("金墨臨界淬成★");
       }
 
       if (card.purityToRepairPct) {
-        const rep = Math.round(itemPurity * card.purityToRepairPct * rMult);
-        itemRepair += rep;
+        const rep = addItemRepair(itemPurity * card.purityToRepairPct * rMult);
         totalRep += rep;
         didRepair = rep > 0;
-      }
-
-      if (card.purityMultIfForgeOrFine && (isInForgeZone() || itemPurity >= 35)) {
-        const beforePur = itemPurity;
-        itemPurity = Math.round(itemPurity * card.purityMultIfForgeOrFine);
-        totalPur += itemPurity - beforePur;
       }
 
       if (didRepair && nextRepairMult > 1) {
@@ -2222,19 +2322,17 @@
         }
       }
 
-      // 二級匠師秘印: playing pressure-reducing / venting card adds +10 repair & +10 purity
+      // 二級匠師秘印: playing pressure-reducing / venting card adds +8 repair & +6 purity
       if (hasSynergy("arcane_alchemy") && ((card.pressure || 0) < 0 || card.ventPressureToRepairPct)) {
-        itemRepair += 10;
-        itemPurity += 10;
-        totalRep += 10;
-        totalPur += 10;
-        logNotes.push("二級秘印 +10修/+10韻");
+        totalRep += addItemRepair(8);
+        totalPur += addItemPurity(6);
+        logNotes.push("二級秘印 +8修/+6韻");
       }
 
       if (checkPressureExplosion()) return;
     }
 
-    // 奧伊薩斯特靜脈式: dropping pressure from >=60 to <30 grants +1 energy & draw 1!
+    // 奧伊薩斯特靜脈式: dropping pressure from >=65 to <30 grants +1 energy & draw 1!
     if (ventedFromHigh && hasSynergy("zero_loss")) {
       turnEnergy += 1;
       totalDraw += drawCards(1);
@@ -2242,18 +2340,17 @@
       logNotes.push("靜脈式卸壓循環 +1⚡ 抽1牌！");
     }
 
-    // 北街舊匠工約: 3rd card played each turn draws 1 & adds +12 purity
+    // 北街舊匠工約: 3rd card played each turn draws 1 & adds +8 purity
     if (hasSynergy("street_craft") && cardsPlayedThisTurn === 3 && !streetCraftTriggeredThisTurn) {
       streetCraftTriggeredThisTurn = true;
       totalDraw += drawCards(1);
-      itemPurity += 12;
-      totalPur += 12;
-      logNotes.push("北街舊匠工約 抽1牌・靈韻+12");
+      totalPur += addItemPurity(8);
+      logNotes.push("北街舊匠工約 抽1牌・靈韻+8");
     }
 
     checkQualityMilestone(false);
 
-    if (card.ventPressureToRepairPct || card.doubleNextCard || card.purityMultIfForgeOrFine) {
+    if (card.ventPressureToRepairPct || card.doubleNextCard || card.forgeBonusPurity) {
       SoundEngine.playSfx("rune");
       flashRune();
     } else {
@@ -2280,11 +2377,20 @@
 
   function endWorkbenchTurn() {
     if (!activeCustomer || phase !== "workbench") return;
+    // Turn limit enforcement: cannot stall past maxTurns!
+    if (turnNumber >= maxTurns) {
+      if (itemRepair >= repairTarget) {
+        setWorkbenchAlert("⏳ 已達工期最後回合且已完修，請點擊下方「💰 敲定收銀」交件！", "synergy");
+        return;
+      }
+      handleOrderTimeout();
+      return;
+    }
     const intent = INTENTS[currentIntentId] || INTENTS.overload_light;
 
     let endMsg = "";
     let endMode = "";
-    if (!intentNullified && !anchorActive) {
+    if (!intentNullified && !isAnchorProtected()) {
       const notes = [];
       if (intent.pressureDelta > 0 && !pressureLockedThisTurn) {
         itemPressure += intent.pressureDelta;
@@ -2312,6 +2418,8 @@
       SoundEngine.playSfx("tick");
     }
 
+    if (anchorTurnsLeft > 0) anchorTurnsLeft -= 1;
+
     // Advance turn & draw fresh hand
     turnNumber += 1;
     const intentList = Array.isArray(activeCustomer.intents) && activeCustomer.intents.length
@@ -2325,7 +2433,7 @@
     turnEnergy = maxTurnEnergy;
     cardsPlayedThisTurn = 0;
     lastCardTypeThisTurn = null;
-    turnPurityMult = 1;
+    turnPurityBonus = 0;
     stardustTurnMult = false;
     pressureLockedThisTurn = false;
     intentNullified = false;
@@ -2348,8 +2456,13 @@
     if (waxLampRescuedNow) {
       waxLampRescuedNow = false;
       setWorkbenchAlert("🕯️ 蜂蠟暖燈座護持：反動瞬間穩住爆裂徵兆，魔壓回落至 75（本單限 1 次）！", "synergy");
+    } else if (turnNumber >= maxTurns) {
+      setWorkbenchAlert(
+        `${endMsg ? `${endMsg}｜` : ""}⏳ 已進入最後第 ${turnNumber}/${maxTurns} 回合，務必收尾完修並敲定收銀！`,
+        "danger"
+      );
     } else {
-      setWorkbenchAlert(endMsg || `第 ${turnNumber} 回合開始，已補滿精力並抽取 4 張工法手牌。`, endMode);
+      setWorkbenchAlert(endMsg || `第 ${turnNumber} / ${maxTurns} 回合開始，已補滿精力並抽取 4 張工法手牌。`, endMode);
     }
     renderWorkbenchAll();
   }
@@ -2372,7 +2485,7 @@
         const item = getConsumableById(cid);
         const alreadyActive =
           (cid === "stardust_powder" && stardustTurnMult) ||
-          (cid === "earth_anchor" && anchorActive) ||
+          (cid === "earth_anchor" && isAnchorProtected()) ||
           (cid === "imperial_brandy" && brandyActive) ||
           (cid === "pine_resin_pack" && pineResinActive) ||
           (cid === "guild_seal_wax" && sealWaxActive);
@@ -2399,7 +2512,7 @@
     if (!item) return;
 
     if (cid === "stardust_powder" && stardustTurnMult) return;
-    if (cid === "earth_anchor" && anchorActive) return;
+    if (cid === "earth_anchor" && isAnchorProtected()) return;
     if (cid === "imperial_brandy" && brandyActive) return;
     if (cid === "pine_resin_pack" && pineResinActive) return;
     if (cid === "guild_seal_wax" && sealWaxActive) return;
@@ -2409,10 +2522,10 @@
 
     if (cid === "pine_resin_pack") {
       pineResinActive = true;
-      itemPressure = Math.max(0, itemPressure - 30);
+      itemPressure = Math.max(0, itemPressure - 24);
       SoundEngine.playSfx("tap");
-      setWorkbenchAlert("🌲 拆開北境松脂急救包：本單全牌免耗材，並立刻壓降魔壓 -30！", "synergy");
-      showToast("🌲 松脂急救包！全免耗材・魔壓 -30", "synergy");
+      setWorkbenchAlert("🌲 拆開北境松脂急救包：本單全牌免耗材，並立刻壓降魔壓 -24！", "synergy");
+      showToast("🌲 松脂急救包！全免耗材・魔壓 -24", "synergy");
     } else if (cid === "mint_snuff") {
       const mRes = gainRichterMana(1, "薄荷鼻煙");
       const drawn = drawCards(2);
@@ -2433,25 +2546,25 @@
       stardustTurnMult = true;
       flashRune();
       SoundEngine.playSfx("rune");
-      setWorkbenchAlert("🧪 灑上星塵濃縮魔粉：本回合所有工法牌獲得的靈韻純度直接 ×2！", "synergy");
-      showToast("🧪 星塵魔粉！本回合靈韻翻倍 ×2", "synergy");
+      setWorkbenchAlert("🧪 灑上星塵濃縮魔粉：本回合所有工法牌獲得的靈韻純度額外 +50%（加算）！", "synergy");
+      showToast("🧪 星塵魔粉！本回合靈韻 +50%", "synergy");
     } else if (cid === "earth_anchor") {
-      anchorActive = true;
+      anchorTurnsLeft = 2;
       itemPressure = 0;
       intentNullified = true;
       handCards.forEach((h) => (h.frozen = false));
       flashEarthMagic();
       SoundEngine.playSfx("earth");
       triggerShake();
-      setWorkbenchAlert("🪨 矮人岩心定錨啟動：魔壓歸零、解凍全手牌，本單全程免疫反動與爆裂！", "synergy");
-      showToast("🪨 岩心定錨！魔壓歸零・全程免反動", "synergy");
+      setWorkbenchAlert("🪨 矮人岩心定錨啟動：魔壓歸零、解凍全手牌，連續 2 回合免疫反動與共振！", "synergy");
+      showToast("🪨 岩心定錨！魔壓歸零・連 2 回免反動", "synergy");
     } else if (cid === "imperial_brandy") {
       brandyActive = true;
       SoundEngine.playSfx("bell");
-      setWorkbenchAlert("🥂 斟上帝國陳釀白蘭地：本單預算 +25%、議價 +25%，高價談成再 +20% 賞金！", "synergy");
+      setWorkbenchAlert("🥂 斟上帝國陳釀白蘭地：本單預算 +22%、議價 +22%，高價談成再 +18% 賞金！", "synergy");
       showToast("🥂 帝國陳釀生效！開價上限與議價大增", "synergy");
     } else if (cid === "mana_vial") {
-      const mRes = gainRichterMana(3, "魔力晶瓶");
+      const mRes = gainRichterMana(2, "魔力晶瓶");
       turnEnergy += 1;
       flashRune();
       SoundEngine.playSfx("rune");
@@ -2459,15 +2572,15 @@
       setWorkbenchAlert(`🔮 飲下濃縮魔力晶瓶：回魔 +${mRes.gained} ◆${overNote}，且本回合額外 +1 精力！`, "synergy");
       showToast(`🔮 魔力晶瓶！回魔 +${mRes.gained} ◆・本回 +1⚡`, "synergy");
     } else if (cid === "bottled_lightning") {
-      itemRepair += 45;
-      itemPurity += 35;
+      const repGain = addItemRepair(30);
+      const purGain = addItemPurity(16);
       Particles.triggerLightning();
       flashRune("lightning");
       SoundEngine.playSfx("thunder");
       triggerShake();
       checkQualityMilestone(false);
-      setWorkbenchAlert("⚡ 拔開北境封雷瓶：天雷直灌修復 +45、靈韻 +35（零魔壓增幅）！", "synergy");
-      showToast("⚡ 北境封雷瓶！修復 +45・靈韻 +35", "synergy");
+      setWorkbenchAlert(`⚡ 拔開北境封雷瓶：天雷直灌修復 +${repGain}、靈韻 +${purGain}（零魔壓增幅）！`, "synergy");
+      showToast(`⚡ 北境封雷瓶！修復 +${repGain}・靈韻 +${purGain}`, "synergy");
     }
 
     historyLog.push({
@@ -2556,25 +2669,25 @@
       const curIntent = INTENTS[currentIntentId];
       const wasDangerous = curIntent && (curIntent.kind === "overload" || curIntent.kind === "resonance") && !intentNullified;
       const drop = lv >= 3 ? 55 : lv === 2 ? 45 : 35;
-      const rep = (lv >= 3 ? 22 : lv === 2 ? 16 : 10) + (rank.level >= 5 ? 12 : 0);
+      const repRaw = (lv >= 3 ? 22 : lv === 2 ? 16 : 10) + (rank.level >= 5 ? 10 : 0);
       const pressureBefore = itemPressure;
       itemPressure = Math.max(0, itemPressure - drop);
-      itemRepair += rep;
+      const rep = addItemRepair(repRaw);
       intentNullified = true;
       pressureLockedThisTurn = true;
 
       const extras = [`壓 -${drop}`, `修復 +${rep}`, "本回免反動"];
       if (lv >= 2) {
         const d = drawCards(2);
-        itemPurity += 15;
-        extras.push(`抽 ${d} 牌`, "靈韻 +15");
+        const purGain = addItemPurity(10);
+        extras.push(`抽 ${d} 牌`, `靈韻 +${purGain}`);
       }
       if (lv >= 3) {
         turnEnergy += 2;
         doubleNextCard = true;
         extras.push("+2⚡ 精力", "下牌連發×2");
       }
-      if (pressureBefore >= (CONFIG.forgeZoneMin || 60) && itemPressure < 30 && hasSynergy("zero_loss")) {
+      if (pressureBefore >= (CONFIG.forgeZoneMin || 65) && itemPressure < 30 && hasSynergy("zero_loss")) {
         turnEnergy += 1;
         drawCards(1);
         extras.push("靜脈式 +1⚡抽1牌");
@@ -2613,10 +2726,11 @@
 
       const drawCnt = lv >= 3 ? 3 : 2;
       const drawn = drawCards(drawCnt);
-      turnPurityMult = Math.max(turnPurityMult, lv >= 3 ? 2.0 : lv === 2 ? 1.8 : 1.6);
+      const gazeBonus = lv >= 3 ? 0.65 : lv === 2 ? 0.5 : 0.35;
+      turnPurityBonus = Math.max(turnPurityBonus, gazeBonus);
       if (lv >= 2) freeCardPlaysLeft += lv >= 3 ? 2 : 1;
 
-      const extras = [`抽 ${drawn} 牌`, `本回靈韻 ${Math.round(turnPurityMult * 100)}%`];
+      const extras = [`抽 ${drawn} 牌`, `本回靈韻 +${Math.round(turnPurityBonus * 100)}%`];
       if (lv >= 2) extras.push(`下 ${lv >= 3 ? 2 : 1} 牌 0 精力`);
 
       if (lv >= 2) {
@@ -2627,9 +2741,9 @@
             extras.push(`💎 現場古紋升階（${formatMoney(activeSuggestPrice)}）`);
           }
         } else if (lv >= 3) {
-          itemPurity += 25;
+          const purGain = addItemPurity(16);
           checkQualityMilestone(prog.leveledUp);
-          extras.push("真視析脈靈韻 +25");
+          extras.push(`真視析脈靈韻 +${purGain}`);
         }
       }
 
@@ -2721,12 +2835,20 @@
     }
 
     btnConfirmWork.disabled = !ev.isRepaired;
+    const fMin = CONFIG.forgeZoneMin || 65;
     if (!ev.isRepaired) {
       const remain = Math.max(0, repairTarget - itemRepair);
-      wbSummaryText.textContent = `尚差 ${remain} 修復進度即可收銀（把魔壓控在 ${CONFIG.forgeZoneMin || 60}～${maxPressure - 5} 可享靈韻 +50%！）`;
+      const turnsRem = Math.max(0, maxTurns - turnNumber);
+      wbSummaryText.textContent =
+        turnsRem === 0
+          ? `⏳ 最後回合！尚差 ${remain} 修復進度，未完修將逾時退單扣夜燈！`
+          : `尚差 ${remain} 修復進度（剩餘 ${turnsRem} 回合交件｜${fMin}～${maxPressure - 1} 臨界靈韻 +40%）`;
       btnConfirmWork.textContent = "💰 敲定收銀";
     } else {
-      wbSummaryText.textContent = `✓ 已完修（${ev.qTier.label} ×${ev.qTier.multiplier}）！可直接收銀，或再打牌衝高靈韻！`;
+      wbSummaryText.textContent =
+        turnNumber >= maxTurns
+          ? `✓ 已完修（${ev.qTier.label} ×${ev.qTier.multiplier}）！已至工期最後回合，打完餘牌即可收銀！`
+          : `✓ 已完修（${ev.qTier.label} ×${ev.qTier.multiplier}）！可直接收銀，或趁剩餘工期衝高靈韻！`;
       btnConfirmWork.textContent =
         ev.dealChance === 100
           ? "💰 敲定收銀（100%）"
@@ -2754,11 +2876,13 @@
     materialSpent = 0;
 
     repairTarget = customer.repairTarget || 40;
+    maxTurns = customer.maxTurns || 4;
     itemRepair = 0;
     maxPressure = (CONFIG.baseMaxPressure || 100) + (hasEquipped("grounding") ? 15 : 0);
     itemPressure = Math.min(maxPressure - 20, customer.startPressure || 18);
     const rank = getRankData(gameState.repairedCount);
-    itemPurity = (rank.level >= 5 ? 15 : 0) + (nightEventBuff && nightEventBuff.startPurity ? nightEventBuff.startPurity : 0);
+    itemPurity = 0;
+    addItemPurity((rank.level >= 5 ? 10 : 0) + (nightEventBuff && nightEventBuff.startPurity ? nightEventBuff.startPurity : 0));
     reachedQualityId = getQualityTier(itemPurity).id;
 
     turnNumber = 1;
@@ -2770,7 +2894,7 @@
 
     cardsPlayedThisTurn = 0;
     lastCardTypeThisTurn = null;
-    turnPurityMult = 1;
+    turnPurityBonus = 0;
     stardustTurnMult = false;
     pressureLockedThisTurn = false;
     intentNullified = false;
@@ -2792,7 +2916,7 @@
     zeroCostBonusPct = 0;
     pineResinActive = false;
     sealWaxActive = false;
-    anchorActive = false;
+    anchorTurnsLeft = 0;
     brandyActive = false;
     clearManaDeltaTag();
 
@@ -2843,18 +2967,18 @@
     drawCards(startDraw);
 
     if (hiddenAppraisal) {
-      itemPurity += 20;
+      addItemPurity(12);
       reachedQualityId = getQualityTier(itemPurity).id;
       SoundEngine.playSfx("rune");
       flashRune();
       showToast(`💎 隱藏古紋升階！估價躍升 ${formatMoney(customer.suggestPrice)} → ${formatMoney(activeSuggestPrice)}`, "synergy");
       setWorkbenchAlert(
-        `💎 隱藏古紋鑑定成功（${appChance}%）！品質升階且自帶靈韻 +20，估值躍升至 ${formatMoney(activeSuggestPrice)}！`,
+        `💎 隱藏古紋鑑定成功（${appChance}%）！品質升階且自帶靈韻 +12，估值躍升至 ${formatMoney(activeSuggestPrice)}（工期 ${maxTurns} 回合）！`,
         "synergy"
       );
     } else {
       setWorkbenchAlert(
-        `第 1 回合開工（起手 ${handCards.length} 張牌）！留意本回反動預告，將魔壓控在 ${CONFIG.forgeZoneMin || 60}～${maxPressure - 5} 可享靈韻 +50%！`
+        `第 1 / ${maxTurns} 回合開工（起手 ${handCards.length} 張牌）！須於 ${maxTurns} 回合內完修，將魔壓控在 ${CONFIG.forgeZoneMin || 65}～${maxPressure - 1} 享靈韻 +40%！`
       );
     }
 
@@ -2927,7 +3051,7 @@
       rarity,
       art: customer.itemArt || ASSETS.item_wood_staff,
       title: customer.itemName,
-      meta: `委託人：${customer.guestName} ｜ 基準價 ${formatMoney(activeSuggestPrice || customer.suggestPrice, { full: true })} ｜ 修復目標 ${customer.repairTarget}${indNote}`,
+      meta: `委託人：${customer.guestName} ｜ 基準價 ${formatMoney(activeSuggestPrice || customer.suggestPrice, { full: true })} ｜ 修復目標 ${customer.repairTarget}（工期 ${customer.maxTurns || 4} 回合）${indNote}`,
       effectHtml: `<div><strong>初始魔壓：</strong>${customer.startPressure} / ${maxPressure}</div><div><strong>反動循環：</strong>${intentsStr}</div>`,
       lore: customer.itemCodexLore || customer.itemLore || ""
     });
@@ -3119,10 +3243,11 @@
     saveState();
 
     const evScale = getEventScale(gameState.night);
+    const consScale = getConsumableScale(gameState.night);
     const evMoney = {
       small: 25 * evScale,
       med: 45 * evScale,
-      bundle: 30 * evScale,
+      bundle: Math.max(100, Math.round((9 * consScale) / 10) * 10),
       penalty: 25 * evScale,
       jackpot: 150 * evScale
     };
@@ -3162,14 +3287,14 @@
             }
           } else {
             labelText = `💰 ${formatMoney(evMoney.bundle)} 收購商隊秘藏組`;
-            hintText = `工坊器具已全數收藏！花 ${formatMoney(evMoney.bundle)} 換 2 件隨機秘藥＋今夜開局靈韻 +15。`;
+            hintText = `工坊器具已全數收藏！花 ${formatMoney(evMoney.bundle)} 換 2 件隨機秘藥＋今夜開局靈韻 +10。`;
             if (gameState.vault < evMoney.bundle) disabled = true;
           }
         } else if (ch.id === "ask_news") {
           hintText = `穩妥獲得 +${formatMoney(evMoney.small)} 茶資，並獲贈 1 份『🌿 薄荷醒神鼻煙』留待急用。`;
         }
       } else if (evObj.id === "association_notes" && ch.id === "study_gamble") {
-        hintText = `70% 領悟「今夜開局自帶靈韻 +18」並獲贈『🧪 星塵濃縮魔粉』；30% 遭殘壓震傷令今夜魔力 -1 ◆（仍得 +${formatMoney(evMoney.small)} 廢紙回收費）。`;
+        hintText = `70% 領悟「今夜開局自帶靈韻 +10」並獲贈『🧪 星塵濃縮魔粉』；30% 遭殘壓震傷令今夜魔力 -1 ◆（仍得 +${formatMoney(evMoney.small)} 廢紙回收費）。`;
       } else if (evObj.id === "nameless_chest") {
         if (ch.id === "force_open") {
           hintText = `65% 直接免費開出 1 件未持有工坊器具（含 SR／SSR！全滿則得 +${formatMoney(evMoney.jackpot)}＋⚡封雷瓶）；35% 震損工具虧 ${formatMoney(evMoney.penalty)}，仍撿出『🪨 矮人岩心定錨』。`;
@@ -3251,11 +3376,11 @@
     } else if (evObj.id === "association_notes") {
       if (choiceId === "study_gamble") {
         if (Math.random() < 0.7) {
-          nightEventBuff = { label: "殘頁領悟：開局靈韻+18", startPurity: 18 };
+          nightEventBuff = { label: "殘頁領悟：開局靈韻+10", startPurity: 10 };
           const r1 = addConsWithFeedback("stardust_powder");
           SoundEngine.playSfx("rune");
           flashRune();
-          summary = `解析成功！今夜每單開局靈韻 +18，並獲贈 ${r1}！`;
+          summary = `解析成功！今夜每單開局靈韻 +10，並獲贈 ${r1}！`;
         } else {
           richterMana = Math.max(0, richterMana - 1);
           gameState.vault += m.small;

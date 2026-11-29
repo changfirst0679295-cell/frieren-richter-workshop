@@ -90,8 +90,10 @@ window.RARITY_ECONOMY = {
 };
 
 window.NIGHT_ECONOMY_SCALE = {
-  // 依「將挑戰的下一夜」縮放事前備料、換貨與臨場耗品物價（單位：銅／基數）
+  // 依「將挑戰的下一夜」縮放換貨費用（單位：銅／基數）
   prepByNextNight: { 1: 4, 2: 16, 3: 250, 4: 2500, 5: 8000 },
+  // 臨場秘藥獨立高價定價（使消耗品成為真正需要權衡的戰術投資，而非隨手白買）
+  consumableByNextNight: { 1: 20, 2: 55, 3: 650, 4: 8000, 5: 22000 },
   // 依「當前夜數」縮放夜間機緣現金收支（第 2 夜起觸發，單位：銅／基數）
   eventByNight: { 1: 1, 2: 8, 3: 120, 4: 1600, 5: 4000 }
 };
@@ -108,7 +110,8 @@ window.WORKSHOP_CONFIG = {
   baseTurnEnergy: 3,
   handSize: 4,
   baseMaxPressure: 100,
-  forgeZoneMin: 60,
+  forgeZoneMin: 65,
+  maxPurity: 160,
   storageKey: "frieren_richter_deck_v5"
 };
 
@@ -121,11 +124,11 @@ window.PROB_CONFIG = {
   caravanDiscountRate: 0.8
 };
 
-// 透明可視的靈韻品級階梯（取代隱藏 Combo 與零碎小加算）
+// 透明可視且有硬上限（160）的靈韻品級階梯：良作需懂控壓、逸品需構築、傳世為真正稀有極致成就！
 window.QUALITY_TIERS = [
-  { id: "legendary", minPurity: 125, label: "✦ 傳世奇蹟", short: "傳世", multiplier: 2.5, haggleBoost: 20 },
-  { id: "masterwork", minPurity: 75, label: "✦ 逸品", short: "逸品", multiplier: 1.85, haggleBoost: 14 },
-  { id: "fine", minPurity: 35, label: "✦ 良作", short: "良作", multiplier: 1.35, haggleBoost: 8 },
+  { id: "legendary", minPurity: 160, label: "✦ 傳世奇蹟", short: "傳世", multiplier: 2.20, haggleBoost: 18 },
+  { id: "masterwork", minPurity: 95, label: "✦ 逸品", short: "逸品", multiplier: 1.65, haggleBoost: 12 },
+  { id: "fine", minPurity: 40, label: "✦ 良作", short: "良作", multiplier: 1.25, haggleBoost: 6 },
   { id: "standard", minPurity: 0, label: "完修", short: "完修", multiplier: 1.0, haggleBoost: 0 }
 ];
 
@@ -236,10 +239,10 @@ window.CRAFT_CARDS = {
     matUnits: 1,
     type: "stabilize",
     tag: "穩修",
-    repair: 12,
-    pressure: -8,
+    repair: 11,
+    pressure: -6,
     purity: 0,
-    desc: "穩健填補表層裂口並緩和魔壓。"
+    desc: "穩健填補表層裂口並微幅緩和魔壓（無靈韻增幅）。"
   },
   brass_band: {
     id: "brass_band",
@@ -249,10 +252,10 @@ window.CRAFT_CARDS = {
     matUnits: 2,
     type: "force",
     tag: "強推",
-    repair: 18,
-    pressure: 12,
-    purity: 4,
-    desc: "高效率固緊結構，但會推高魔壓（易進臨界淬鍊區）。"
+    repair: 16,
+    pressure: 14,
+    purity: 6,
+    desc: "高效率固緊結構並推高魔壓，適合搶進臨界淬鍊區（65+）。"
   },
   mana_tune: {
     id: "mana_tune",
@@ -262,10 +265,10 @@ window.CRAFT_CARDS = {
     matUnits: 3,
     type: "stabilize",
     tag: "控壓",
-    repair: 4,
-    pressure: -24,
-    purity: 14,
-    desc: "大幅壓降魔壓並梳理魔力迴路、提升靈韻純度。"
+    repair: 0,
+    pressure: -22,
+    purity: 8,
+    desc: "捨棄修復進度換取大幅洩壓保命，並理順魔力迴路提升靈韻。"
   },
   craft_inspect: {
     id: "craft_inspect",
@@ -276,8 +279,8 @@ window.CRAFT_CARDS = {
     type: "utility",
     tag: "過牌",
     draw: 1,
-    comboPurity: 10,
-    desc: "抽 1 張牌；若本回合已打出過工法，再獲靈韻 +10。"
+    comboPurity: 6,
+    desc: "抽 1 張牌；若本回合已打出過工法，再獲靈韻 +6。"
   },
 
   // === 12 件商隊器具專屬牌（裝備進案頭即注入牌庫！） ===
@@ -290,9 +293,9 @@ window.CRAFT_CARDS = {
     matUnits: 0,
     type: "stabilize",
     tag: "穩修",
-    repair: 8,
+    repair: 7,
     pressure: -10,
-    purity: 4,
+    purity: 3,
     desc: "不耗精力與耗材的精細夜修，順手安撫魔壓。"
   },
   card_oilstone: {
@@ -304,11 +307,11 @@ window.CRAFT_CARDS = {
     matUnits: 1,
     type: "polish",
     tag: "淬韻",
-    repair: 6,
-    pressure: 4,
-    purity: 16,
-    purityPerPlayed: 8,
-    desc: "打磨介面喚出靈光；本回合每已出 1 張牌再 +8 靈韻。"
+    repair: 5,
+    pressure: 6,
+    purity: 10,
+    purityPerPlayed: 4,
+    desc: "打磨介面喚出靈光；本回合每已出 1 張牌再 +4 靈韻。"
   },
   card_brass_abacus: {
     id: "card_brass_abacus",
@@ -321,7 +324,7 @@ window.CRAFT_CARDS = {
     tag: "省料",
     draw: 1,
     freeNextMat: true,
-    purity: 6,
+    purity: 4,
     desc: "本回合下一張工法牌免耗材，並抽 1 張牌。"
   },
   card_monocle: {
@@ -334,8 +337,8 @@ window.CRAFT_CARDS = {
     type: "utility",
     tag: "破綻",
     draw: 2,
-    nextRepairMult: 1.6,
-    desc: "抽 2 張牌，並令本回合下一張牌的修復進度 ×1.6！"
+    nextRepairMult: 1.5,
+    desc: "抽 2 張牌，並令本回合下一張牌的修復進度 ×1.5！"
   },
   card_wholesale: {
     id: "card_wholesale",
@@ -359,7 +362,7 @@ window.CRAFT_CARDS = {
     matUnits: 1,
     type: "stabilize",
     tag: "鎖壓",
-    repair: 14,
+    repair: 13,
     pressure: -6,
     lockPressureTurn: true,
     desc: "咬死杖身：本回合後續施工與反動皆不再增加魔壓！"
@@ -373,9 +376,9 @@ window.CRAFT_CARDS = {
     matUnits: 1,
     type: "polish",
     tag: "轉修",
-    purity: 15,
-    purityToRepairPct: 0.35,
-    desc: "靈韻 +15，並將目前靈韻值的 35% 直接轉化為修復進度！"
+    purity: 11,
+    purityToRepairPct: 0.30,
+    desc: "靈韻 +11，並將目前靈韻值的 30% 直接轉化為修復進度！"
   },
   card_grounding: {
     id: "card_grounding",
@@ -386,9 +389,9 @@ window.CRAFT_CARDS = {
     matUnits: 2,
     type: "stabilize",
     tag: "卸壓",
-    ventPressureToRepairPct: 0.55,
-    purity: 10,
-    desc: "清空全部魔壓，並將卸除魔壓的 55% 直接轉化為修復進度！"
+    ventPressureToRepairPct: 0.50,
+    purity: 8,
+    desc: "清空全部魔壓，並將卸除魔壓的 50% 直接轉化為修復進度！"
   },
   card_tea: {
     id: "card_tea",
@@ -399,10 +402,10 @@ window.CRAFT_CARDS = {
     matUnits: 1,
     type: "stabilize",
     tag: "茶韻",
-    pressure: -20,
+    pressure: -18,
     draw: 2,
     budgetBoostPct: 10,
-    desc: "魔壓 -20、抽 2 張牌，並令本單客人預算額外 +10%！"
+    desc: "魔壓 -18、抽 2 張牌，並令本單客人預算額外 +10%！"
   },
   card_tuning_fork: {
     id: "card_tuning_fork",
@@ -413,9 +416,9 @@ window.CRAFT_CARDS = {
     matUnits: 2,
     type: "polish",
     tag: "消頻",
-    purity: 24,
+    purity: 12,
     nullifyIntent: true,
-    desc: "完全抵消本回合魔導具反動，並獲得靈韻 +24！"
+    desc: "完全抵消本回合魔導具反動，並獲得靈韻 +12！"
   },
   card_bellows: {
     id: "card_bellows",
@@ -427,7 +430,7 @@ window.CRAFT_CARDS = {
     type: "force",
     tag: "倍化",
     repair: 6,
-    pressure: 10,
+    pressure: 12,
     doubleNextCard: true,
     desc: "鼓風助燃：本回合你打出的下一張工法牌連續發動 2 次！"
   },
@@ -440,11 +443,11 @@ window.CRAFT_CARDS = {
     matUnits: 3,
     type: "polish",
     tag: "銘印",
-    repair: 32,
-    pressure: 12,
-    purity: 12,
-    purityMultIfForgeOrFine: 1.5,
-    desc: "修復 +32；若處於臨界淬鍊區或靈韻達良作，直接令總靈韻 ×1.5！"
+    repair: 28,
+    pressure: 14,
+    purity: 14,
+    forgeBonusPurity: 24,
+    desc: "修復 +28、靈韻 +14；若身處臨界淬鍊區（65+）額外追加靈韻 +24！"
   }
 };
 
@@ -458,7 +461,7 @@ window.SHOP_UPGRADES = [
     name: "蜂蠟暖燈座",
     cost: 70, // 70 銅
     grantCard: "card_wax_lamp",
-    desc: "每單首次超壓免爆（回落至 75）＋預算 +6%；牌庫加入「🕯️ 暖燈細修（0 精力・修 +8 / 壓 -10）」！",
+    desc: "每單首次超壓免爆（回落至 75）＋預算 +6%；牌庫加入「🕯️ 暖燈細修（0 精力・修 +7 / 壓 -10）」！",
     artisanNote: "無須繁複配器，單獨點在案頭便足以照亮深夜工坊的每一道細縫。",
     shortLore: "「不刺眼也不晃影的蜂蠟桌燈，深夜趕工最踏實的伴。」",
     lore: "奧伊薩斯特市集隨處可見的舊黃銅蜂蠟燈座，換上厚實刻紋玻璃罩後光線溫潤穩定。哪怕深夜趕工一時魔壓失控，也能及時看清裂口收住力道。"
@@ -471,7 +474,7 @@ window.SHOP_UPGRADES = [
     name: "北境細磨油石",
     cost: 90, // 90 銅
     grantCard: "card_oilstone",
-    desc: "牌庫加入「🪨 細磨修口（1 精力・靈韻 +16，本回合每已出 1 張牌再 +8）」！",
+    desc: "牌庫加入「🪨 細磨修口（1 精力・靈韻 +10，本回合每已出 1 張牌再 +4）」！",
     artisanNote: "北街老工匠的古約講究「先磨後封」：先以這塊青頁油石修平接口，再覆上一層琥珀封釉漆壺。",
     shortLore: "「磨過無數銅環與木刺的北境青頁細油石。」",
     lore: "取自北境河床的細緻青灰油石，配一瓶淡琥珀色保養油。雖然沒有華麗魔導術式，但讓每道接口貼合到毫米不差的紮實手藝，往往就是喚出靈韻的起點。"
@@ -498,7 +501,7 @@ window.SHOP_UPGRADES = [
     name: "精密鑑定單片鏡",
     cost: 200, // 2 銀
     grantCard: "card_monocle",
-    desc: "古紋升階率 15%→40%；牌庫加入「🔍 透視弱點（0 精力・抽 2 牌＋下張修復 ×1.6）」！",
+    desc: "古紋升階率 15%→40%；牌庫加入「🔍 透視弱點（0 精力・抽 2 牌＋下張修復 ×1.5）」！",
     artisanNote: "奧伊薩斯特靜脈式的正統起手：先以折射鏡見微，再於案頭墊一方導流接地銅板卸去餘壓。",
     shortLore: "「看穿髮絲般魔力裂紋的黃銅折射鏡。」",
     lore: "奧伊薩斯特北區光學工坊手工打磨的雙層魔晶鏡片，鏡框刻有微縮刻度。只要舉到夜燈前，連杖芯最隱蔽的魔力斷點與隱藏古紋都會無所遁形——是利希塔最信賴的看診起手式。"
@@ -524,7 +527,7 @@ window.SHOP_UPGRADES = [
     name: "土紋精密虎鉗",
     cost: 280, // 2 銀 80 銅
     grantCard: "card_earth_clamp",
-    desc: "明夜起魔限 +1 ◆；牌庫加入「🗜️ 虎鉗定型（1 精力・修復 +14・本回合鎖定魔壓不升）」！",
+    desc: "明夜起魔限 +1 ◆；牌庫加入「🗜️ 虎鉗定型（1 精力・修復 +13・本回合鎖定魔壓不升）」！",
     artisanNote: "若能同置一支白銀調頻音叉，便能將土系定型與純銀諧波合流，順地脈汲回過載逸散的魔壓。",
     shortLore: "「刻有土系定型紋的精鑄鐵鉗，如大地般咬牢杖身。」",
     lore: "利希塔親手以鍛鐵與土系魔紋改造的工作台虎鉗，能分擔大半魔力維持負荷，讓法師騰出更多魔力餘裕，牢牢定住暴動的魔導具。"
@@ -537,7 +540,7 @@ window.SHOP_UPGRADES = [
     name: "琥珀封釉漆壺",
     cost: 320, // 3 銀 20 銅
     grantCard: "card_amber_varnish",
-    desc: "完修多享 +10% 光澤費；牌庫加入「🍯 琥珀封光（1 精力・靈韻 +15＋目前靈韻 35% 轉修復）」！",
+    desc: "完修多享 +10% 光澤費；牌庫加入「🍯 琥珀封光（1 精力・靈韻 +11＋目前靈韻 30% 轉修復）」！",
     artisanNote: "封釉之前若以北境細磨油石先將木銅接口打磨服貼，成色便會隱隱浮現北街舊匠的溫潤寶光。",
     shortLore: "「薄刷一層便能讓舊杖泛起如新琥珀光的秘製封釉。」",
     lore: "以南境松脂與微光魔粉慢火熬製的琥珀封釉漆，能將累積在杖體上的靈韻光華收束成堅固表層，為每件傑作覆上令人愛不釋手的溫潤寶光。"
@@ -551,7 +554,7 @@ window.SHOP_UPGRADES = [
     name: "導流接地銅板",
     cost: 2000, // 20 銀
     grantCard: "card_grounding",
-    desc: "魔壓上限 +15（升至 115）；牌庫加入「⚡ 接地卸壓（1 精力・清空全魔壓，55% 轉修復）」！",
+    desc: "魔壓上限 +15（升至 115）；牌庫加入「⚡ 接地卸壓（1 精力・清空全魔壓，50% 轉修復）」！",
     artisanNote: "佐以精密鑑定單片鏡可施靜脈式；若與二級匠師銘文組同列案頭，每次穩壓皆可順勢落印煉韻。",
     shortLore: "「以土系脈紋將暴走魔力導入地底的鎮壓板。」",
     lore: "以厚實紅銅鍛打、親手蝕刻土魔法導流陣的專用工作墊板。面對隨時可能爆裂的高壓魔杖，能一口氣把狂躁魔壓導入地基並轉化為修復動能。"
@@ -564,7 +567,7 @@ window.SHOP_UPGRADES = [
     name: "奧伊薩斯特紅茶壺",
     cost: 2500, // 25 銀
     grantCard: "card_tea",
-    desc: "客人預算 +18%、議價 +20%；牌庫加入「🍵 歇息品茗（1 精力・壓 -20＋抽 2 牌＋預算 +10%）」！",
+    desc: "客人預算 +18%、議價 +20%；牌庫加入「🍵 歇息品茗（1 精力・壓 -18＋抽 2 牌＋預算 +10%）」！",
     artisanNote: "盞茶留客，再佐以二級匠師銘文組的金墨落款，便是宮廷御用工坊最講究的待客儀制。",
     shortLore: "「寒雨夜裡一杯溫茶，總能軟化挑剔法師的錢袋。」",
     lore: "釉色沉穩的宮廷骨瓷茶壺與金邊茶杯，配以南境輸入的佛手柑乾葉。等件時端上一盞熱氣裊裊的紅茶，就連最吝嗇的學院派法師也會心甘情願多掏幾枚金幣。"
@@ -577,7 +580,7 @@ window.SHOP_UPGRADES = [
     name: "白銀調頻音叉",
     cost: 2800, // 28 銀
     grantCard: "card_tuning_fork",
-    desc: "免疫秘傳共振反彈；牌庫加入「🔔 諧波校頻（1 精力・抵消本回反動＋靈韻 +24）」！",
+    desc: "免疫秘傳共振反彈；牌庫加入「🔔 諧波校頻（1 精力・抵消本回反動＋靈韻 +12）」！",
     artisanNote: "單敲可聽辨共振頻點；若固定於土紋精密虎鉗之上，更可施展地脈聽頻術式回收逸散魔力。",
     shortLore: "「一敲便能聽出帝國多頻魔晶諧波斷點的純銀音叉。」",
     lore: "為應對帝國流入的新型共振魔晶而特製的純銀音叉。輕敲杖首聽取共鳴餘韻，便能精準化解反動波並拉升靈韻純度。"
@@ -604,7 +607,7 @@ window.SHOP_UPGRADES = [
     name: "二級匠師銘文組",
     cost: 45000, // 4 金 50 銀
     grantCard: "card_engraver",
-    desc: "逸品／傳世身價再 +15%；牌庫加入「✨ 金墨落款（2 精力・修 +32・臨界或良作起靈韻 ×1.5）」！",
+    desc: "逸品／傳世身價再 +15%；牌庫加入「✨ 金墨落款（2 精力・修 +28・靈韻 +14，臨界再 +24）」！",
     artisanNote: "若與奧伊薩斯特紅茶壺同席則成宮廷待客儀制；若與導流接地銅板並行，則可施二級匠師秘印工序。",
     shortLore: "「唯獲魔法協會認可的二級匠師方能落款的金墨刻組。」",
     lore: "天鵝絨襯盒內整齊收著祕銀雕刀、星塵金墨與大陸魔法協會核發的蠟封印章。在火候足備的魔導具柄端落下一道微光銘印，便能直接將純度推往傳世之境。"
@@ -616,19 +619,19 @@ window.SYNERGY_COMBOS = [
     id: "street_craft",
     name: "北街舊匠工約",
     requires: ["oilstone", "amber_varnish"],
-    short: "每回合打出第 3 張工法牌時，自動抽 1 張牌並獲得靈韻 +12！"
+    short: "每回合打出第 3 張工法牌時，自動抽 1 張牌並獲得靈韻 +8！"
   },
   {
     id: "frugal_broker",
     name: "中央商會衡法",
     requires: ["brass_abacus", "wholesale"],
-    short: "每打出 1 張 0 精力牌，完修賞金 +8%（上限 +40%），且偏高價議價率 +15%！"
+    short: "每打出 1 張 0 精力牌，完修賞金 +6%（上限 +30%），且偏高價議價率 +15%！"
   },
   {
     id: "zero_loss",
     name: "奧伊薩斯特靜脈式",
     requires: ["monocle", "grounding"],
-    short: "將魔壓自臨界區（≥60）卸降至 <30 時，立即 +1 精力並抽 1 張牌！"
+    short: "將魔壓自臨界區（≥65）卸降至 <30 時，立即 +1 精力並抽 1 張牌！"
   },
   {
     id: "mass_profit",
@@ -646,13 +649,13 @@ window.SYNERGY_COMBOS = [
     id: "royal_atelier",
     name: "宮廷待客儀制",
     requires: ["tea", "engraver"],
-    short: "以「✦ 逸品」或「✦ 傳世」完修且客人滿意時，本單報價收益直接 ×1.30 倍！"
+    short: "以「✦ 逸品」或「✦ 傳世」完修且客人滿意時，本單報價收益直接 ×1.25 倍！"
   },
   {
     id: "arcane_alchemy",
     name: "二級匠師秘印",
     requires: ["grounding", "engraver"],
-    short: "每打出 1 張控壓／卸壓類牌，立即額外追加修復 +10 與靈韻 +10！"
+    short: "每打出 1 張控壓／卸壓類牌，立即額外追加修復 +8 與靈韻 +6！"
   }
 ];
 
@@ -676,8 +679,8 @@ window.RICHTER_ACTIONS = [
         level: 2,
         minUses: 2,
         title: "精熟",
-        short: "壓-45・免反動・抽2牌+15韻",
-        desc: "【精熟】魔壓 -45、修復 +16、免疫本回反動，並立刻抽 2 張牌、靈韻 +15！"
+        short: "壓-45・免反動・抽2牌+10韻",
+        desc: "【精熟】魔壓 -45、修復 +16、免疫本回反動，並立刻抽 2 張牌、靈韻 +10！"
       },
       {
         level: 3,
@@ -693,29 +696,29 @@ window.RICHTER_ACTIONS = [
     icon: "👁️",
     name: "魔力凝視",
     cost: 2,
-    short: "抽2牌・本回靈韻+60%",
-    desc: "二級魔法使的精密感知（不耗回合精力）：過牌並大幅倍增靈韻，鍛鍊精熟後更能現場析出古紋升階與減免手牌精力！",
+    short: "抽2牌・本回靈韻+35%",
+    desc: "二級魔法使的精密感知（不耗回合精力）：過牌並加乘靈韻，鍛鍊精熟後更能現場析出古紋升階與減免手牌精力！",
     tiers: [
       {
         level: 1,
         minUses: 0,
         title: "初階",
-        short: "抽2牌・本回全牌靈韻+60%",
-        desc: "立刻抽 2 張牌，且本回合所有工法牌獲得的靈韻純度 +60%！"
+        short: "抽2牌・本回全牌靈韻+35%",
+        desc: "立刻抽 2 張牌，且本回合所有工法牌獲得的靈韻純度 +35%（加算）！"
       },
       {
         level: 2,
         minUses: 2,
         title: "精熟",
-        short: "抽2・靈韻+80%・下牌0費・25%升階",
-        desc: "【精熟】抽 2 張牌、本回靈韻 +80%、本回下 1 張手牌變為 0 精力，並以 25% 機率現場析出古紋升階！"
+        short: "抽2・靈韻+50%・下牌0費・25%升階",
+        desc: "【精熟】抽 2 張牌、本回靈韻 +50%、本回下 1 張手牌變為 0 精力，並以 25% 機率現場析出古紋升階！"
       },
       {
         level: 3,
         minUses: 5,
         title: "奧義",
-        short: "抽3・靈韻×2・下2牌0費・45%升階",
-        desc: "【奧義 ‧ 真視析脈】抽 3 張牌、本回全牌靈韻 ×2、下 2 張手牌變為 0 精力，並以 45% 現場析出古紋升階（已升階則靈韻 +25）！"
+        short: "抽3・靈韻+65%・下2牌0費・45%升階",
+        desc: "【奧義 ‧ 真視析脈】抽 3 張牌、本回全牌靈韻 +65%、下 2 張手牌變為 0 精力，並以 45% 現場析出古紋升階（已升階則靈韻 +16）！"
       }
     ]
   },
@@ -757,73 +760,73 @@ window.WORKSHOP_CONSUMABLES = [
     id: "pine_resin_pack",
     icon: "🌲",
     name: "北境松脂急救包",
-    baseCost: 2,
+    baseCost: 3,
     tag: "省材降壓",
-    short: "本單免耗材・魔壓 -30",
-    desc: "撕開平價備用松脂組：本筆委託全程所有工法牌免耗材，並立刻壓降魔壓 -30！"
+    short: "本單免耗材・魔壓 -24",
+    desc: "撕開精製松脂急救包：本筆委託全程所有工法牌免耗材，並立刻壓降魔壓 -24！"
   },
   {
     id: "mint_snuff",
     icon: "🌿",
     name: "薄荷醒神鼻煙",
-    baseCost: 2,
+    baseCost: 3,
     tag: "提神過牌",
     short: "回魔 +1 ◆・立刻抽 2 牌",
-    desc: "北境夜班匠師常備薄荷鼻煙：回復魔力 +1 ◆（超上限流失），並立刻補抽 2 張工法手牌！"
+    desc: "北境夜班匠師珍藏薄荷鼻煙：回復魔力 +1 ◆（超上限流失），並立刻補抽 2 張工法手牌！"
   },
   {
     id: "guild_seal_wax",
     icon: "🕯️",
     name: "協會檢定封蠟",
-    baseCost: 3,
+    baseCost: 4,
     tag: "抬價憑證",
     short: "預算+15%・議價+15%・+10%",
     desc: "替成品附上正式工坊檢定封蠟：本單客人預算 +15%、偏高價議價成交率 +15%，完修再多收 +10% 檢定證明費！"
   },
   {
-    id: "stardust_powder",
-    icon: "🧪",
-    name: "星塵濃縮魔粉",
-    baseCost: 5,
-    tag: "靈韻爆發",
-    short: "本回合所有牌靈韻 ×2",
-    desc: "灑上高純度星塵魔粉：本回合打出的所有工法牌靈韻純度直接翻倍（×2），衝刺逸品與傳世奇蹟！"
-  },
-  {
     id: "earth_anchor",
     icon: "🪨",
     name: "矮人岩心定錨",
-    baseCost: 4,
-    tag: "臨場救火",
-    short: "魔壓歸零・本單免疫反動",
-    desc: "以矮人岩晶鎖死杖身：立刻將魔壓清零，且本單全程免疫一切回合反動、結冰與共振反噬！"
-  },
-  {
-    id: "imperial_brandy",
-    icon: "🥂",
-    name: "帝國陳釀白蘭地",
     baseCost: 5,
-    tag: "高價豪賭",
-    short: "預算+25%・議價+25%・高價+20%",
-    desc: "斟上一杯珍藏陳釀：本單客人預算上限臨時 +25%、偏高價成交率 +25%，若高價談成直接額外多收 +20% 估值賞金！"
+    tag: "臨場救火",
+    short: "魔壓歸零・連 2 回合免反動",
+    desc: "以矮人岩晶鎖死杖身：立刻將魔壓清零並解凍手牌，連續 2 回合免疫反動與共振反噬！"
   },
   {
     id: "mana_vial",
     icon: "🔮",
     name: "濃縮魔力晶瓶",
-    baseCost: 4,
+    baseCost: 5,
     tag: "魔力補給",
-    short: "回魔 +3 ◆・本回 +1 精力",
-    desc: "飲盡液態魔晶：回復利希塔魔力 +3 ◆（超上限流失），並讓本回合額外獲得 +1 精力爆發連段！"
+    short: "回魔 +2 ◆・本回 +1 精力",
+    desc: "飲盡液態魔晶：回復利希塔魔力 +2 ◆（超上限流失），並讓本回合額外獲得 +1 精力爆發連段！"
+  },
+  {
+    id: "stardust_powder",
+    icon: "🧪",
+    name: "星塵濃縮魔粉",
+    baseCost: 6,
+    tag: "靈韻爆發",
+    short: "本回合全牌靈韻 +50%",
+    desc: "灑上高純度星塵魔粉：本回合打出的所有工法牌靈韻純度 +50%（加算），衝刺逸品與傳世奇蹟！"
+  },
+  {
+    id: "imperial_brandy",
+    icon: "🥂",
+    name: "帝國陳釀白蘭地",
+    baseCost: 6,
+    tag: "高價豪賭",
+    short: "預算+22%・議價+22%・高價+18%",
+    desc: "斟上一杯珍藏陳釀：本單客人預算上限臨時 +22%、偏高價成交率 +22%，若高價談成直接額外多收 +18% 估值賞金！"
   },
   {
     id: "bottled_lightning",
     icon: "⚡",
     name: "北境封雷瓶",
-    baseCost: 6,
+    baseCost: 8,
     tag: "破局王牌",
-    short: "立刻修復 +45・靈韻 +35",
-    desc: "拔開鉛塞釋放受控天雷：不增魔壓、免耗精力，立刻為魔導具灌入修復 +45 與靈韻 +35，直接破局！"
+    short: "立刻修復 +30・靈韻 +16",
+    desc: "拔開鉛塞釋放受控天雷：不增魔壓、免耗精力，立刻為魔導具灌入修復 +30 與靈韻 +16 搶救工期！"
   }
 ];
 
@@ -867,7 +870,7 @@ window.RANDOM_EVENTS = [
       {
         id: "study_gamble",
         label: "👁️ 強行解析殘頁（70% 大成 / 30% 反震）",
-        hint: "70% 領悟「今夜開局自帶靈韻 +18」並獲贈『🧪 星塵濃縮魔粉』；30% 遭殘壓震傷令今夜魔力 -1 ◆（仍收一筆廢紙回收費）。",
+        hint: "70% 領悟「今夜開局自帶靈韻 +10」並獲贈『🧪 星塵濃縮魔粉』；30% 遭殘壓震傷令今夜魔力 -1 ◆（仍收一筆廢紙回收費）。",
         tag: "風險博弈"
       },
       {
@@ -991,7 +994,7 @@ window.WORKSHOP_RANKS = [
     label: "Lv.3 二級工坊主",
     maxMana: 4,
     perkShort: "魔限 4・逸品回流+2 ◆",
-    perkDesc: "魔力上限升至 4 格；每單首次將靈韻推升至「✦ 逸品（75+）」時，被動回流魔力 +2 ◆（超上限流失）！"
+    perkDesc: "魔力上限升至 4 格；每單首次將靈韻推升至「✦ 逸品（95+）」時，被動回流魔力 +2 ◆（超上限流失）！"
   },
   {
     level: 4,
@@ -1006,8 +1009,8 @@ window.WORKSHOP_RANKS = [
     minRepaired: 12,
     label: "Lv.5 大陸傳說匠師",
     maxMana: 5,
-    perkShort: "魔限 5・開局+15靈韻",
-    perkDesc: "魔力上限升至 5 格；每筆委託開局自帶靈韻純度 +15，且施展「🪨 操縱大地」額外追加修復 +12！"
+    perkShort: "魔限 5・開局+10靈韻",
+    perkDesc: "魔力上限升至 5 格；每筆委託開局自帶靈韻純度 +10，且施展「🪨 操縱大地」額外追加修復 +10！"
   }
 ];
 
@@ -1127,10 +1130,10 @@ window.ITEM_BLUEPRINTS = {
 window.NIGHT_CONFIGS = {
   1: {
     title: "第 1 夜｜秋雨暖身",
-    subtitle: "★ 一般委託（8 種街角銅幣小件：50 銅～1 銀 20 銅・熟悉魔壓與淬鍊節奏）",
+    subtitle: "★ 一般委託（8 種街角銅幣小件：50 銅～1 銀 20 銅・工期 3 回合熟悉魔壓與淬鍊節奏）",
     ambiance: "rain",
-    quota: 200, // 2 銀
-    openingLine: "秋雨初落，奧伊薩斯特街角的小店點起夜燈。今晚先從尋常懷錶、胸針、羅盤與練習木杖起步，熟悉工坊工法與臨界淬鍊的手感，賺進至少 2 銀當作添購器具的本錢吧。",
+    quota: 180, // 1 銀 80 銅
+    openingLine: "秋雨初落，奧伊薩斯特街角的小店點起夜燈。今晚先從尋常懷錶、胸針、羅盤與練習木杖起步，在 3 回合工期內熟悉工坊工法與臨界淬鍊的手感，賺進至少 1 銀 80 銅當作添購器具的本錢吧。",
     orderPool: ["lukas_pocket", "lukas_1", "clara_brooch", "marcus_compass", "marcus_1", "laufen_cloakpin", "albrecht_inkpen", "clara_1"]
   },
   2: {
@@ -1752,40 +1755,41 @@ window.CUSTOMERS_DB = {
   }
 };
 
-// 23 件委託物件的牌組魔壓博弈參數（修復目標、初始魔壓與每回合反動輪換）
+// 23 件委託物件的牌組魔壓博弈參數（修復目標、工期回合上限、初始魔壓與每回合反動輪換）
 (function attachCraftProfiles() {
   const PROFILES = {
-    // ★ 一般委託（28～38 修復目標，12～22 初始壓）
-    lukas_pocket:    { repairTarget: 28, startPressure: 12, intents: ["mana_leak", "overload_light"] },
-    lukas_1:         { repairTarget: 30, startPressure: 14, intents: ["overload_light", "mana_leak"] },
-    clara_brooch:    { repairTarget: 30, startPressure: 16, intents: ["mana_leak", "overload_light"] },
-    marcus_compass:  { repairTarget: 34, startPressure: 18, intents: ["overload_light", "mana_leak"] },
-    marcus_1:        { repairTarget: 34, startPressure: 18, intents: ["overload_light", "mana_leak"] },
-    laufen_cloakpin: { repairTarget: 35, startPressure: 20, intents: ["mana_leak", "overload_light"] },
-    albrecht_inkpen: { repairTarget: 36, startPressure: 20, intents: ["overload_light", "mana_leak"] },
-    clara_1:         { repairTarget: 38, startPressure: 22, intents: ["mana_leak", "overload_light"] },
-    // ★★ 協會急件（52～64 修復目標，28～38 初始壓）
-    lukas_compass2:  { repairTarget: 52, startPressure: 28, intents: ["overload_pulse", "mana_leak", "overload_pulse"] },
-    marcus_2:        { repairTarget: 54, startPressure: 30, intents: ["overload_pulse", "resonance_echo", "mana_leak"] },
-    clara_2:         { repairTarget: 56, startPressure: 32, intents: ["resonance_echo", "overload_pulse", "mana_leak"] },
-    laufen_bangle:   { repairTarget: 58, startPressure: 34, intents: ["overload_pulse", "resonance_echo", "overload_pulse"] },
-    albrecht_1:      { repairTarget: 60, startPressure: 35, intents: ["resonance_echo", "overload_pulse", "mana_leak"] },
-    denken_watch:    { repairTarget: 64, startPressure: 36, intents: ["overload_pulse", "resonance_echo", "surge_drain"] },
-    // ★★★ 北境高危（82～96 修復目標，36～44 初始壓）
-    lukas_3:         { repairTarget: 82, startPressure: 36, intents: ["frost_lock", "overload_pulse", "overload_heavy"] },
-    clara_3:         { repairTarget: 86, startPressure: 38, intents: ["frost_lock", "resonance_echo", "overload_heavy"] },
-    laufen_2:        { repairTarget: 88, startPressure: 40, intents: ["overload_heavy", "frost_lock", "resonance_echo"] },
-    marcus_3:        { repairTarget: 92, startPressure: 42, intents: ["frost_lock", "overload_heavy", "surge_drain"] },
-    albrecht_3:      { repairTarget: 96, startPressure: 44, intents: ["resonance_echo", "frost_lock", "overload_heavy"] },
-    // ★★★★ 傳說特級（118～145 修復目標，44～52 初始壓）
-    clara_boss:      { repairTarget: 118, startPressure: 44, intents: ["frost_lock", "resonance_echo", "overload_heavy", "surge_drain"] },
-    albrecht_boss:   { repairTarget: 126, startPressure: 46, intents: ["overload_heavy", "resonance_echo", "frost_lock", "surge_drain"] },
-    laufen_boss:     { repairTarget: 132, startPressure: 48, intents: ["resonance_echo", "overload_heavy", "surge_drain", "frost_lock"] },
-    denken_boss:     { repairTarget: 145, startPressure: 52, intents: ["overload_heavy", "frost_lock", "surge_drain", "resonance_echo"] }
+    // ★ 一般委託（工期 3 回合：28～38 修復目標，12～22 初始壓）
+    lukas_pocket:    { repairTarget: 28, maxTurns: 3, startPressure: 12, intents: ["mana_leak", "overload_light"] },
+    lukas_1:         { repairTarget: 30, maxTurns: 3, startPressure: 14, intents: ["overload_light", "mana_leak"] },
+    clara_brooch:    { repairTarget: 30, maxTurns: 3, startPressure: 16, intents: ["mana_leak", "overload_light"] },
+    marcus_compass:  { repairTarget: 34, maxTurns: 3, startPressure: 18, intents: ["overload_light", "mana_leak"] },
+    marcus_1:        { repairTarget: 34, maxTurns: 3, startPressure: 18, intents: ["overload_light", "mana_leak"] },
+    laufen_cloakpin: { repairTarget: 35, maxTurns: 3, startPressure: 20, intents: ["mana_leak", "overload_light"] },
+    albrecht_inkpen: { repairTarget: 36, maxTurns: 3, startPressure: 20, intents: ["overload_light", "mana_leak"] },
+    clara_1:         { repairTarget: 38, maxTurns: 3, startPressure: 22, intents: ["mana_leak", "overload_light"] },
+    // ★★ 協會急件（工期 4 回合：54～66 修復目標，28～36 初始壓）
+    lukas_compass2:  { repairTarget: 54, maxTurns: 4, startPressure: 28, intents: ["overload_pulse", "mana_leak", "overload_pulse"] },
+    marcus_2:        { repairTarget: 56, maxTurns: 4, startPressure: 30, intents: ["overload_pulse", "resonance_echo", "mana_leak"] },
+    clara_2:         { repairTarget: 58, maxTurns: 4, startPressure: 32, intents: ["resonance_echo", "overload_pulse", "mana_leak"] },
+    laufen_bangle:   { repairTarget: 60, maxTurns: 4, startPressure: 34, intents: ["overload_pulse", "resonance_echo", "overload_pulse"] },
+    albrecht_1:      { repairTarget: 62, maxTurns: 4, startPressure: 35, intents: ["resonance_echo", "overload_pulse", "mana_leak"] },
+    denken_watch:    { repairTarget: 66, maxTurns: 4, startPressure: 36, intents: ["overload_pulse", "resonance_echo", "surge_drain"] },
+    // ★★★ 北境高危（工期 4 回合：84～98 修復目標，36～44 初始壓）
+    lukas_3:         { repairTarget: 84, maxTurns: 4, startPressure: 36, intents: ["frost_lock", "overload_pulse", "overload_heavy"] },
+    clara_3:         { repairTarget: 88, maxTurns: 4, startPressure: 38, intents: ["frost_lock", "resonance_echo", "overload_heavy"] },
+    laufen_2:        { repairTarget: 90, maxTurns: 4, startPressure: 40, intents: ["overload_heavy", "frost_lock", "resonance_echo"] },
+    marcus_3:        { repairTarget: 94, maxTurns: 4, startPressure: 42, intents: ["frost_lock", "overload_heavy", "surge_drain"] },
+    albrecht_3:      { repairTarget: 98, maxTurns: 4, startPressure: 44, intents: ["resonance_echo", "frost_lock", "overload_heavy"] },
+    // ★★★★ 傳說特級（工期 5 回合：124～155 修復目標，46～54 初始壓）
+    clara_boss:      { repairTarget: 124, maxTurns: 5, startPressure: 46, intents: ["frost_lock", "resonance_echo", "overload_heavy", "surge_drain"] },
+    albrecht_boss:   { repairTarget: 134, maxTurns: 5, startPressure: 48, intents: ["overload_heavy", "resonance_echo", "frost_lock", "surge_drain"] },
+    laufen_boss:     { repairTarget: 142, maxTurns: 5, startPressure: 50, intents: ["resonance_echo", "overload_heavy", "surge_drain", "frost_lock"] },
+    denken_boss:     { repairTarget: 155, maxTurns: 5, startPressure: 54, intents: ["overload_heavy", "frost_lock", "surge_drain", "resonance_echo"] }
   };
   Object.entries(window.CUSTOMERS_DB).forEach(([id, c]) => {
-    const p = PROFILES[id] || { repairTarget: 40, startPressure: 20, intents: ["overload_light", "mana_leak"] };
+    const p = PROFILES[id] || { repairTarget: 40, maxTurns: 4, startPressure: 20, intents: ["overload_light", "mana_leak"] };
     c.repairTarget = p.repairTarget;
+    c.maxTurns = p.maxTurns || 4;
     c.startPressure = p.startPressure;
     c.intents = p.intents;
   });

@@ -2782,6 +2782,13 @@ html, body {
   color: #bcecff;
 }
 
+.wb-turn-badge.last-turn {
+  border-color: rgba(255, 134, 126, 0.82);
+  background: rgba(68, 22, 28, 0.94);
+  color: #ffd3cc;
+  box-shadow: 0 0 10px rgba(255, 118, 108, 0.34);
+}
+
 .wb-main-grid.deck-grid {
   grid-template-columns: 0.96fr 1.24fr;
   gap: 11px;
@@ -3078,10 +3085,29 @@ html, body {
   transition: transform 0.12s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 }
 
-.end-turn-btn:hover {
+.end-turn-btn:hover:not(:disabled) {
   transform: translateY(-1px);
   border-color: #ffe39c;
   box-shadow: 0 0 10px rgba(246, 196, 98, 0.38);
+}
+
+.end-turn-btn:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+  border-color: rgba(160, 170, 185, 0.38);
+  background: rgba(24, 28, 38, 0.85);
+  color: #b7c2d0;
+}
+
+.end-turn-btn.timeout-btn {
+  border-color: rgba(255, 118, 112, 0.84);
+  background: linear-gradient(135deg, rgba(118, 26, 34, 0.95), rgba(62, 16, 22, 0.96));
+  color: #ffd9d6;
+}
+
+.end-turn-btn.timeout-btn:hover {
+  border-color: #ffaaa4;
+  box-shadow: 0 0 12px rgba(255, 106, 98, 0.45);
 }
 
 .end-turn-btn.pulse-suggest {
