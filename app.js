@@ -989,16 +989,43 @@
   }
 
   // ==========================================================================
-  // Web Audio API Sound Engine
+  // Web Audio API + Adaptive Daily BGM Sound Engine
   // ==========================================================================
+  const BGM_MOOD_CONFIG = {
+    daily: { vol: 0.36, rain: 0.022 },
+    workbench: { vol: 0.22, rain: 0.03 },
+    title: { vol: 0.18, rain: 0.032 },
+    ambient: { vol: 0, rain: 0.048 }
+  };
+
   const SoundEngine = {
     ctx: null,
     masterGain: null,
     rainGain: null,
     bgmTimer: null,
     noteStep: 0,
+    dailyAudio: document.getElementById("bgmDailyAudio"),
+    dailyBound: false,
+    dailyFailed: false,
+    bgmMood: "title",
+    fadeTimer: null,
+
+    bindDailyAudio() {
+      if (this.dailyBound) return;
+      this.dailyBound = true;
+      if (!this.dailyAudio) {
+        this.dailyAudio = new Audio("assets/bgm_daily_workshop.mp3");
+        this.dailyAudio.loop = true;
+        this.dailyAudio.preload = "auto";
+      }
+      this.dailyAudio.volume = 0;
+      this.dailyAudio.addEventListener("error", () => {
+        this.dailyFailed = true;
+      });
+    },
 
     init() {
+      this.bindDailyAudio();
       if (this.ctx) return;
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return;
@@ -1010,6 +1037,88 @@
       this.startBgmLoop();
     },
 
+    shouldPlayAmbientChime() {
+      return this.bgmMood === "ambient" || this.dailyFailed || !this.dailyAudio;
+    },
+
+    fadeDailyVolume(targetVol, durationMs = 550, pauseAtZero = false) {
+      if (!this.dailyAudio) return;
+      if (this.fadeTimer) {
+        clearInterval(this.fadeTimer);
+        this.fadeTimer = null;
+      }
+      const clamped = Math.max(0, Math.min(1, targetVol));
+      const startVol = Number.isFinite(this.dailyAudio.volume) ? this.dailyAudio.volume : 0;
+      if (durationMs <= 0 || Math.abs(clamped - startVol) < 0.004) {
+        this.dailyAudio.volume = clamped;
+        if (pauseAtZero && clamped <= 0.001 && !this.dailyAudio.paused) {
+          this.dailyAudio.pause();
+        }
+        return;
+      }
+      const stepMs = 30;
+      const totalSteps = Math.max(1, Math.round(durationMs / stepMs));
+      let step = 0;
+      this.fadeTimer = setInterval(() => {
+        step += 1;
+        const t = Math.min(1, step / totalSteps);
+        const nextVol = Math.max(0, Math.min(1, startVol + (clamped - startVol) * t));
+        this.dailyAudio.volume = nextVol;
+        if (t >= 1) {
+          clearInterval(this.fadeTimer);
+          this.fadeTimer = null;
+          this.dailyAudio.volume = clamped;
+          if (pauseAtZero && clamped <= 0.001 && !this.dailyAudio.paused) {
+            this.dailyAudio.pause();
+          }
+        }
+      }, stepMs);
+    },
+
+    applyBgmState({ restart = false, fast = false } = {}) {
+      this.bindDailyAudio();
+      const cfg = BGM_MOOD_CONFIG[this.bgmMood] || BGM_MOOD_CONFIG.ambient;
+      if (this.dailyAudio) {
+        this.dailyAudio.dataset.mood = this.bgmMood;
+        this.dailyAudio.dataset.targetVol = String(soundEnabled ? cfg.vol : 0);
+      }
+
+      if (this.rainGain && this.ctx) {
+        const now = this.ctx.currentTime;
+        this.rainGain.gain.cancelScheduledValues(now);
+        this.rainGain.gain.linearRampToValueAtTime(cfg.rain, now + (fast ? 0.18 : 0.45));
+      }
+
+      if (!this.dailyAudio || this.dailyFailed) return;
+
+      if (!soundEnabled || cfg.vol <= 0) {
+        this.fadeDailyVolume(0, fast ? 160 : 520, true);
+        return;
+      }
+
+      if (restart) {
+        try {
+          this.dailyAudio.currentTime = 0;
+        } catch {
+          // Ignore seek errors before audio metadata is ready
+        }
+      }
+
+      if (this.dailyAudio.paused) {
+        this.dailyAudio.volume = Math.min(this.dailyAudio.volume || 0, 0.01);
+        const playPromise = this.dailyAudio.play();
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch(() => {});
+        }
+      }
+      this.fadeDailyVolume(cfg.vol, fast ? 220 : 580, false);
+    },
+
+    setBgmMood(mood, opts = {}) {
+      this.bgmMood = BGM_MOOD_CONFIG[mood] ? mood : "ambient";
+      this.applyBgmState(opts);
+    },
+
     setEnabled(enabled) {
       soundEnabled = enabled;
       if (enabled && !this.ctx) this.init();
@@ -1019,7 +1128,9 @@
         this.masterGain.gain.cancelScheduledValues(now);
         this.masterGain.gain.linearRampToValueAtTime(enabled ? 0.85 : 0, now + 0.15);
       }
+      this.applyBgmState({ fast: true });
       btnSound.textContent = enabled ? "音效：開" : "音效：關";
+      btnSound.title = enabled ? "背景音樂與工坊音效已開啟（按 M 或點擊切換）" : "背景音樂與工坊音效已靜音（按 M 或點擊切換）";
       btnSound.classList.toggle("active", enabled);
     },
 
@@ -1056,7 +1167,7 @@
       if (this.bgmTimer) clearInterval(this.bgmTimer);
       const notes = [293.66, 349.23, 440.0, 523.25, 440.0, 329.63, 293.66, 392.0];
       this.bgmTimer = setInterval(() => {
-        if (!this.ctx || !soundEnabled || this.ctx.state !== "running") return;
+        if (!this.ctx || !soundEnabled || this.ctx.state !== "running" || !this.shouldPlayAmbientChime()) return;
         const freq = notes[this.noteStep % notes.length];
         this.noteStep++;
         const now = this.ctx.currentTime;
@@ -1679,6 +1790,11 @@
     const remLanterns = changeLanterns(-1, `魔壓爆裂損毀「${brokenItem.itemName}」`);
     saveState();
     refreshHud();
+    if (remLanterns <= 0 || gameState.night === 4) {
+      SoundEngine.setBgmMood("ambient");
+    } else {
+      SoundEngine.setBgmMood("daily");
+    }
 
     SoundEngine.playSfx("error");
     triggerShake();
@@ -1715,6 +1831,11 @@
     const remLanterns = changeLanterns(-1, `工期逾時未能完修「${timedOutItem.itemName}」`);
     saveState();
     refreshHud();
+    if (remLanterns <= 0 || gameState.night === 4) {
+      SoundEngine.setBgmMood("ambient");
+    } else {
+      SoundEngine.setBgmMood("daily");
+    }
 
     SoundEngine.playSfx("error");
     triggerShake();
@@ -2911,6 +3032,7 @@
     hideEpicBanner();
     phase = "workbench";
     updateChatButtonVisibility();
+    SoundEngine.setBgmMood(gameState.night === 4 ? "ambient" : "workbench");
     activeCustomer = customer;
     materialSpent = 0;
 
@@ -3214,6 +3336,11 @@
     nightNet += net;
     saveState();
     refreshHud();
+    if ((gameState.lanterns || 0) <= 0 || gameState.night === 4) {
+      SoundEngine.setBgmMood("ambient");
+    } else {
+      SoundEngine.setBgmMood("daily");
+    }
 
     const bondTag = isGuestEpicComplete(activeCustomer.guestKey) ? " ‧ ✦舊識" : "";
     applyPortraits("richter_dim", activeCustomer.guestKey);
@@ -3244,6 +3371,9 @@
 
     activeAmbiance = getAmbianceById(currentNightCfg.ambiance || "rain");
     Particles.setMode(activeAmbiance.particleMode || "rain");
+    SoundEngine.setBgmMood(nightNum === 4 ? "ambient" : "daily", {
+      restart: nightNum === 1 && SoundEngine.bgmMood !== "daily"
+    });
 
     saveState();
     refreshHud();
@@ -3621,6 +3751,7 @@
 
   function triggerShopClosure() {
     pendingClosure = true;
+    SoundEngine.setBgmMood("ambient");
     if (VIGNETTES.shopClosed) {
       startVignette(VIGNETTES.shopClosed);
     } else {
@@ -3694,6 +3825,7 @@
     if (passed && gameState.night === 4 && !gameState.seenMilestones.includes("bossClear") && VIGNETTES.bossClear) {
       gameState.seenMilestones.push("bossClear");
       saveState();
+      SoundEngine.setBgmMood("daily");
       startVignette(VIGNETTES.bossClear);
       return;
     }
@@ -3851,6 +3983,7 @@
     applyPortraits("none", "none");
 
     const passed = nightNet >= currentNightCfg.quota;
+    SoundEngine.setBgmMood(passed ? "daily" : "ambient");
     nextNightToPlay = passed ? gameState.night + 1 : gameState.night;
     const nextCfg = getNightConfig(nextNightToPlay);
 
@@ -4223,7 +4356,7 @@
         night: 1,
         vault: CONFIG.startingVault,
         repairedCount: 0,
-        lanterns: CONFIG.maxLanterns || 3,
+        lanterns: CONFIG.maxLanterns || 2,
         ownedUpgrades: [],
         equippedUpgrades: [],
         seenMilestones: [],
@@ -4246,6 +4379,7 @@
   function returnToTitle() {
     started = false;
     phase = "idle";
+    SoundEngine.setBgmMood("title");
     updateChatButtonVisibility();
     if (typeTimer) clearInterval(typeTimer);
     isTyping = false;
@@ -4442,7 +4576,7 @@
       night: 1,
       vault: CONFIG.startingVault,
       repairedCount: carryRepaired,
-      lanterns: CONFIG.maxLanterns || 3,
+      lanterns: CONFIG.maxLanterns || 2,
       ownedUpgrades: [],
       equippedUpgrades: [],
       seenMilestones: [],
@@ -4456,7 +4590,7 @@
     closureModal.classList.add("hidden");
     SoundEngine.playSfx("bell");
     startNight(1);
-    showToast(`📦 第 ${nextRun} 回開業！帶著技能熟練度與實戰眼界重新掛起三盞夜燈`, "synergy");
+    showToast(`📦 第 ${nextRun} 回開業！帶著技能熟練度與實戰眼界重新掛起兩盞夜燈`, "synergy");
   });
 
   btnClosureTitle.addEventListener("click", (e) => {
