@@ -58,31 +58,32 @@ window.RARITY_META = {
 
 window.RARITY_ECONOMY = {
   // 全系統底層以整數「銅幣 (copper)」計價：1 銀幣 = 100 銅幣、1 金幣 = 100 銀幣 = 10,000 銅幣
+  // （已依回合制出牌節奏縮放單牌耗材，確保單件出 6～10 張牌衝高靈韻時仍維持健康利潤）
   common: {
     tierMult: 1,
     priceStep: 10,     // ±10 銅
-    matMult: 10,       // 基礎耗材：10銅 / 20銅 / 30銅
+    matMult: 3,        // 基礎耗材：3銅 / 6銅 / 9銅
     appraisalMult: 1.85,
     breakIndemnityRate: 0
   },
   rare: {
     tierMult: 10,
     priceStep: 100,    // ±1 銀
-    matMult: 50,       // 精煉耗材：50銅 / 1銀 / 1銀50銅
+    matMult: 20,       // 精煉耗材：20銅 / 40銅 / 60銅
     appraisalMult: 1.9,
     breakIndemnityRate: 0.15
   },
   epic: {
     tierMult: 150,
     priceStep: 1000,   // ±10 銀
-    matMult: 400,      // 高階秘銀耗材：4銀 / 8銀 / 12銀
+    matMult: 150,      // 高階秘銀耗材：1銀50銅 / 3銀 / 4銀50銅
     appraisalMult: 2.0,
     breakIndemnityRate: 0.15
   },
   legendary: {
     tierMult: 2500,
     priceStep: 10000,  // ±1 金
-    matMult: 4000,     // 宮廷珍材：40銀 / 80銀 / 1金20銀
+    matMult: 1500,     // 宮廷珍材：15銀 / 30銀 / 45銀
     appraisalMult: 1.85,
     breakIndemnityRate: 0.15
   }

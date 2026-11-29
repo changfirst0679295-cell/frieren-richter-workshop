@@ -1600,10 +1600,13 @@
     }
   }
 
+  let waxLampRescuedNow = false;
+
   function checkPressureExplosion() {
     if (itemPressure < maxPressure) return false;
     if (hasEquipped("wax_lamp") && !waxLampShieldUsed) {
       waxLampShieldUsed = true;
+      waxLampRescuedNow = true;
       itemPressure = Math.min(maxPressure - 15, 75);
       SoundEngine.playSfx("bell");
       flashRune();
@@ -2262,10 +2265,15 @@
     if (totalPur > 0) resBits.push(`靈韻 +${totalPur}`);
     if (totalDraw > 0) resBits.push(`抽 ${totalDraw} 牌`);
     if (logNotes.length) resBits.push(logNotes.join("、"));
-    setWorkbenchAlert(
-      `${card.icon} 打出【${card.name}】${resBits.length ? `：${resBits.join("｜")}` : "！"}`,
-      logNotes.length || totalPur >= 20 ? "synergy" : ""
-    );
+    if (waxLampRescuedNow) {
+      waxLampRescuedNow = false;
+      setWorkbenchAlert("🕯️ 蜂蠟暖燈座護持：及時收手穩住爆裂徵兆，魔壓回落至 75（本單限 1 次）！", "synergy");
+    } else {
+      setWorkbenchAlert(
+        `${card.icon} 打出【${card.name}】${resBits.length ? `：${resBits.join("｜")}` : "！"}`,
+        logNotes.length || totalPur >= 20 ? "synergy" : ""
+      );
+    }
 
     renderWorkbenchAll();
   }
@@ -2337,7 +2345,12 @@
       pendingFreezeNextTurn = 0;
     }
 
-    setWorkbenchAlert(endMsg || `第 ${turnNumber} 回合開始，已補滿精力並抽取 4 張工法手牌。`, endMode);
+    if (waxLampRescuedNow) {
+      waxLampRescuedNow = false;
+      setWorkbenchAlert("🕯️ 蜂蠟暖燈座護持：反動瞬間穩住爆裂徵兆，魔壓回落至 75（本單限 1 次）！", "synergy");
+    } else {
+      setWorkbenchAlert(endMsg || `第 ${turnNumber} 回合開始，已補滿精力並抽取 4 張工法手牌。`, endMode);
+    }
     renderWorkbenchAll();
   }
 
