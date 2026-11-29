@@ -1,0 +1,10 @@
+# Development & test verification artifacts
+screenshots/
+screenshots_*/
+*.log
+
+# OS / Editor junk
+.DS_Store
+Thumbs.db
+*.swp
+*~
