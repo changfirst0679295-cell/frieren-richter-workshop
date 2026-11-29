@@ -392,10 +392,17 @@
 
   function applyMoneyTierClass(el, copper) {
     if (!el) return;
+    const isDebt = (copper || 0) < 0;
     const tier = getMoneyTier(copper);
-    el.classList.toggle("is-gold", tier === "gold");
-    el.classList.toggle("is-silver", tier === "silver");
-    el.classList.toggle("is-copper", tier === "copper");
+    el.classList.toggle("is-debt", isDebt);
+    el.classList.toggle("is-gold", !isDebt && tier === "gold");
+    el.classList.toggle("is-silver", !isDebt && tier === "silver");
+    el.classList.toggle("is-copper", !isDebt && tier === "copper");
+  }
+
+  function formatVaultDisplay(copper) {
+    const val = Math.round(copper || 0);
+    return val < 0 ? `欠款 ${formatMoney(val)}` : formatMoney(val);
   }
 
   function getRarityEco(rarity) {
@@ -935,7 +942,9 @@
       if (!Array.isArray(parsed.consumables)) parsed.consumables = [];
       if (!Array.isArray(parsed.seenEventIds)) parsed.seenEventIds = [];
       if (!parsed.guestChronicles || typeof parsed.guestChronicles !== "object") parsed.guestChronicles = {};
-      if (typeof parsed.lanterns !== "number") parsed.lanterns = CONFIG.maxLanterns || 3;
+      const maxL = CONFIG.maxLanterns || 2;
+      if (typeof parsed.lanterns !== "number") parsed.lanterns = maxL;
+      else parsed.lanterns = Math.max(0, Math.min(maxL, parsed.lanterns));
       if (typeof parsed.legacyRuns !== "number") parsed.legacyRuns = 1;
       if (!parsed.skillUses || typeof parsed.skillUses !== "object") {
         parsed.skillUses = { earth: 0, gaze: 0, bargain: 0 };
@@ -964,10 +973,11 @@
       saved &&
       (saved.night > 1 || saved.repairedCount > 0 || saved.ownedUpgrades.length > 0);
     if (hasProgress) {
-      const lanterns = typeof saved.lanterns === "number" ? saved.lanterns : 3;
+      const maxL = CONFIG.maxLanterns || 2;
+      const lanterns = typeof saved.lanterns === "number" ? Math.min(maxL, saved.lanterns) : maxL;
       const chrSum = Object.values(saved.guestChronicles || {}).reduce((a, b) => a + Number(b || 0), 0);
       const chrNote = chrSum > 0 ? ` ｜ 客史 ${chrSum} 幕` : "";
-      titleSaveSummary.textContent = `存檔進度：第 ${saved.night} 夜 ｜ 夜燈 ${lanterns}/3 ｜ 金庫 ${formatMoney(saved.vault)} ｜ 已修 ${saved.repairedCount} 件 ｜ 器具 ${saved.ownedUpgrades.length}/${UPGRADES.length}${chrNote}`;
+      titleSaveSummary.textContent = `存檔進度：第 ${saved.night} 夜 ｜ 夜燈 ${lanterns}/${maxL} ｜ 金庫 ${formatVaultDisplay(saved.vault)} ｜ 已修 ${saved.repairedCount} 件 ｜ 器具 ${saved.ownedUpgrades.length}/${UPGRADES.length}${chrNote}`;
       titleSaveSummary.classList.remove("hidden");
       btnContinueSound.classList.remove("hidden");
       btnResetSave.classList.remove("hidden");
@@ -1364,16 +1374,17 @@
     quotaFill.style.width = `${pct}%`;
     quotaFill.classList.toggle("met", nightNet >= quota);
     const rank = getRankData(gameState.repairedCount);
-    vaultLabel.textContent = formatMoney(gameState.vault);
+    vaultLabel.textContent = formatVaultDisplay(gameState.vault);
     applyMoneyTierClass(vaultLabel, gameState.vault);
-    const curLanterns = typeof gameState.lanterns === "number" ? gameState.lanterns : 3;
+    const maxL = CONFIG.maxLanterns || 2;
+    const curLanterns = typeof gameState.lanterns === "number" ? gameState.lanterns : maxL;
     renderLanternOrbs(lanternDots, curLanterns);
     if (lanternHudPill) {
       lanternHudPill.classList.toggle("danger", curLanterns <= 1);
       lanternHudPill.title =
         curLanterns <= 1
-          ? "⚠️ 門前夜燈僅剩最後 1 盞！再失手爆杖或未達標將暫歇重整！"
-          : `門前夜燈（${curLanterns} / ${CONFIG.maxLanterns || 3}）：工坊在街頭的存續招牌`;
+          ? "⚠️ 門前夜燈僅剩最後 1 盞（本輪永不免費重燃）！再爆杖、逾時、黑心棄單、未達標或負債打烊將直接歇業！"
+          : `門前夜燈（${curLanterns} / ${maxL}）：本輪永不免費重燃；全數熄滅即暫歇重來`;
     }
     rankLabel.textContent = rank.label;
     rankLabel.title = `${rank.label}：${rank.perkDesc}`;
@@ -1657,13 +1668,11 @@
     lastOrderSucceeded = false;
 
     const eco = getRarityEco(brokenItem.rarity);
-    const indemnity =
-      eco.breakIndemnityRate > 0
-        ? Math.max(10, Math.round((brokenItem.suggestPrice * eco.breakIndemnityRate) / 10) * 10)
-        : 0;
+    const indRate = eco.breakIndemnityRate || 0.5;
+    const indemnity = Math.max(10, Math.round((brokenItem.suggestPrice * indRate) / 10) * 10);
     const totalLoss = materialSpent + indemnity;
     const net = -totalLoss;
-    gameState.vault = Math.max(0, gameState.vault + net);
+    gameState.vault += net; // 真實扣款（可陷入負債赤字！）
     nightNet += net;
     nightBrokenCount += 1;
 
@@ -1673,17 +1682,16 @@
 
     SoundEngine.playSfx("error");
     triggerShake();
-    const lanternMsg = remLanterns <= 0 ? "｜最後一盞夜燈熄滅！" : `｜夜燈 -1（剩 ${remLanterns}）`;
+    const lanternMsg = remLanterns <= 0 ? "｜最後一盞夜燈熄滅！" : `｜夜燈 -1（剩 ${remLanterns}/${CONFIG.maxLanterns || 2}）`;
+    const debtMsg = gameState.vault < 0 ? `｜⚠️ 金庫赤字 ${formatMoney(gameState.vault)}` : "";
     showToast(
-      indemnity > 0
-        ? `💥 魔核爆裂！耗材 ${formatMoneyShort(materialSpent)} + 賠償 ${formatMoneyShort(indemnity)}${lanternMsg}`
-        : `💥 魔核爆裂！損失耗材 ${formatMoney(materialSpent)}${lanternMsg}`,
+      `💥 魔核爆裂！耗材 ${formatMoneyShort(materialSpent)} + 重賠 ${formatMoneyShort(indemnity)}${lanternMsg}${debtMsg}`,
       "negative"
     );
     historyLog.push({
       type: "choice",
       speaker: `修繕爆裂｜${brokenItem.guestName}`,
-      text: `${brokenItem.itemName} 魔壓突破上限損毀（淨損 ${formatSignedMoney(net)}，夜燈剩 ${remLanterns}）`
+      text: `${brokenItem.itemName} 魔壓突破上限損毀（賠償 ${Math.round(indRate * 100)}%＋耗材，淨損 ${formatSignedMoney(net)}，金庫 ${formatVaultDisplay(gameState.vault)}，夜燈剩 ${remLanterns}）`
     });
     applyPortraits("richter_dim", brokenItem.guestKey);
     showDialogueLine(brokenItem.guestName, brokenItem.reactBroken);
@@ -1697,8 +1705,10 @@
     phase = "reaction";
     lastOrderSucceeded = false;
 
-    const net = -materialSpent;
-    gameState.vault = Math.max(0, gameState.vault + net);
+    const breachFee = Math.max(10, Math.round((timedOutItem.suggestPrice * 0.35) / 10) * 10);
+    const totalLoss = materialSpent + breachFee;
+    const net = -totalLoss;
+    gameState.vault += net; // 真實扣款（可陷入負債赤字！）
     nightNet += net;
     nightBrokenCount += 1;
 
@@ -1708,17 +1718,21 @@
 
     SoundEngine.playSfx("error");
     triggerShake();
-    const lanternMsg = remLanterns <= 0 ? "｜最後一盞夜燈熄滅！" : `｜夜燈 -1（剩 ${remLanterns}）`;
-    showToast(`⌛ 工期逾時退單！損失耗材 ${formatMoney(materialSpent)}${lanternMsg}`, "negative");
+    const lanternMsg = remLanterns <= 0 ? "｜最後一盞夜燈熄滅！" : `｜夜燈 -1（剩 ${remLanterns}/${CONFIG.maxLanterns || 2}）`;
+    const debtMsg = gameState.vault < 0 ? `｜⚠️ 金庫赤字 ${formatMoney(gameState.vault)}` : "";
+    showToast(
+      `⌛ 工期逾時退單！耗材 ${formatMoneyShort(materialSpent)} + 誤工賠償 ${formatMoneyShort(breachFee)}${lanternMsg}${debtMsg}`,
+      "negative"
+    );
     historyLog.push({
       type: "choice",
       speaker: `逾時退單｜${timedOutItem.guestName}`,
-      text: `${timedOutItem.itemName} 未能在 ${maxTurns} 回合工期內完修遭退單（耗材淨損 ${formatSignedMoney(net)}，夜燈剩 ${remLanterns}）`
+      text: `${timedOutItem.itemName} 未能在 ${maxTurns} 回合工期內完修遭退單（誤工賠 35%＋耗材，淨損 ${formatSignedMoney(net)}，金庫 ${formatVaultDisplay(gameState.vault)}，夜燈剩 ${remLanterns}）`
     });
     applyPortraits("richter_dim", timedOutItem.guestKey);
     showDialogueLine(
       timedOutItem.guestName,
-      "「太慢了，利希塔……天都快亮了卻連基本結構都沒修好，這件魔導具我還是另請高明吧。」"
+      "「太慢了，利希塔……天都快亮了卻連基本結構都沒修好，誤工賠償我就直接扣下了！」"
     );
     updateChatButtonVisibility();
   }
@@ -1909,8 +1923,12 @@
       const rep = Math.round(itemPressure * card.ventPressureToRepairPct * rMult);
       parts.push(`清空魔壓 → 修復 +${rep}`);
     } else if (card.repair) {
-      const rep = Math.round(card.repair * rMult);
-      parts.push(`修復 +${rep}${rMult > 1 ? "▲" : ""}`);
+      if (card.repair > 0) {
+        const rep = Math.round(card.repair * rMult);
+        parts.push(`修復 +${rep}${rMult > 1 ? "▲" : ""}`);
+      } else {
+        parts.push(`修復 ${card.repair}`);
+      }
     }
     if (card.purityToRepairPct) {
       const projectedPurity = Math.min(getMaxPurity(), itemPurity + Math.round((card.purity || 0) * pMult));
@@ -1925,8 +1943,12 @@
       }
     }
     if (card.purity) {
-      const pur = Math.round(card.purity * pMult);
-      parts.push(`靈韻 +${pur}${pMult > 1 ? "▲" : ""}`);
+      if (card.purity > 0) {
+        const pur = Math.round(card.purity * pMult);
+        parts.push(`靈韻 +${pur}${pMult > 1 ? "▲" : ""}`);
+      } else {
+        parts.push(`靈韻 ${card.purity}`);
+      }
     }
     if (card.purityPerPlayed) {
       const extra = Math.round(card.purityPerPlayed * cardsPlayedThisTurn * pMult);
@@ -2195,8 +2217,9 @@
       logNotes.push(`商會衡法賞金 +${zeroCostBonusPct}%`);
     }
 
-    // Resonance Echo Backlash Check
+    // Resonance Echo Backlash Check (applied together with card pressure before explosion check)
     const curIntent = INTENTS[currentIntentId];
+    let resonanceBacklash = 0;
     if (
       curIntent &&
       curIntent.sameTypeBacklash &&
@@ -2207,11 +2230,10 @@
       lastCardTypeThisTurn &&
       lastCardTypeThisTurn === card.type
     ) {
-      itemPressure += curIntent.sameTypeBacklash;
+      resonanceBacklash = curIntent.sameTypeBacklash;
       triggerShake();
       SoundEngine.playSfx("error");
-      logNotes.push(`🌀 同類連出共振反彈 +${curIntent.sameTypeBacklash} 壓！`);
-      if (checkPressureExplosion()) return;
+      logNotes.push(`🌀 同類連出共振反彈 +${resonanceBacklash} 壓！`);
     }
 
     const playedBeforeThis = cardsPlayedThisTurn;
@@ -2247,9 +2269,14 @@
       }
 
       if (card.repair) {
-        const rep = addItemRepair(card.repair * rMult);
-        totalRep += rep;
-        didRepair = true;
+        if (card.repair > 0) {
+          const rep = addItemRepair(card.repair * rMult);
+          totalRep += rep;
+          didRepair = true;
+        } else {
+          const rep = addItemRepair(card.repair);
+          totalRep += rep;
+        }
       }
 
       if (card.pressure) {
@@ -2259,14 +2286,21 @@
           }
         } else {
           itemPressure = Math.max(0, itemPressure + card.pressure);
-          if (pressureBefore >= fMin && itemPressure < 30) {
-            ventedFromHigh = true;
-          }
         }
+      }
+      if (t === 0 && resonanceBacklash > 0) {
+        itemPressure += resonanceBacklash;
+      }
+      if ((card.pressure || 0) < 0 && pressureBefore >= fMin && itemPressure < 30) {
+        ventedFromHigh = true;
       }
 
       if (card.purity) {
-        totalPur += addItemPurity(card.purity * pMult);
+        if (card.purity > 0) {
+          totalPur += addItemPurity(card.purity * pMult);
+        } else {
+          totalPur += addItemPurity(card.purity);
+        }
       }
 
       if (card.purityPerPlayed && playedBeforeThis > 0) {
@@ -2358,8 +2392,8 @@
     }
 
     const resBits = [];
-    if (totalRep > 0) resBits.push(`修復 +${totalRep}`);
-    if (totalPur > 0) resBits.push(`靈韻 +${totalPur}`);
+    if (totalRep !== 0) resBits.push(`修復 ${totalRep > 0 ? `+${totalRep}` : totalRep}`);
+    if (totalPur !== 0) resBits.push(`靈韻 ${totalPur > 0 ? `+${totalPur}` : totalPur}`);
     if (totalDraw > 0) resBits.push(`抽 ${totalDraw} 牌`);
     if (logNotes.length) resBits.push(logNotes.join("、"));
     if (waxLampRescuedNow) {
@@ -2446,7 +2480,7 @@
     earthUsedThisTurn = false;
     gazeUsedThisTurn = false;
 
-    drawCards(CONFIG.handSize || 4);
+    drawCards(CONFIG.handSize || 5);
     if (pendingFreezeNextTurn > 0 && handCards.length > 0) {
       const fIdx = Math.floor(Math.random() * handCards.length);
       handCards[fIdx].frozen = true;
@@ -2462,7 +2496,7 @@
         "danger"
       );
     } else {
-      setWorkbenchAlert(endMsg || `第 ${turnNumber} / ${maxTurns} 回合開始，已補滿精力並抽取 4 張工法手牌。`, endMode);
+      setWorkbenchAlert(endMsg || `第 ${turnNumber} / ${maxTurns} 回合開始，已補滿精力並抽取 ${handCards.length} 張工法手牌。`, endMode);
     }
     renderWorkbenchAll();
   }
@@ -2820,7 +2854,8 @@
     applyMoneyTierClass(wbPriceValue, currentPrice);
 
     if (ev.dealChance === 0) {
-      wbProfitLine.textContent = `必然遭拒棄單！（損失耗材 ${formatMoney(materialSpent)}）`;
+      const walkoutPenalty = Math.max(10, Math.round((activeCustomer.suggestPrice * 0.25) / 10) * 10);
+      wbProfitLine.textContent = `必遭翻臉棄單！（損耗材 ${formatMoneyShort(materialSpent)}＋口碑罰金 ${formatMoneyShort(walkoutPenalty)}＋夜燈 -1！）`;
       wbProfitLine.className = "wb-profit-line negative";
     } else {
       const parts = [];
@@ -2830,7 +2865,11 @@
       if (ev.otherBonus > 0) parts.push(`額外 +${formatMoneyShort(ev.otherBonus)}`);
       const bonusStr = parts.length ? `（${parts.join("、")}）` : "";
       const prefix = ev.dealChance < 100 ? "成交淨利：" : "預估淨利：";
-      wbProfitLine.textContent = `${prefix}${formatSignedMoney(ev.estNet)}${bonusStr}`;
+      const failWarn =
+        ev.dealChance < 100 && bargainLevelUsed < 3
+          ? `｜談崩賠 ${formatMoneyShort(materialSpent + Math.max(10, Math.round((activeCustomer.suggestPrice * 0.25) / 10) * 10))}`
+          : "";
+      wbProfitLine.textContent = `${prefix}${formatSignedMoney(ev.estNet)}${bonusStr}${failWarn}`;
       wbProfitLine.className = "wb-profit-line" + (ev.estNet < 0 ? " negative" : "");
     }
 
@@ -2963,7 +3002,7 @@
     wbSvgMount.innerHTML = BLUEPRINTS[customer.blueprint] || BLUEPRINTS.wood_staff || "";
 
     buildOrderDeck();
-    const startDraw = (CONFIG.handSize || 4) + (rank.level >= 2 ? 1 : 0);
+    const startDraw = (CONFIG.handSize || 5) + (rank.level >= 2 ? 1 : 0);
     drawCards(startDraw);
 
     if (hiddenAppraisal) {
@@ -3043,10 +3082,7 @@
       .map((id) => (INTENTS[id] ? `${INTENTS[id].icon}${INTENTS[id].name}` : ""))
       .filter(Boolean)
       .join(" → ");
-    const indNote =
-      eco.breakIndemnityRate > 0
-        ? ` ｜ 爆裂違約賠償 ${Math.round(eco.breakIndemnityRate * 100)}%`
-        : " ｜ 一般品免賠償";
+    const indNote = ` ｜ 爆裂重賠 ${Math.round((eco.breakIndemnityRate || 0.5) * 100)}%`;
     openItemCardModal({
       rarity,
       art: customer.itemArt || ASSETS.item_wood_staff,
@@ -3117,19 +3153,26 @@
     }
 
     if (!dealSuccess) {
-      net = -materialSpent;
+      const walkoutPenalty = Math.max(10, Math.round((activeCustomer.suggestPrice * 0.25) / 10) * 10);
+      net = -(materialSpent + walkoutPenalty);
       reactionLine = activeCustomer.reactAngry;
       SoundEngine.playSfx("error");
+      triggerShake();
+      let blackheartNote = "";
+      if (ev.dealChance === 0) {
+        const remL = changeLanterns(-1, `漫天黑心開價激怒「${activeCustomer.guestName}」`);
+        blackheartNote = remL <= 0 ? "｜最後一盞夜燈熄滅！" : `｜口碑受損夜燈 -1（剩 ${remL}）`;
+      }
       showToast(
         ev.dealChance > 0
-          ? `🎲 議價失手（${ev.dealChance}% 未中）虧損 ${formatMoney(materialSpent)}`
-          : `棄單虧損 ${formatMoney(materialSpent)}`,
+          ? `🎲 議價失手（${ev.dealChance}% 未中）！損耗材 ${formatMoneyShort(materialSpent)} + 退賠 ${formatMoneyShort(walkoutPenalty)}`
+          : `😠 惡意黑心價棄單！賠 ${formatMoneyShort(materialSpent + walkoutPenalty)}${blackheartNote}`,
         "negative"
       );
       historyLog.push({
         type: "choice",
         speaker: `交易破局｜${activeCustomer.guestName}`,
-        text: `開價 ${formatMoney(currentPrice)}（成交率 ${ev.dealChance}%）遭拒，損失耗材 ${formatMoney(materialSpent)}`
+        text: `開價 ${formatMoney(currentPrice)}（成交率 ${ev.dealChance}%）遭拒，損失耗材 ${formatMoneyShort(materialSpent)} 與退賠 ${formatMoneyShort(walkoutPenalty)}${blackheartNote}`
       });
     } else {
       const isHighPriceWin = !bargainFallbackSaved && ev.dealChance < 100;
@@ -3167,7 +3210,7 @@
     }
 
     lastOrderSucceeded = dealSuccess;
-    gameState.vault = Math.max(0, gameState.vault + net);
+    gameState.vault += net; // 真實加減（棄單罰金可導致負債！）
     nightNet += net;
     saveState();
     refreshHud();
@@ -3302,7 +3345,7 @@
           hintText = `安全穩妥獲得 +${formatMoney(evMoney.med)}，並順手裝入 1 件隨機臨場秘藥。`;
         }
       } else if (evObj.id === "denken_gift" && ch.id === "display_window") {
-        hintText = `若門前夜燈曾熄滅則立刻重燃 1 盞！滿燈時直接得 +${formatMoney(evMoney.med)} 且今夜全體客人預算 +12%。`;
+        hintText = `直接獲贈 +${formatMoney(evMoney.med)} 茶資，並令今夜全體客人預算 +15%、偏高價議價率 +10%（已熄滅的夜燈永不免費重燃）。`;
       } else if (evObj.id === "klug_scraps" && ch.id === "send_critique") {
         hintText = `贏得街頭敬意：直接獲得 +${formatMoney(evMoney.med)} 顧問費，且今夜所有偏高價議價成交率額外 +15%！`;
       } else if (evObj.id === "blackmarket_collector" && ch.id === "buy_bundle") {
@@ -3412,7 +3455,7 @@
             summary = `開出滿箱珍財 +${formatMoney(m.jackpot)} 與 ${r1}！`;
           }
         } else {
-          gameState.vault = Math.max(0, gameState.vault - m.penalty);
+          gameState.vault -= m.penalty;
           const r1 = addConsWithFeedback("earth_anchor");
           SoundEngine.playSfx("error");
           triggerShake();
@@ -3434,15 +3477,9 @@
         SoundEngine.playSfx("rune");
         summary = `喝下老友醒神茶：今夜魔限 +1 ◆（${richterMana}/${richterMaxMana}），並收下 ${r1}！`;
       } else {
-        const maxL = CONFIG.maxLanterns || 3;
-        if ((gameState.lanterns || 0) < maxL) {
-          changeLanterns(1, "老友茶罐招徠街頭目光，門前夜燈重燃");
-          summary = "門前夜燈立刻重燃 +1 盞！";
-        } else {
-          gameState.vault += m.med;
-          nightEventBuff = { label: "故人茶香：預算+12%", budgetPct: 12 };
-          summary = `滿燈加旺！獲得 +${formatMoney(m.med)} 且今夜全體客人預算 +12%！`;
-        }
+        gameState.vault += m.med;
+        nightEventBuff = { label: "故人茶香：預算+15%・議價+10%", budgetPct: 15, haggleMod: 10 };
+        summary = `宮廷茶罐招客生輝！獲贈 +${formatMoney(m.med)} 且今夜客人預算 +15%、議價率 +10%！`;
         SoundEngine.playSfx("bell");
       }
     } else if (evObj.id === "klug_scraps") {
@@ -3608,25 +3645,37 @@
 
     const passed = nightNet >= currentNightCfg.quota;
     if (!passed) {
-      const remaining = changeLanterns(-1, `第 ${gameState.night} 夜未達目標`);
+      // 未達標懲罰：熄滅 1 盞夜燈 ＋ 扣除當夜目標額 40% 店租與滯納罰款（杜絕輸夜農錢！）
+      const rentFine = Math.max(20, Math.round((currentNightCfg.quota * 0.4) / 10) * 10);
+      gameState.vault -= rentFine;
+      const remaining = changeLanterns(-1, `第 ${gameState.night} 夜未達目標（罰付店租 ${formatMoneyShort(rentFine)}）`);
+      saveState();
+      refreshHud();
       showToast(
         remaining <= 0
-          ? "🕯️ 門前最後一盞夜燈熄滅……"
-          : `🕯️ 未達目標！門前夜燈熄滅 1 盞（剩 ${remaining} 盞）`,
+          ? `🕯️ 未達標罰扣 ${formatMoneyShort(rentFine)}，最後一盞夜燈熄滅……`
+          : `🕯️ 未達目標！罰扣店租 ${formatMoneyShort(rentFine)}，夜燈熄滅 1 盞（剩 ${remaining} 盞）`,
         "negative"
       );
       if (remaining <= 0) {
         triggerShopClosure();
         return;
       }
-    } else {
-      const maxL = CONFIG.maxLanterns || 3;
-      if (
-        gameState.lanterns < maxL &&
-        (nightNet >= Math.round(currentNightCfg.quota * 1.2) || nightMasterworks >= 1)
-      ) {
-        const afterL = changeLanterns(1, "佳績驚動奧伊薩斯特街頭，客源回流");
-        showToast(`🏮 口碑回溫！門前夜燈重燃至 ${afterL} 盞`, "synergy");
+    }
+
+    // 破產結算：若打烊時金庫仍處赤字負債（vault < 0），商會查封強制額外熄滅 1 盞夜燈！
+    if (gameState.vault < 0) {
+      const debtAmt = Math.abs(gameState.vault);
+      const remaining = changeLanterns(-1, `打烊無力償清欠款 ${formatMoneyShort(debtAmt)}（商會查封）`);
+      showToast(
+        remaining <= 0
+          ? `💸 金庫赤字 ${formatMoneyShort(debtAmt)} 破產查封！最後一盞夜燈熄滅……`
+          : `💸 金庫赤字 ${formatMoneyShort(debtAmt)} 違約！額外熄滅 1 盞夜燈（剩 ${remaining} 盞）`,
+        "negative"
+      );
+      if (remaining <= 0) {
+        triggerShopClosure();
+        return;
       }
     }
 
@@ -3816,7 +3865,7 @@
     nightEndTitle.classList.toggle("failed", !passed);
 
     neNightQuota.textContent = `${formatSignedMoney(nightNet, true)} / ${formatMoneyShort(currentNightCfg.quota)}`;
-    neVaultTotal.textContent = formatMoney(gameState.vault);
+    neVaultTotal.textContent = formatVaultDisplay(gameState.vault);
     applyMoneyTierClass(neVaultTotal, gameState.vault);
     neRepairedTotal.textContent = `${gameState.repairedCount} 件`;
     renderLanternOrbs(neLanternStatus, gameState.lanterns);
@@ -3854,7 +3903,7 @@
   }
 
   function renderLoadoutAndUpgrades() {
-    neVaultTotal.textContent = formatMoney(gameState.vault);
+    neVaultTotal.textContent = formatVaultDisplay(gameState.vault);
     applyMoneyTierClass(neVaultTotal, gameState.vault);
     loadoutSlotsLabel.textContent = `案頭配置槽（${gameState.equippedUpgrades.length} / ${CONFIG.maxEquippedSlots}）— 裝備器具即把專屬工法牌注入牌庫`;
     renderNightEndOverviewTab();

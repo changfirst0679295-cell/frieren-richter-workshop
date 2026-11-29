@@ -299,6 +299,10 @@ html, body {
   color: #ffe28a !important;
   text-shadow: 0 0 10px rgba(246, 200, 88, 0.48);
 }
+.is-debt {
+  color: #ff7c7c !important;
+  text-shadow: 0 0 10px rgba(255, 86, 86, 0.46);
+}
 .is-silver {
   color: #e2eef8 !important;
   text-shadow: 0 0 8px rgba(176, 212, 244, 0.35);

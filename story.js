@@ -58,34 +58,34 @@ window.RARITY_META = {
 
 window.RARITY_ECONOMY = {
   // 全系統底層以整數「銅幣 (copper)」計價：1 銀幣 = 100 銅幣、1 金幣 = 100 銀幣 = 10,000 銅幣
-  // （已依回合制出牌節奏縮放單牌耗材，確保單件出 6～10 張牌衝高靈韻時仍維持健康利潤）
+  // （高額賠償與真實負債制：爆裂、逾時、棄單皆須實質賠付，金庫可陷入赤字欠款）
   common: {
     tierMult: 1,
     priceStep: 10,     // ±10 銅
     matMult: 3,        // 基礎耗材：3銅 / 6銅 / 9銅
     appraisalMult: 1.85,
-    breakIndemnityRate: 0
+    breakIndemnityRate: 0.50
   },
   rare: {
     tierMult: 10,
     priceStep: 100,    // ±1 銀
     matMult: 20,       // 精煉耗材：20銅 / 40銅 / 60銅
     appraisalMult: 1.9,
-    breakIndemnityRate: 0.15
+    breakIndemnityRate: 0.65
   },
   epic: {
     tierMult: 150,
     priceStep: 1000,   // ±10 銀
     matMult: 150,      // 高階秘銀耗材：1銀50銅 / 3銀 / 4銀50銅
     appraisalMult: 2.0,
-    breakIndemnityRate: 0.15
+    breakIndemnityRate: 0.75
   },
   legendary: {
     tierMult: 2500,
     priceStep: 10000,  // ±1 金
     matMult: 1500,     // 宮廷珍材：15銀 / 30銀 / 45銀
     appraisalMult: 1.85,
-    breakIndemnityRate: 0.15
+    breakIndemnityRate: 0.85
   }
 };
 
@@ -103,12 +103,12 @@ window.WORKSHOP_CONFIG = {
   copperPerSilver: 100,     // 1 銀 = 100 銅
   copperPerGold: 10000,     // 1 金 = 100 銀 = 10,000 銅
   maxEquippedSlots: 3,
-  maxLanterns: 3,
+  maxLanterns: 2,           // 僅 2 盞門前夜燈，且本輪永不免費重燃！
   maxConsumables: 3,
   shopOfferCount: 3,
   shopRerollBaseCost: 3,
   baseTurnEnergy: 3,
-  handSize: 4,
+  handSize: 5,              // 每回抽 5 張牌對 3⚡ 精力，強制真實棄捨取捨！
   baseMaxPressure: 100,
   forgeZoneMin: 65,
   maxPurity: 160,
@@ -216,33 +216,35 @@ window.ITEM_INTENTS = {
   }
 };
 
-// 起始牌庫組成（共 8 張）
+// 起始牌庫組成（共 10 張：5 種雙面刃基礎工法 ×2，每回抽 5 張對 3⚡ 精力強迫真實取捨）
 window.STARTER_DECK_IDS = [
   "resin_patch",
   "resin_patch",
-  "resin_patch",
   "brass_band",
   "brass_band",
   "mana_tune",
   "mana_tune",
-  "craft_inspect"
+  "heavy_forge",
+  "heavy_forge",
+  "pressure_spark",
+  "pressure_spark"
 ];
 
-// 工坊工法牌庫（4 種基礎牌 ＋ 12 張商隊器具專屬牌）
+// 工坊工法牌庫（5 種雙面刃基礎牌 ＋ 12 張商隊器具專屬牌）
 window.CRAFT_CARDS = {
-  // === 基礎工坊工法（4 種） ===
+  // === 基礎工坊工法（5 種，張張有取捨代價！） ===
   resin_patch: {
     id: "resin_patch",
     icon: "🔧",
-    name: "樹脂補土",
+    name: "粗塗樹脂",
     energy: 1,
     matUnits: 1,
     type: "stabilize",
-    tag: "穩修",
-    repair: 11,
-    pressure: -6,
-    purity: 0,
-    desc: "穩健填補表層裂口並微幅緩和魔壓（無靈韻增幅）。"
+    tag: "救急",
+    repair: 14,
+    pressure: -10,
+    purity: -6,
+    desc: "以粗樹脂速補裂口並降壓，但粗糙補痕會損耗靈韻 -6。"
   },
   brass_band: {
     id: "brass_band",
@@ -253,34 +255,48 @@ window.CRAFT_CARDS = {
     type: "force",
     tag: "強推",
     repair: 16,
-    pressure: 14,
-    purity: 6,
-    desc: "高效率固緊結構並推高魔壓，適合搶進臨界淬鍊區（65+）。"
+    pressure: 16,
+    purity: 4,
+    desc: "紮實固緊結構並大幅推升魔壓（+16），易衝進臨界淬鍊區或逼近爆裂。"
   },
   mana_tune: {
     id: "mana_tune",
     icon: "✨",
-    name: "穩壓微調",
+    name: "逆流洩壓",
     energy: 1,
     matUnits: 3,
     type: "stabilize",
-    tag: "控壓",
-    repair: 0,
-    pressure: -22,
-    purity: 8,
-    desc: "捨棄修復進度換取大幅洩壓保命，並理順魔力迴路提升靈韻。"
+    tag: "洩壓",
+    repair: -4,
+    pressure: -28,
+    purity: 6,
+    desc: "緊急倒抽魔壓 -28 並理順靈韻，但強行鬆開接口會倒退修復 -4。"
   },
-  craft_inspect: {
-    id: "craft_inspect",
-    icon: "🔨",
-    name: "匠心審視",
+  heavy_forge: {
+    id: "heavy_forge",
+    icon: "⚒️",
+    name: "岩脈重敲",
+    energy: 2,
+    matUnits: 3,
+    type: "force",
+    tag: "重擊",
+    repair: 24,
+    pressure: 22,
+    purity: 14,
+    desc: "耗費 2⚡ 精力全力重鍛：一次拉高修復與靈韻，但魔壓劇增 +22 且佔去多數精力。"
+  },
+  pressure_spark: {
+    id: "pressure_spark",
+    icon: "🔥",
+    name: "催壓淬光",
     energy: 0,
     matUnits: 0,
-    type: "utility",
-    tag: "過牌",
+    type: "polish",
+    tag: "催壓",
+    pressure: 18,
+    purity: 10,
     draw: 1,
-    comboPurity: 6,
-    desc: "抽 1 張牌；若本回合已打出過工法，再獲靈韻 +6。"
+    desc: "不耗精力，強行催高魔壓 +18 以換取靈韻 +10 並抽 1 牌（高壓時慎用！）。"
   },
 
   // === 12 件商隊器具專屬牌（裝備進案頭即注入牌庫！） ===
@@ -292,11 +308,11 @@ window.CRAFT_CARDS = {
     energy: 0,
     matUnits: 0,
     type: "stabilize",
-    tag: "穩修",
-    repair: 7,
-    pressure: -10,
-    purity: 3,
-    desc: "不耗精力與耗材的精細夜修，順手安撫魔壓。"
+    tag: "救急",
+    repair: 8,
+    pressure: -8,
+    purity: -3,
+    desc: "免精力與耗材的夜修救急，順手降壓 -8，但倉促修口會略損靈韻 -3。"
   },
   card_oilstone: {
     id: "card_oilstone",
@@ -322,10 +338,11 @@ window.CRAFT_CARDS = {
     matUnits: 0,
     type: "utility",
     tag: "省料",
+    pressure: 8,
     draw: 1,
     freeNextMat: true,
     purity: 4,
-    desc: "本回合下一張工法牌免耗材，並抽 1 張牌。"
+    desc: "承擔魔壓 +8 壓縮工料：本回合下張工法牌免耗材並抽 1 牌。"
   },
   card_monocle: {
     id: "card_monocle",
@@ -336,9 +353,10 @@ window.CRAFT_CARDS = {
     matUnits: 0,
     type: "utility",
     tag: "破綻",
+    pressure: 10,
     draw: 2,
     nextRepairMult: 1.5,
-    desc: "抽 2 張牌，並令本回合下一張牌的修復進度 ×1.5！"
+    desc: "凝神折射探紋（魔壓 +10）：抽 2 牌並令本回合下張牌修復進度 ×1.5！"
   },
   card_wholesale: {
     id: "card_wholesale",
@@ -349,9 +367,10 @@ window.CRAFT_CARDS = {
     matUnits: 0,
     type: "utility",
     tag: "增能",
+    pressure: 12,
     energyGain: 1,
     draw: 1,
-    desc: "隨手取用案頭直供料箱：本回合 +1 精力並抽 1 張牌！"
+    desc: "急趕備料強推節奏（魔壓 +12）：本回合 +1⚡ 精力並抽 1 牌！"
   },
   card_earth_clamp: {
     id: "card_earth_clamp",
@@ -461,7 +480,7 @@ window.SHOP_UPGRADES = [
     name: "蜂蠟暖燈座",
     cost: 70, // 70 銅
     grantCard: "card_wax_lamp",
-    desc: "每單首次超壓免爆（回落至 75）＋預算 +6%；牌庫加入「🕯️ 暖燈細修（0 精力・修 +7 / 壓 -10）」！",
+    desc: "每單首次超壓免爆（回落至 75）＋預算 +6%；牌庫加入「🕯️ 暖燈細修（0 精力・修 +8 / 壓 -8 / 韻 -3）」！",
     artisanNote: "無須繁複配器，單獨點在案頭便足以照亮深夜工坊的每一道細縫。",
     shortLore: "「不刺眼也不晃影的蜂蠟桌燈，深夜趕工最踏實的伴。」",
     lore: "奧伊薩斯特市集隨處可見的舊黃銅蜂蠟燈座，換上厚實刻紋玻璃罩後光線溫潤穩定。哪怕深夜趕工一時魔壓失控，也能及時看清裂口收住力道。"
@@ -487,7 +506,7 @@ window.SHOP_UPGRADES = [
     name: "商會黃銅算盤",
     cost: 110, // 1 銀 10 銅
     grantCard: "card_brass_abacus",
-    desc: "完修多收 +6%、打烊換貨半價；牌庫加入「🧮 精算工法（0 精力・下牌免耗材＋抽 1 牌）」！",
+    desc: "完修多收 +6%、打烊換貨半價；牌庫加入「🧮 精算工法（0 精力・壓 +8・下牌免耗材＋抽 1 牌）」！",
     artisanNote: "中央商會帳房的衡法行規，向來要算盤與批發黃銅與樹脂箱並置案頭方算成套。",
     shortLore: "「利希塔用來算清每一枚銅板工料帳的響亮算盤。」",
     lore: "中央商會帳房流出的胡桃木黃銅算盤，珠聲清脆。擺在櫃檯旁本身就是一種無聲宣示——在這間店裡，每一枚銅幣的耗損都會算進報價裡。"
@@ -501,7 +520,7 @@ window.SHOP_UPGRADES = [
     name: "精密鑑定單片鏡",
     cost: 200, // 2 銀
     grantCard: "card_monocle",
-    desc: "古紋升階率 15%→40%；牌庫加入「🔍 透視弱點（0 精力・抽 2 牌＋下張修復 ×1.5）」！",
+    desc: "古紋升階率 15%→40%；牌庫加入「🔍 透視弱點（0 精力・壓 +10・抽 2 牌＋下張修復 ×1.5）」！",
     artisanNote: "奧伊薩斯特靜脈式的正統起手：先以折射鏡見微，再於案頭墊一方導流接地銅板卸去餘壓。",
     shortLore: "「看穿髮絲般魔力裂紋的黃銅折射鏡。」",
     lore: "奧伊薩斯特北區光學工坊手工打磨的雙層魔晶鏡片，鏡框刻有微縮刻度。只要舉到夜燈前，連杖芯最隱蔽的魔力斷點與隱藏古紋都會無所遁形——是利希塔最信賴的看診起手式。"
@@ -514,7 +533,7 @@ window.SHOP_UPGRADES = [
     name: "批發黃銅與樹脂箱",
     cost: 250, // 2 銀 50 銅
     grantCard: "card_wholesale",
-    desc: "全牌耗材降 1 階；牌庫加入「📦 備料補給（0 精力・本回合 +1 精力＋抽 1 牌）」！",
+    desc: "全牌耗材降 1 階；牌庫加入「📦 備料補給（0 精力・壓 +12・本回合 +1⚡＋抽 1 牌）」！",
     artisanNote: "與商會黃銅算盤並陳便成商會衡法；若配鍛爐快熱鼓風機，則承襲北境矮人古爐一分不浪費的鍛法。",
     shortLore: "「精算每一枚銅板成本的商會直供料箱。」",
     lore: "與北境商隊簽約定期補貨的橡木備料箱，塞滿了琥珀樹膠、退火黃銅環與分裝魔粉。利希塔常說：『魔法使總想著宏偉術式，但能讓店活下來的永遠是批發單價。』"
@@ -919,9 +938,9 @@ window.RANDOM_EVENTS = [
       },
       {
         id: "display_window",
-        label: "🏮 擺上櫥窗與門前夜燈招客",
-        hint: "若門前夜燈曾熄滅則立刻重燃 1 盞！滿燈時直接獲贈宮廷茶資且今夜全體客人預算 +12%。",
-        tag: "招牌／預算"
+        label: "🏮 擺上櫥窗招攬宮廷與商會熟客",
+        hint: "直接獲贈宮廷茶資，並令今夜全體客人預算 +15%、偏高價議價率 +10%（已熄滅的夜燈無法以此回復）。",
+        tag: "茶資／預算"
       }
     ]
   },
@@ -985,8 +1004,8 @@ window.WORKSHOP_RANKS = [
     minRepaired: 3,
     label: "Lv.2 熟手修補匠",
     maxMana: 3,
-    perkShort: "魔限 3・首回抽 5 牌",
-    perkDesc: "魔力上限 3 格；每筆委託第 1 回合起始抽牌額外 +1 張（起手 5 張手牌）！"
+    perkShort: "魔限 3・首回抽 6 牌",
+    perkDesc: "魔力上限 3 格；每筆委託第 1 回合起始抽牌額外 +1 張（起手 6 張手牌抉擇）！"
   },
   {
     level: 3,
@@ -1758,33 +1777,33 @@ window.CUSTOMERS_DB = {
 // 23 件委託物件的牌組魔壓博弈參數（修復目標、工期回合上限、初始魔壓與每回合反動輪換）
 (function attachCraftProfiles() {
   const PROFILES = {
-    // ★ 一般委託（工期 3 回合：28～38 修復目標，12～22 初始壓）
-    lukas_pocket:    { repairTarget: 28, maxTurns: 3, startPressure: 12, intents: ["mana_leak", "overload_light"] },
-    lukas_1:         { repairTarget: 30, maxTurns: 3, startPressure: 14, intents: ["overload_light", "mana_leak"] },
-    clara_brooch:    { repairTarget: 30, maxTurns: 3, startPressure: 16, intents: ["mana_leak", "overload_light"] },
-    marcus_compass:  { repairTarget: 34, maxTurns: 3, startPressure: 18, intents: ["overload_light", "mana_leak"] },
-    marcus_1:        { repairTarget: 34, maxTurns: 3, startPressure: 18, intents: ["overload_light", "mana_leak"] },
-    laufen_cloakpin: { repairTarget: 35, maxTurns: 3, startPressure: 20, intents: ["mana_leak", "overload_light"] },
-    albrecht_inkpen: { repairTarget: 36, maxTurns: 3, startPressure: 20, intents: ["overload_light", "mana_leak"] },
-    clara_1:         { repairTarget: 38, maxTurns: 3, startPressure: 22, intents: ["mana_leak", "overload_light"] },
-    // ★★ 協會急件（工期 4 回合：54～66 修復目標，28～36 初始壓）
-    lukas_compass2:  { repairTarget: 54, maxTurns: 4, startPressure: 28, intents: ["overload_pulse", "mana_leak", "overload_pulse"] },
-    marcus_2:        { repairTarget: 56, maxTurns: 4, startPressure: 30, intents: ["overload_pulse", "resonance_echo", "mana_leak"] },
-    clara_2:         { repairTarget: 58, maxTurns: 4, startPressure: 32, intents: ["resonance_echo", "overload_pulse", "mana_leak"] },
-    laufen_bangle:   { repairTarget: 60, maxTurns: 4, startPressure: 34, intents: ["overload_pulse", "resonance_echo", "overload_pulse"] },
-    albrecht_1:      { repairTarget: 62, maxTurns: 4, startPressure: 35, intents: ["resonance_echo", "overload_pulse", "mana_leak"] },
-    denken_watch:    { repairTarget: 66, maxTurns: 4, startPressure: 36, intents: ["overload_pulse", "resonance_echo", "surge_drain"] },
-    // ★★★ 北境高危（工期 4 回合：84～98 修復目標，36～44 初始壓）
-    lukas_3:         { repairTarget: 84, maxTurns: 4, startPressure: 36, intents: ["frost_lock", "overload_pulse", "overload_heavy"] },
-    clara_3:         { repairTarget: 88, maxTurns: 4, startPressure: 38, intents: ["frost_lock", "resonance_echo", "overload_heavy"] },
-    laufen_2:        { repairTarget: 90, maxTurns: 4, startPressure: 40, intents: ["overload_heavy", "frost_lock", "resonance_echo"] },
-    marcus_3:        { repairTarget: 94, maxTurns: 4, startPressure: 42, intents: ["frost_lock", "overload_heavy", "surge_drain"] },
-    albrecht_3:      { repairTarget: 98, maxTurns: 4, startPressure: 44, intents: ["resonance_echo", "frost_lock", "overload_heavy"] },
-    // ★★★★ 傳說特級（工期 5 回合：124～155 修復目標，46～54 初始壓）
-    clara_boss:      { repairTarget: 124, maxTurns: 5, startPressure: 46, intents: ["frost_lock", "resonance_echo", "overload_heavy", "surge_drain"] },
-    albrecht_boss:   { repairTarget: 134, maxTurns: 5, startPressure: 48, intents: ["overload_heavy", "resonance_echo", "frost_lock", "surge_drain"] },
-    laufen_boss:     { repairTarget: 142, maxTurns: 5, startPressure: 50, intents: ["resonance_echo", "overload_heavy", "surge_drain", "frost_lock"] },
-    denken_boss:     { repairTarget: 155, maxTurns: 5, startPressure: 54, intents: ["overload_heavy", "frost_lock", "surge_drain", "resonance_echo"] }
+    // ★ 一般委託（工期 3 回合：32～42 修復目標，14～24 初始壓）
+    lukas_pocket:    { repairTarget: 32, maxTurns: 3, startPressure: 14, intents: ["mana_leak", "overload_light"] },
+    lukas_1:         { repairTarget: 34, maxTurns: 3, startPressure: 16, intents: ["overload_light", "mana_leak"] },
+    clara_brooch:    { repairTarget: 34, maxTurns: 3, startPressure: 18, intents: ["mana_leak", "overload_light"] },
+    marcus_compass:  { repairTarget: 38, maxTurns: 3, startPressure: 20, intents: ["overload_light", "mana_leak"] },
+    marcus_1:        { repairTarget: 38, maxTurns: 3, startPressure: 20, intents: ["overload_light", "mana_leak"] },
+    laufen_cloakpin: { repairTarget: 40, maxTurns: 3, startPressure: 22, intents: ["mana_leak", "overload_light"] },
+    albrecht_inkpen: { repairTarget: 40, maxTurns: 3, startPressure: 22, intents: ["overload_light", "mana_leak"] },
+    clara_1:         { repairTarget: 42, maxTurns: 3, startPressure: 24, intents: ["mana_leak", "overload_light"] },
+    // ★★ 協會急件（工期 4 回合：58～70 修復目標，28～36 初始壓）
+    lukas_compass2:  { repairTarget: 58, maxTurns: 4, startPressure: 28, intents: ["overload_pulse", "mana_leak", "overload_pulse"] },
+    marcus_2:        { repairTarget: 60, maxTurns: 4, startPressure: 30, intents: ["overload_pulse", "resonance_echo", "mana_leak"] },
+    clara_2:         { repairTarget: 62, maxTurns: 4, startPressure: 32, intents: ["resonance_echo", "overload_pulse", "mana_leak"] },
+    laufen_bangle:   { repairTarget: 64, maxTurns: 4, startPressure: 34, intents: ["overload_pulse", "resonance_echo", "overload_pulse"] },
+    albrecht_1:      { repairTarget: 66, maxTurns: 4, startPressure: 35, intents: ["resonance_echo", "overload_pulse", "mana_leak"] },
+    denken_watch:    { repairTarget: 70, maxTurns: 4, startPressure: 36, intents: ["overload_pulse", "resonance_echo", "surge_drain"] },
+    // ★★★ 北境高危（工期 4 回合：88～102 修復目標，36～44 初始壓）
+    lukas_3:         { repairTarget: 88, maxTurns: 4, startPressure: 36, intents: ["frost_lock", "overload_pulse", "overload_heavy"] },
+    clara_3:         { repairTarget: 92, maxTurns: 4, startPressure: 38, intents: ["frost_lock", "resonance_echo", "overload_heavy"] },
+    laufen_2:        { repairTarget: 94, maxTurns: 4, startPressure: 40, intents: ["overload_heavy", "frost_lock", "resonance_echo"] },
+    marcus_3:        { repairTarget: 98, maxTurns: 4, startPressure: 42, intents: ["frost_lock", "overload_heavy", "surge_drain"] },
+    albrecht_3:      { repairTarget: 102, maxTurns: 4, startPressure: 44, intents: ["resonance_echo", "frost_lock", "overload_heavy"] },
+    // ★★★★ 傳說特級（工期 5 回合：116～138 修復目標，46～54 初始壓）
+    clara_boss:      { repairTarget: 116, maxTurns: 5, startPressure: 46, intents: ["frost_lock", "resonance_echo", "overload_heavy", "surge_drain"] },
+    albrecht_boss:   { repairTarget: 122, maxTurns: 5, startPressure: 48, intents: ["overload_heavy", "resonance_echo", "frost_lock", "surge_drain"] },
+    laufen_boss:     { repairTarget: 128, maxTurns: 5, startPressure: 50, intents: ["resonance_echo", "overload_heavy", "surge_drain", "frost_lock"] },
+    denken_boss:     { repairTarget: 138, maxTurns: 5, startPressure: 54, intents: ["overload_heavy", "frost_lock", "surge_drain", "resonance_echo"] }
   };
   Object.entries(window.CUSTOMERS_DB).forEach(([id, c]) => {
     const p = PROFILES[id] || { repairTarget: 40, maxTurns: 4, startPressure: 20, intents: ["overload_light", "mana_leak"] };
