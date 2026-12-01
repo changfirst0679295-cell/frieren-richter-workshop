@@ -42,32 +42,31 @@
         </div>
       </div>
 
-      <!-- Top HUD Controls & Night Quota / Accumulation Metrics -->
+      <!-- Top HUD Controls (Streamlined 5 Core Pillars) -->
       <header id="hudBar" class="hud-bar hidden">
         <div class="hud-left">
           <span class="chapter-pill" id="nightLabel">第 1 夜 ‧ 客人 1 / 3</span>
-          <span class="weather-hud-pill" id="ambianceHudPill" title="今夜奧伊薩斯特夜色氛圍">🌧️ 奧伊薩斯特秋雨夜</span>
-          <div class="quota-pill" title="今夜淨利需達到目標才能晉級下一難度夜晚">
+          <div class="quota-pill" title="今夜淨利需達到目標才能晉級下一夜（打烊時另扣固定店租與燈油）">
             <div class="quota-row">
               <span>今夜目標</span>
-              <strong id="quotaLabel">0銅 / 2銀</strong>
+              <strong id="quotaLabel">0銅 / 1銀50銅</strong>
             </div>
             <div class="quota-track"><div id="quotaFill" class="quota-fill" style="width: 0%;"></div></div>
           </div>
-          <div class="vault-pill" title="跨夜累積的金庫財富（1 金 = 100 銀 = 10,000 銅），可在打烊時收購工坊器具與秘藥">
+          <div class="vault-pill" title="工坊金庫（1 銀 = 100 銅、1 金 = 100 銀）：用來付店租、挑器具與投資工坊擴建">
             <span>金庫</span>
-            <strong id="vaultLabel">80 銅</strong>
+            <strong id="vaultLabel">60 銅</strong>
           </div>
-          <span class="lantern-hud-pill" id="lanternHudPill" title="門前夜燈（2 盞，本輪永不免費重燃）：爆杖、逾時、黑心棄單、未達標或負債打烊皆會熄燈；全熄即暫歇重來">
+          <span class="lantern-hud-pill" id="lanternHudPill" title="門前夜燈（2 盞，本輪永不免費重燃）：爆裂、逾時、黑心棄單、未達標或負債打烊皆會熄燈；全熄即停業">
             <span class="lantern-label">夜燈</span>
             <span id="lanternDots" class="lantern-dots"></span>
           </span>
-          <span class="rank-pill" id="rankLabel" title="利希塔的工坊資歷與被動底氣">Lv.1 街角店主</span>
-          <span class="mana-hud-pill" id="manaHudPill" title="利希塔今夜的魔力餘裕（整夜 3 單共用、不會自動回復，超上限自動流失）">魔力 ◆◆◆ 3/3</span>
+          <span class="renown-hud-pill" id="renownHudPill" title="奧伊薩斯特匠譽口碑：修出「✦ 逸品」+1、「✧ 傳世」+2，用來開啟商隊壓箱器具與招牌翻新">✦ 匠譽 0</span>
+          <span class="mana-hud-pill" id="manaHudPill" title="利希塔今夜魔力餘裕（整夜 3 單共用、不會自動回復，可透過擴建魔力結晶座提升上限）">魔力 ◆◆◆ 3/3</span>
         </div>
         <div class="hud-actions">
-          <button type="button" id="btnLog" class="hud-btn" title="營業紀錄 (L)">LOG</button>
-          <button type="button" id="btnSound" class="hud-btn" title="音效開關 (M)">音效：開</button>
+          <button type="button" id="btnLog" class="hud-btn" title="營業紀錄、名作錄與客史 (L)">LOG</button>
+          <button type="button" id="btnSound" class="hud-btn" title="背景音樂與音效開關 (M)">音效：開</button>
           <button type="button" id="btnHome" class="hud-btn" title="回到標題">標題</button>
         </div>
       </header>
@@ -129,31 +128,30 @@
               <div class="wb-meters-box">
                 <div class="wb-meter-row">
                   <div class="wb-meter-head">
-                    <span class="meter-name repair">🔧 修復進度</span>
-                    <strong id="wbRepairVal">0 / 30</strong>
+                    <span class="meter-name repair">🔧 修復</span>
+                    <strong id="wbRepairVal">0 / 34</strong>
                   </div>
                   <div class="meter-track"><div id="wbRepairFill" class="meter-fill repair" style="width: 0%;"></div></div>
                 </div>
 
                 <div class="wb-meter-row">
                   <div class="wb-meter-head">
-                    <span class="meter-name pressure">🔥 魔壓警戒 <em id="wbForgeZoneTag" class="forge-zone-tag">65～99 臨界靈韻+40%</em></span>
+                    <span class="meter-name pressure">🔥 魔壓 <em id="wbForgeZoneTag" class="forge-zone-tag">65～99 高壓成色+40%</em></span>
                     <strong id="wbPressureVal">14 / 100</strong>
                   </div>
                   <div class="meter-track pressure-track">
-                    <div id="wbForgeBand" class="forge-zone-band" style="left: 65%; width: 34%;" title="臨界淬鍊區（65～99）：施工獲得靈韻純度 +40%！"></div>
+                    <div id="wbForgeBand" class="forge-zone-band" style="left: 65%; width: 34%;" title="高壓區（65～99）：出牌成色 +40%，且成色達 80+ 時有機會感應機緣傳世！"></div>
                     <div id="wbPressureFill" class="meter-fill pressure" style="width: 14%;"></div>
                   </div>
                 </div>
 
                 <div class="wb-meter-row">
                   <div class="wb-meter-head">
-                    <span class="meter-name purity">✨ 靈韻純度 <em id="wbQualityTag" class="quality-tier-tag">完修 ×1.0</em></span>
-                    <strong id="wbPurityVal">0 / 160（良40 / 逸95 / 傳160）</strong>
+                    <span class="meter-name purity">✨ 成色 <em id="wbQualityTag" class="quality-tier-tag">完修</em></span>
+                    <strong id="wbPurityVal">0 / 140（逸品 80 / 傳世 140）</strong>
                   </div>
                   <div class="meter-track purity-track">
-                    <div class="purity-tick" style="left: 25%;" title="良作 40（×1.25）"></div>
-                    <div class="purity-tick" style="left: 59.4%;" title="逸品 95（×1.65）"></div>
+                    <div class="purity-tick" style="left: 57.1%;" title="逸品 80（鍛鍊成果：匠譽 +1・客人回禮）"></div>
                     <div id="wbPurityFill" class="meter-fill purity" style="width: 0%;"></div>
                   </div>
                 </div>
@@ -163,27 +161,27 @@
 
               <!-- 3-Slot Consumable Belt -->
               <div id="wbConsumableBar" class="wb-consumable-bar">
-                <span class="wb-cons-label">🎒 臨場秘藥：</span>
+                <span class="wb-cons-label">🎒 秘藥：</span>
                 <div id="wbConsumableRow" class="wb-cons-row"></div>
               </div>
             </div>
 
-            <!-- Right: Trainable Spells + Active Hand Deck + Counter Pricing -->
+            <!-- Right: Fixed 3 Spells + 3-Color Hand Deck + Counter Pricing -->
             <div class="wb-controls-col deck-controls-col">
               <div class="wb-richter-header">
-                <span class="wb-section-label">① 利希塔法術（免精力・可鍛鍊）</span>
+                <span class="wb-section-label">① 利希塔法術（免精力）</span>
                 <div class="wb-mana-wrap">
                   <span id="wbManaDelta" class="mana-delta-tag" aria-live="polite"></span>
-                  <span id="wbRichterMana" class="mana-pips" title="利希塔今夜的魔力餘裕：整夜 3 單共用、不會自動回復（超上限流失）">魔力 ◆◆◆ 3/3</span>
+                  <span id="wbRichterMana" class="mana-pips" title="利希塔今夜魔力：整夜 3 單共用、不會自動回復">魔力 ◆◆◆ 3/3</span>
                 </div>
               </div>
               <div id="wbRichterActions" class="wb-richter-row"></div>
 
               <div class="wb-hand-header">
-                <span class="wb-section-label">② 工坊工法手牌</span>
+                <span class="wb-section-label">② 工坊手牌（🔧修補 / ✨調壓 / 🔥淬鍊）</span>
                 <div class="wb-energy-wrap">
-                  <span id="wbEnergyPill" class="energy-pill" title="本回合可出牌的精力點數（結束回合後自動回滿並重抽 4 張）">⚡ 精力 ◆◆◆ 3/3</span>
-                  <button type="button" id="btnEndTurn" class="end-turn-btn" title="棄掉剩餘手牌、承受魔導具反動並抽 4 張新工法牌">結束回合 →</button>
+                  <span id="wbEnergyPill" class="energy-pill" title="本回合可出牌的精力點數（結束回合後自動回滿並抽 5 張新牌）">⚡ 精力 ◆◆◆ 3/3</span>
+                  <button type="button" id="btnEndTurn" class="end-turn-btn" title="棄掉剩餘手牌、承受魔導具反動並抽新牌">結束回合 →</button>
                 </div>
               </div>
               <div id="wbHandRow" class="wb-hand-grid"></div>
@@ -208,14 +206,14 @@
           </div>
 
           <div class="workbench-footer">
-            <div class="wb-summary" id="wbSummaryText">將修復進度推至 100% 即可收銀（亦可多貪 1 回合衝高靈韻）</div>
+            <div class="wb-summary" id="wbSummaryText">修滿 100% 即履行契約可收銀；推高成色可贏得匠譽與機緣奇蹟</div>
             <button type="button" id="btnConfirmWork" class="primary-btn" disabled>💰 敲定收銀</button>
           </div>
         </div>
       </section>
 
-      <!-- Night Closing Ledger (Clean 3-Tab Layout: Overview & Skills / Workshop & Deck / Chronicles) -->
-      <section id="nightEndOverlay" class="overlay-screen" role="dialog" aria-label="打烊結算與工坊牌組配置">
+      <!-- Night Closing Ledger (Clean 3-Tab Layout: Overview & Investments / Equipment Shop / Masterpieces & Chronicles) -->
+      <section id="nightEndOverlay" class="overlay-screen" role="dialog" aria-label="打烊結算、工坊擴建與器具商隊">
         <div class="night-end-card">
           <div class="night-end-top">
             <div>
@@ -223,68 +221,71 @@
               <h2 class="clear-title" id="nightEndTitle">第 1 夜達標！</h2>
             </div>
             <div class="night-stats-compact">
-              <div class="n-stat"><span>今夜淨利 / 目標</span><strong id="neNightQuota">+0銅 / 2銀</strong></div>
-              <div class="n-stat"><span>金庫餘額</span><strong id="neVaultTotal">80 銅</strong></div>
-              <div class="n-stat"><span>累計修繕</span><strong id="neRepairedTotal">0 件</strong></div>
+              <div class="n-stat"><span>今夜淨利 / 目標</span><strong id="neNightQuota">+0銅 / 1銀50銅</strong></div>
+              <div class="n-stat"><span>金庫（已扣店租）</span><strong id="neVaultTotal">60 銅</strong></div>
+              <div class="n-stat"><span>匠譽口碑</span><strong id="neRenownTotal">✦ 0</strong></div>
               <div class="n-stat"><span>門前夜燈</span><strong id="neLanternStatus" class="ne-lantern-wrap"></strong></div>
             </div>
           </div>
 
           <nav class="ne-tabs-bar" aria-label="打烊整備分頁">
             <button type="button" id="neTabPrep" class="ne-tab-btn active" data-ne-tab="prep">
-              <span>🕯️ 盤點與鍛鍊</span>
-              <span id="neTabPrepStatus" class="ne-tab-pill">Lv.1</span>
+              <span>🛠️ 盤點與擴建</span>
+              <span id="neTabPrepStatus" class="ne-tab-pill">0 / 5 擴建</span>
             </button>
             <button type="button" id="neTabShop" class="ne-tab-btn" data-ne-tab="shop">
-              <span>🧰 器具與牌組</span>
+              <span>🧰 器具與秘藥</span>
               <span id="neTabShopStatus" class="ne-tab-pill">0 / 3 槽</span>
             </button>
             <button type="button" id="neTabChronicles" class="ne-tab-btn" data-ne-tab="chronicles">
-              <span>📖 客史手札</span>
-              <span id="neTabChronStatus" class="ne-tab-pill">0 / 18</span>
+              <span>🏆 名作與客史</span>
+              <span id="neTabChronStatus" class="ne-tab-pill">0 件名作</span>
             </button>
           </nav>
 
           <div class="ne-tab-stage">
-            <!-- TAB 1: Streamlined Next-Night Preview, Current Deck Summary & 3-Skill Mastery -->
+            <!-- TAB 1: Next-Night Preview, Gold Dream Progress & Paid Workshop Investments (C) -->
             <div id="nePanePrep" class="ne-pane active" data-ne-pane="prep">
               <div id="neNextNightCard" class="next-night-card">
                 <div class="nn-head">
                   <span class="nn-badge" id="nnAmbianceBadge">⛈️ 遠雷微雨夜</span>
                   <strong id="nnTitle">第 2 夜｜協會交流會前夕</strong>
-                  <span class="nn-quota" id="nnQuotaTag">目標：36 銀</span>
+                  <span class="nn-quota" id="nnQuotaTag">目標：3 銀 50 銅 ｜ 店租：1 銀</span>
                 </div>
-                <p class="nn-sub" id="nnSubtitle">★★ 協會急件（6 種銀幣過載件：高壓脈衝與秘傳共振進場）</p>
-                <div id="nnDeckSummary" class="nn-deck-summary">🃏 目前出戰牌庫（10 張）：基礎工法 10 張 ＋ 案頭專屬牌 0 張</div>
+                <p class="nn-sub" id="nnSubtitle">★★ 協會急件（銀幣過載件 1 銀 20 銅～2 銀・打烊店租 1 銀）</p>
+                <div class="nn-meta-row">
+                  <div id="nnDeckSummary" class="nn-deck-summary">🃏 出戰牌庫（10 張）：基礎工法 10 張 ＋ 案頭專屬牌 0 張</div>
+                  <div id="nnGoldGoalBadge" class="nn-gold-goal" title="1 金幣 = 100 銀幣：屬於奧伊薩斯特傳奇工坊的長線累積目標">👑 距第一枚金幣：0 / 100 銀</div>
+                </div>
               </div>
 
               <div class="richter-routine-section">
                 <div class="rr-section-head">
-                  <span class="rr-label">⚡ 利希塔資歷底氣與技能鍛鍊進度（多施展即可升級至奧義）</span>
-                  <span id="rankPerkBadge" class="rank-perk-badge">Lv.1 街角店主 ‧ 魔力上限 3 格</span>
+                  <span class="rr-label">🛠️ 工坊硬體擴建（以銀幣投資長期成長，須同時留足明夜週轉與店租）</span>
+                  <span id="neUpkeepNote" class="rank-perk-badge">今夜已繳店租＆燈油：40 銅</span>
                 </div>
-                <div id="neSkillCardsGrid" class="rr-card-grid"></div>
+                <div id="neInvestmentsGrid" class="invest-card-grid"></div>
               </div>
             </div>
 
-            <!-- TAB 2: 3-Slot Deck Loadout + Serendipitous 3-Offer Merchant Shelf + Vault + Consumables -->
+            <!-- TAB 2: Equipment Loadout + Renown-Gated Merchant Shelf + Owned + Consumables -->
             <div id="nePaneShop" class="ne-pane" data-ne-pane="shop">
               <div class="loadout-box">
                 <div class="loadout-row">
-                  <span class="loadout-label" id="loadoutSlotsLabel">案頭配置槽（0 / 3）— 裝備器具即把專屬工法牌注入牌庫</span>
+                  <span class="loadout-label" id="loadoutSlotsLabel">案頭配置槽（0 / 3）— 每件器具提供 1 條白話被動＋注入 1 張專屬牌</span>
                   <div id="equippedSlotsRow" class="equipped-slots-row"></div>
                 </div>
                 <div id="activeSynergiesBox" class="active-synergies-box">
-                  <span class="syn-empty">案頭器具各司其職（翻閱器具圖鑑札記，將相契的古法器具同置工作台可喚醒工坊傳承）</span>
+                  <span class="syn-empty">尚未配置案頭器具（點擊下方已收藏器具即可上陣）</span>
                 </div>
               </div>
 
               <div class="upgrade-section">
                 <div class="upgrade-header">
-                  <span>🛒 今夜商隊機緣貨架（每夜隨機到貨最多 3 件未持有器具）</span>
+                  <span>🛒 今夜商隊貨架（每夜到貨最多 3 件・名匠 SR 需匠譽 ≥2、傳承 SSR 需匠譽 ≥4）</span>
                   <div class="shop-header-right">
-                    <span id="neSynergyHint">點選器具縮圖可細覽典藏圖鑑與匠師札記</span>
-                    <button type="button" id="btnRerollShop" class="reroll-btn" title="託熟人換一批行腳商貨源（每夜限 1 次）">🔍 換貨 50銅</button>
+                    <span id="neSynergyHint">點縮圖看典藏卡</span>
+                    <button type="button" id="btnRerollShop" class="reroll-btn" title="託熟人換一批商隊貨源（每夜限 1 次）">🔍 換貨 30銅</button>
                   </div>
                 </div>
                 <div id="upgradeGrid" class="upgrade-grid"></div>
@@ -293,17 +294,17 @@
               <div class="shop-lower-grid">
                 <div class="owned-shelf-box">
                   <div class="lower-box-head">
-                    <span>📦 已收藏工坊器具（點擊切換案頭與牌庫）</span>
+                    <span>📦 已收藏工坊器具（點擊切換上陣）</span>
                     <span id="ownedCountBadge" class="lower-count-tag">0 / 12</span>
                   </div>
                   <div id="ownedShelfRow" class="owned-shelf-row">
-                    <span class="lower-empty">尚未收藏器具；可由今夜商隊貨架或夜間機緣入手</span>
+                    <span class="lower-empty">尚未收藏器具；可由商隊貨架或夜間機緣入手</span>
                   </div>
                 </div>
 
                 <div class="consumable-shop-box">
                   <div class="lower-box-head">
-                    <span>🧪 今夜臨場秘藥補給（抽牌／回魔／爆發）</span>
+                    <span>🧪 臨場秘藥補給（消耗品）</span>
                     <span id="neBeltCount" class="lower-count-tag">腰帶 0 / 3</span>
                   </div>
                   <div id="consumableShopRow" class="consumable-shop-row"></div>
@@ -312,15 +313,24 @@
               </div>
             </div>
 
-            <!-- TAB 3: Guest Chronicles Gallery -->
+            <!-- TAB 3: Masterpiece Archive + Guest Chronicles Gallery -->
             <div id="nePaneChronicles" class="ne-pane" data-ne-pane="chronicles">
-              <div id="neChroniclesMount" class="chronicles-body inline"></div>
+              <div class="ne-gallery-stack">
+                <div class="mp-archive-box">
+                  <div class="lower-box-head">
+                    <span>🏆 工坊名作錄（永久銘刻每件「✧ 傳世」與精選「✦ 逸品」奇蹟）</span>
+                    <span id="neMasterpieceCount" class="lower-count-tag">0 件留念</span>
+                  </div>
+                  <div id="neMasterpiecesMount" class="mp-archive-grid"></div>
+                </div>
+                <div id="neChroniclesMount" class="chronicles-body inline"></div>
+              </div>
             </div>
           </div>
 
           <div class="night-end-actions">
-            <button type="button" id="btnQuickGoShop" class="secondary-btn">🧰 調整器具牌組 →</button>
-            <button type="button" id="btnNextNight" class="primary-btn">▶ 挑戰第 2 夜（目標 36 銀）</button>
+            <button type="button" id="btnQuickGoShop" class="secondary-btn">🧰 挑選器具秘藥 →</button>
+            <button type="button" id="btnNextNight" class="primary-btn">▶ 挑戰第 2 夜（目標 3 銀 50 銅）</button>
             <button type="button" id="btnBackToTitle" class="secondary-btn">回到標題</button>
           </div>
         </div>
@@ -353,7 +363,7 @@
           <div class="decode-eyebrow closure-eyebrow">NIGHTS CLOSED // 門前夜燈全熄・工坊暫歇</div>
           <h3 class="decode-title">巷弄舊店暫別奧伊薩斯特街頭</h3>
           <p id="closureSummary" class="decode-sub">
-            連番挫折令門前最後一盞夜燈熄滅。店鋪金庫與器具將歸零重來——但利希塔這幾晚親手鍛鍊出的三招法術熟練度、熟客情誼與實戰眼界，會陪你換條街重新掛燈。
+            連番挫折令門前最後一盞夜燈熄滅。店鋪金庫、器具與擴建將歸零重來——但名作錄裡銘刻過的奇蹟與熟客情誼，會陪你換條街重新掛燈。
           </p>
           <div class="closure-actions">
             <button type="button" id="btnReopenShop" class="primary-btn">📦 收拾工具・換街重新掛燈</button>
@@ -393,8 +403,8 @@
           <p class="title-sub">《葬送的芙莉蓮》同人經營牌組策略小品・利希塔篇</p>
           <div class="title-divider"></div>
           <p class="title-meta">
-            透過 <strong>有限工期牌組構築 × 魔壓臨界淬鍊（65～99 靈韻 +40%）</strong> 親手修繕 23 種大陸魔導具，從 50 銅街角懷錶一路迎戰數十金幣的宮廷古杖！<br />
-            搜集 <strong>12 件工坊器具</strong> 注入專屬工法牌、喚醒 <strong>7 種古法傳承</strong>、鍛鍊利希塔 3 招奧義法術，並在櫃檯議價中守住門前夜燈。
+            在有限工期內以 <strong>🔧 修補／✨ 調壓／🔥 淬鍊</strong> 三類雙面刃手牌穩住魔壓：修滿即可履約交件，而在高壓刀口靠鍛鍊與機緣雕琢出的 <strong>✦ 逸品／✧ 傳世</strong>，將為你贏得錢買不到的匠譽口碑與名作留念。<br />
+            從一枚枚銅幣起步，在 <strong>店租週轉、商隊壓箱器具、與工坊硬體擴建</strong> 之間精打細算，守住門前最後兩盞夜燈！
           </p>
 
           <div id="titleSaveSummary" class="save-summary-box hidden"></div>
@@ -417,11 +427,13 @@
           <div class="log-header">
             <div class="log-tabs">
               <button type="button" id="tabLogLedger" class="log-tab-btn active">📜 營業紀錄</button>
+              <button type="button" id="tabLogMasterpieces" class="log-tab-btn">🏆 名作錄</button>
               <button type="button" id="tabLogChronicles" class="log-tab-btn">📖 客史手札</button>
             </div>
             <button type="button" id="btnCloseLog" class="hud-btn">關閉</button>
           </div>
           <div id="logBody" class="log-body"></div>
+          <div id="masterpiecesLogBody" class="chronicles-body hidden"></div>
           <div id="chroniclesBody" class="chronicles-body hidden"></div>
         </div>
       </aside>

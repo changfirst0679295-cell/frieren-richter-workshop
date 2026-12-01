@@ -4,44 +4,51 @@
   const ASSETS = window.STORY_ASSETS || {};
   const RARITY_META = window.RARITY_META || {};
   const RARITY_ECO = window.RARITY_ECONOMY || {
-    common: { tierMult: 1, priceStep: 10, matMult: 10, appraisalMult: 1.85, breakIndemnityRate: 0 },
-    rare: { tierMult: 10, priceStep: 100, matMult: 50, appraisalMult: 1.9, breakIndemnityRate: 0.15 },
-    epic: { tierMult: 150, priceStep: 1000, matMult: 400, appraisalMult: 2.0, breakIndemnityRate: 0.15 },
-    legendary: { tierMult: 2500, priceStep: 10000, matMult: 4000, appraisalMult: 1.85, breakIndemnityRate: 0.15 }
+    common: { priceStep: 10, matMult: 3, breakIndemnityRate: 0.50 },
+    rare: { priceStep: 20, matMult: 8, breakIndemnityRate: 0.65 },
+    epic: { priceStep: 30, matMult: 15, breakIndemnityRate: 0.75 },
+    legendary: { priceStep: 50, matMult: 25, breakIndemnityRate: 0.85 }
   };
   const NIGHT_SCALE = window.NIGHT_ECONOMY_SCALE || {
-    prepByNextNight: { 1: 4, 2: 16, 3: 250, 4: 2500, 5: 8000 },
-    eventByNight: { 1: 1, 2: 8, 3: 120, 4: 1600, 5: 4000 }
+    prepByNextNight: { 1: 10, 2: 20, 3: 35, 4: 60, 5: 100 },
+    consumableByNextNight: { 1: 16, 2: 26, 3: 42, 4: 65, 5: 100 },
+    eventByNight: { 1: 10, 2: 20, 3: 40, 4: 75, 5: 120 }
   };
   const CONFIG = window.WORKSHOP_CONFIG || {
-    startingVault: 80,
+    startingVault: 60,
     copperPerSilver: 100,
     copperPerGold: 10000,
-    maxEquippedSlots: 3,
-    maxLanterns: 3,
+    baseEquippedSlots: 3,
+    maxEquippedSlots: 4,
+    baseMaxMana: 3,
+    maxLanterns: 2,
     maxConsumables: 3,
     shopOfferCount: 3,
     shopRerollBaseCost: 3,
     baseTurnEnergy: 3,
-    handSize: 4,
+    handSize: 5,
     baseMaxPressure: 100,
-    forgeZoneMin: 60,
-    storageKey: "frieren_richter_deck_v5"
+    forgeZoneMin: 65,
+    maxPurity: 140,
+    roughPurityMax: 24,
+    storageKey: "frieren_richter_deck_v6"
   };
   const PROB = window.PROB_CONFIG || {
-    baseAppraisalChance: 15,
-    monocleAppraisalBoost: 25,
     haggleTenseRate: 80,
     haggleGambleRate: 45,
-    teaHaggleBoost: 20,
+    teaHaggleBoost: 18,
     caravanDiscountRate: 0.8
   };
   const QUALITY_TIERS = window.QUALITY_TIERS || [
-    { id: "legendary", minPurity: 125, label: "✦ 傳世奇蹟", short: "傳世", multiplier: 2.5, haggleBoost: 20 },
-    { id: "masterwork", minPurity: 75, label: "✦ 逸品", short: "逸品", multiplier: 1.85, haggleBoost: 14 },
-    { id: "fine", minPurity: 35, label: "✦ 良作", short: "良作", multiplier: 1.35, haggleBoost: 8 },
-    { id: "standard", minPurity: 0, label: "完修", short: "完修", multiplier: 1.0, haggleBoost: 0 }
+    { id: "legendary", minPurity: 140, label: "✧ 傳世", short: "傳世", multiplier: 1.55, haggleBoost: 18, renownGain: 2 },
+    { id: "masterwork", minPurity: 80, label: "✦ 逸品", short: "逸品", multiplier: 1.25, haggleBoost: 10, renownGain: 1 },
+    { id: "standard", minPurity: 0, label: "完修", short: "完修", multiplier: 1.0, haggleBoost: 0, renownGain: 0 }
   ];
+  const CARD_TYPE_META = window.CARD_TYPE_META || {
+    repair: { id: "repair", icon: "🔧", label: "修補" },
+    tune: { id: "tune", icon: "✨", label: "調壓" },
+    forge: { id: "forge", icon: "🔥", label: "淬鍊" }
+  };
   const AMBIANCES = window.NIGHT_AMBIANCES || {
     rain: { id: "rain", icon: "🌧️", name: "奧伊薩斯特秋雨夜", particleMode: "rain" }
   };
@@ -52,8 +59,7 @@
   const RANDOM_EVENTS = window.RANDOM_EVENTS || [];
   const RICHTER_ACTIONS = window.RICHTER_ACTIONS || [];
   const UPGRADES = window.SHOP_UPGRADES || [];
-  const SYNERGIES = window.SYNERGY_COMBOS || [];
-  const RANKS = window.WORKSHOP_RANKS || [];
+  const INVESTMENTS = window.WORKSHOP_INVESTMENTS || [];
   const BLUEPRINTS = window.ITEM_BLUEPRINTS || {};
   const NIGHT_CONFIGS = window.NIGHT_CONFIGS || {};
   const ENDLESS_POOL = window.ENDLESS_HIGH_POOL || [];
@@ -74,13 +80,12 @@
 
   const hudBar = document.getElementById("hudBar");
   const nightLabel = document.getElementById("nightLabel");
-  const ambianceHudPill = document.getElementById("ambianceHudPill");
   const quotaLabel = document.getElementById("quotaLabel");
   const quotaFill = document.getElementById("quotaFill");
   const vaultLabel = document.getElementById("vaultLabel");
   const lanternHudPill = document.getElementById("lanternHudPill");
   const lanternDots = document.getElementById("lanternDots");
-  const rankLabel = document.getElementById("rankLabel");
+  const renownHudPill = document.getElementById("renownHudPill");
   const manaHudPill = document.getElementById("manaHudPill");
   const cashToast = document.getElementById("cashToast");
   const epicBanner = document.getElementById("epicBanner");
@@ -145,7 +150,7 @@
   const nightEndTitle = document.getElementById("nightEndTitle");
   const neNightQuota = document.getElementById("neNightQuota");
   const neVaultTotal = document.getElementById("neVaultTotal");
-  const neRepairedTotal = document.getElementById("neRepairedTotal");
+  const neRenownTotal = document.getElementById("neRenownTotal");
   const neLanternStatus = document.getElementById("neLanternStatus");
   const neTabPrep = document.getElementById("neTabPrep");
   const neTabShop = document.getElementById("neTabShop");
@@ -161,8 +166,11 @@
   const nnQuotaTag = document.getElementById("nnQuotaTag");
   const nnSubtitle = document.getElementById("nnSubtitle");
   const nnDeckSummary = document.getElementById("nnDeckSummary");
-  const rankPerkBadge = document.getElementById("rankPerkBadge");
-  const neSkillCardsGrid = document.getElementById("neSkillCardsGrid");
+  const nnGoldGoalBadge = document.getElementById("nnGoldGoalBadge");
+  const neUpkeepNote = document.getElementById("neUpkeepNote");
+  const neInvestmentsGrid = document.getElementById("neInvestmentsGrid");
+  const neMasterpieceCount = document.getElementById("neMasterpieceCount");
+  const neMasterpiecesMount = document.getElementById("neMasterpiecesMount");
   const neChroniclesMount = document.getElementById("neChroniclesMount");
   const loadoutSlotsLabel = document.getElementById("loadoutSlotsLabel");
   const equippedSlotsRow = document.getElementById("equippedSlotsRow");
@@ -217,25 +225,30 @@
 
   const logModal = document.getElementById("logModal");
   const tabLogLedger = document.getElementById("tabLogLedger");
+  const tabLogMasterpieces = document.getElementById("tabLogMasterpieces");
   const tabLogChronicles = document.getElementById("tabLogChronicles");
   const logBody = document.getElementById("logBody");
+  const masterpiecesLogBody = document.getElementById("masterpiecesLogBody");
   const chroniclesBody = document.getElementById("chroniclesBody");
   const btnCloseLog = document.getElementById("btnCloseLog");
 
-  // Persistent Progression State
+  // Persistent Progression State (v6: Copper-Silver Economy + Paid Investments + Renown & Masterpieces)
   let gameState = {
     night: 1,
     vault: CONFIG.startingVault,
     repairedCount: 0,
-    lanterns: CONFIG.maxLanterns || 3,
+    renown: 0,
+    lanterns: CONFIG.maxLanterns || 2,
+    investments: [],
+    masterpieces: [],
+    goldMilestoneReached: false,
     ownedUpgrades: [],
     equippedUpgrades: [],
     seenMilestones: [],
     guestChronicles: {},
     consumables: [],
     seenEventIds: [],
-    legacyRuns: 1,
-    skillUses: { earth: 0, gaze: 0, bargain: 0 }
+    legacyRuns: 1
   };
 
   // Runtime Session State
@@ -246,6 +259,7 @@
   let nightQueue = [];
   let customerIdx = 0;
   let nightNet = 0;
+  let lastNightUpkeepPaid = 0;
   let nextNightToPlay = 1;
   let vignetteQueue = [];
   let vignetteIdx = 0;
@@ -259,7 +273,7 @@
   let nightBrokenCount = 0;
   let pendingClosure = false;
   let nightEventPending = false;
-  let nightEventBuff = null; // { label, startPurity, costMod, haggleMod, budgetPct, appraisalMod, orderBonusPct }
+  let nightEventBuff = null; // { label, startPurity, halfMat, haggleMod, budgetPct, serendipityBonus, orderBonusPct }
   let nightShopOfferIds = [];
   let nightConsumableOffers = [];
   let shopRerollUsed = false;
@@ -281,13 +295,10 @@
   let richterMaxMana = 3;
   let nightBonusMaxMana = 0;
   let manaDeltaTimer = null;
-  let freeFirstActionUsed = false;
 
   // Per-Order Deckbuilder × Pressure Crafting State
   let activeCustomer = null;
   let activeRarity = "common";
-  let hiddenAppraisal = false;
-  let appraisalJumpSilver = 0;
   let currentPrice = 60;
   let activeSuggestPrice = 60;
   let activeMaxBudget = 80;
@@ -296,12 +307,13 @@
   let activePriceStep = 10;
   let materialSpent = 0;
 
-  let repairTarget = 30;
+  let repairTarget = 34;
   let itemRepair = 0;
   let maxPressure = 100;
   let itemPressure = 15;
   let itemPurity = 0;
   let reachedQualityId = "standard";
+  let orderSerendipityLegend = false;
   let turnNumber = 1;
   let maxTurns = 3;
   let turnEnergy = 3;
@@ -320,22 +332,18 @@
   let stardustTurnMult = false;
   let pressureLockedThisTurn = false;
   let intentNullified = false;
-  let freeCardPlaysLeft = 0;
   let freeNextMatCard = false;
   let doubleNextCard = false;
   let nextRepairMult = 1;
-  let dwarfRefundUsedThisTurn = false;
-  let streetCraftTriggeredThisTurn = false;
+  let varnishThirdTriggeredThisTurn = false;
+  let wholesaleZeroDrawUsed = false;
 
   let earthUsedThisTurn = false;
   let gazeUsedThisTurn = false;
   let bargainUsed = false;
-  let bargainLevelUsed = 0;
-  let manaRefluxAwarded = false;
-  let earthResManaRefunded = false;
+  let engraverManaAwarded = false;
   let waxLampShieldUsed = false;
   let teaCardBudgetPct = 0;
-  let zeroCostBonusPct = 0;
 
   let pineResinActive = false;
   let sealWaxActive = false;
@@ -410,10 +418,11 @@
   }
 
   function getPriceStep(suggestVal) {
-    if (suggestVal >= 100000) return 10000; // ±1 金
-    if (suggestVal >= 10000) return 1000;   // ±10 銀
-    if (suggestVal >= 500) return 100;      // ±1 銀
-    return 10;                              // ±10 銅
+    if (suggestVal >= 10000) return 500; // ±5 銀（遠期無盡）
+    if (suggestVal >= 480) return 50;    // ±50 銅（第 4 夜）
+    if (suggestVal >= 240) return 30;    // ±30 銅（第 3 夜）
+    if (suggestVal >= 120) return 20;    // ±20 銅（第 2 夜）
+    return 10;                           // ±10 銅（第 1 夜）
   }
 
   function snapToStep(val, step) {
@@ -422,54 +431,53 @@
   }
 
   function calcPctValue(pct, minCopper) {
-    const base = activeSuggestPrice || 100;
+    const base = activeSuggestPrice || 60;
     return Math.max(minCopper || 0, Math.round((base * pct) / 100));
   }
 
   function getPrepScale(nightNum) {
     const map = NIGHT_SCALE.prepByNextNight || {};
-    if (nightNum <= 1) return map[1] || 4;
-    if (nightNum === 2) return map[2] || 16;
-    if (nightNum === 3) return map[3] || 250;
-    if (nightNum === 4) return map[4] || 2500;
-    return Math.round((map[5] || 8000) * Math.pow(1.4, Math.max(0, nightNum - 5)));
+    if (nightNum <= 1) return map[1] || 10;
+    if (nightNum === 2) return map[2] || 20;
+    if (nightNum === 3) return map[3] || 35;
+    if (nightNum === 4) return map[4] || 60;
+    return Math.round((map[5] || 100) * Math.pow(1.25, Math.max(0, nightNum - 5)));
   }
 
   function getEventScale(nightNum) {
     const map = NIGHT_SCALE.eventByNight || {};
-    if (nightNum <= 1) return map[1] || 1;
-    if (nightNum === 2) return map[2] || 8;
-    if (nightNum === 3) return map[3] || 120;
-    if (nightNum === 4) return map[4] || 1600;
-    return Math.round((map[5] || 4000) * Math.pow(1.4, Math.max(0, nightNum - 5)));
+    if (nightNum <= 1) return map[1] || 10;
+    if (nightNum === 2) return map[2] || 20;
+    if (nightNum === 3) return map[3] || 40;
+    if (nightNum === 4) return map[4] || 75;
+    return Math.round((map[5] || 120) * Math.pow(1.25, Math.max(0, nightNum - 5)));
   }
 
   function getConsumableScale(nightNum) {
     const map = NIGHT_SCALE.consumableByNextNight || {};
-    if (nightNum <= 1) return map[1] || 20;
-    if (nightNum === 2) return map[2] || 55;
-    if (nightNum === 3) return map[3] || 650;
-    if (nightNum === 4) return map[4] || 8000;
-    return Math.round((map[5] || 22000) * Math.pow(1.4, Math.max(0, nightNum - 5)));
+    if (nightNum <= 1) return map[1] || 16;
+    if (nightNum === 2) return map[2] || 26;
+    if (nightNum === 3) return map[3] || 42;
+    if (nightNum === 4) return map[4] || 65;
+    return Math.round((map[5] || 100) * Math.pow(1.25, Math.max(0, nightNum - 5)));
   }
 
   function getConsumableCost(item, nightNum) {
     const scale = getConsumableScale(nightNum || nextNightToPlay || gameState.night || 1);
     const raw = (item.baseCost || 4) * scale;
-    const step = raw >= 10000 ? 1000 : raw >= 500 ? 50 : 10;
-    return Math.max(20, Math.round(raw / step) * step);
+    const step = raw >= 1000 ? 50 : 10;
+    return Math.max(30, Math.round(raw / step) * step);
   }
 
   function getShopRerollCost(nightNum) {
     const scale = getPrepScale(nightNum || nextNightToPlay || gameState.night || 1);
     const raw = (CONFIG.shopRerollBaseCost || 3) * scale;
-    const step = raw >= 10000 ? 1000 : raw >= 500 ? 50 : 10;
-    const base = Math.max(10, Math.round(raw / step) * step);
+    const base = Math.max(20, Math.round(raw / 10) * 10);
     return hasEquipped("brass_abacus") ? Math.max(10, Math.round(base / 2 / 10) * 10) : base;
   }
 
   // ==========================================================================
-  // Equipment, Traditions, Quality, Mana & Skill Mastery Helpers
+  // Equipment, Investments, Renown, Masterpieces & Mana Helpers
   // ==========================================================================
   function hasOwned(id) {
     return gameState.ownedUpgrades.includes(id);
@@ -479,8 +487,21 @@
     return gameState.equippedUpgrades.includes(id);
   }
 
+  function hasInvestment(id) {
+    return Array.isArray(gameState.investments) && gameState.investments.includes(id);
+  }
+
+  function getMaxEquippedSlots() {
+    const base = CONFIG.baseEquippedSlots || 3;
+    return hasInvestment("extra_slot") ? Math.max(base + 1, CONFIG.maxEquippedSlots || 4) : base;
+  }
+
   function getUpgradeById(id) {
     return UPGRADES.find((u) => u.id === id);
+  }
+
+  function getInvestmentById(id) {
+    return INVESTMENTS.find((inv) => inv.id === id) || null;
   }
 
   function getCardById(id) {
@@ -497,7 +518,7 @@
     if (gameState.consumables.length >= maxC) {
       if (overflowToCash) {
         const item = getConsumableById(id);
-        const refund = item ? Math.round(getConsumableCost(item, gameState.night) * 0.6) : 100;
+        const refund = item ? Math.max(20, Math.round((getConsumableCost(item, gameState.night) * 0.5) / 10) * 10) : 40;
         gameState.vault += refund;
         return { overflowCash: refund };
       }
@@ -517,14 +538,34 @@
     const upg = getUpgradeById(upgId);
     if (!upg || hasOwned(upgId)) return null;
     gameState.ownedUpgrades.push(upgId);
-    if (gameState.equippedUpgrades.length < CONFIG.maxEquippedSlots) {
+    if (gameState.equippedUpgrades.length < getMaxEquippedSlots()) {
       gameState.equippedUpgrades.push(upgId);
     }
     return upg;
   }
 
+  function checkGoldMilestone() {
+    if (!gameState.goldMilestoneReached && gameState.vault >= GOLD_UNIT) {
+      gameState.goldMilestoneReached = true;
+      saveState();
+      flashRune("lightning");
+      SoundEngine.playSfx("coin");
+      showEpicBanner(
+        "FIRST GOLD COIN // 第一枚金幣達成",
+        "👑 奧伊薩斯特夜燈工坊首次攢滿 1 金幣（100 銀）！名匠之名正式響徹大道！",
+        "storm"
+      );
+      historyLog.push({
+        type: "choice",
+        speaker: "👑 里程碑達成",
+        text: "工坊金庫首次累積滿 1 金幣（100 銀幣）！"
+      });
+    }
+  }
+
   function rollSerendipitousShopOffers(excludeIds) {
-    const unowned = UPGRADES.filter((u) => !hasOwned(u.id));
+    const curRenown = gameState.renown || 0;
+    const unownedEligible = UPGRADES.filter((u) => !hasOwned(u.id) && (u.minRenown || 0) <= curRenown);
     const maxOffers = CONFIG.shopOfferCount || 3;
     const chosen = [];
     const pickFrom = (list) => {
@@ -532,36 +573,29 @@
       return list[Math.floor(Math.random() * list.length)];
     };
 
-    let pool = unowned.filter((u) => !(excludeIds || []).includes(u.id));
-    if (pool.length < Math.min(maxOffers, unowned.length)) pool = [...unowned];
+    let pool = unownedEligible.filter((u) => !(excludeIds || []).includes(u.id));
+    if (pool.length < Math.min(maxOffers, unownedEligible.length)) pool = [...unownedEligible];
 
-    // Night 1 End: guarantee at least 1 affordable N/R starter item
+    // Night 1 End: guarantee at least 1 affordable N starter item
     if (nextNightToPlay <= 2) {
-      const starterPool = pool.filter((u) => (u.rarity === "n" || u.rarity === "r") && !chosen.includes(u.id));
+      const starterPool = pool.filter((u) => u.rarity === "n" && !chosen.includes(u.id));
       if (starterPool.length > 0 && chosen.length < maxOffers) {
         const starterPick = pickFrom(starterPool);
         if (starterPick) chosen.push(starterPick.id);
       }
     }
 
-    // Gentle synergy companion bias
-    if (chosen.length < maxOffers && gameState.ownedUpgrades.length > 0) {
-      const synPartners = [];
-      SYNERGIES.forEach((s) => {
-        const hasA = hasOwned(s.requires[0]);
-        const hasB = hasOwned(s.requires[1]);
-        if (hasA && !hasB) synPartners.push(s.requires[1]);
-        if (hasB && !hasA) synPartners.push(s.requires[0]);
-      });
-      const partnerCandidates = pool.filter((u) => synPartners.includes(u.id) && !chosen.includes(u.id));
-      if (partnerCandidates.length > 0 && Math.random() < 0.72) {
-        const picked = pickFrom(partnerCandidates);
-        if (picked) chosen.push(picked.id);
+    // If player unlocked SR/SSR via Renown, give high chance to showcase 1 newly unlocked gem!
+    if (curRenown >= 2 && chosen.length < maxOffers) {
+      const prestigePool = pool.filter((u) => (u.minRenown || 0) >= 2 && !chosen.includes(u.id));
+      if (prestigePool.length > 0 && Math.random() < 0.78) {
+        const pPick = pickFrom(prestigePool);
+        if (pPick) chosen.push(pPick.id);
       }
     }
 
     const rest = pool.filter((u) => !chosen.includes(u.id));
-    while (chosen.length < Math.min(maxOffers, unowned.length) && rest.length > 0) {
+    while (chosen.length < Math.min(maxOffers, unownedEligible.length) && rest.length > 0) {
       const idx = Math.floor(Math.random() * rest.length);
       chosen.push(rest.splice(idx, 1)[0].id);
     }
@@ -577,14 +611,6 @@
     ];
   }
 
-  function getActiveSynergies() {
-    return SYNERGIES.filter((s) => s.requires.every((id) => hasEquipped(id)));
-  }
-
-  function hasSynergy(synergyId) {
-    return getActiveSynergies().some((s) => s.id === synergyId);
-  }
-
   function getQualityTier(purity) {
     const val = purity || 0;
     for (const t of QUALITY_TIERS) {
@@ -597,19 +623,11 @@
     return RARITY_META[rarity] || { code: "★", stars: "★", badge: "★ 一般", category: "魔導具" };
   }
 
-  function promoteRarity(rarity) {
-    if (rarity === "common") return "rare";
-    if (rarity === "rare") return "epic";
-    if (rarity === "epic") return "legendary";
-    return "legendary";
-  }
-
   function getUpgradeEffectiveCost(upg) {
     if (!upg) return 0;
     if (nightDiscountId === upg.id && !hasOwned(upg.id)) {
       const raw = upg.cost * (nightDiscountRate || PROB.caravanDiscountRate);
-      const step = upg.cost >= 10000 ? 1000 : upg.cost >= 1000 ? 100 : 10;
-      return Math.max(10, Math.round(raw / step) * step);
+      return Math.max(10, Math.round(raw / 10) * 10);
     }
     return upg.cost;
   }
@@ -695,24 +713,12 @@
     return AMBIANCES[id] || AMBIANCES.rain;
   }
 
-  function getRankData(count) {
-    let current = RANKS[0] || {
-      level: 1,
-      minRepaired: 0,
-      label: "Lv.1 街角店主",
-      maxMana: 3,
-      perkShort: "魔力上限 3 格",
-      perkDesc: "基礎魔力上限 3 格；整夜 3 單共用、不會自動回復。"
-    };
-    for (const r of RANKS) {
-      if (count >= r.minRepaired) current = r;
-    }
-    return current;
-  }
-
   function getEffectiveMaxMana() {
-    const rank = getRankData(gameState.repairedCount);
-    return rank.maxMana + (hasEquipped("earth_clamp") ? 1 : 0) + nightBonusMaxMana;
+    let maxM = CONFIG.baseMaxMana || 3;
+    if (hasInvestment("mana_crystal_1")) maxM += 1;
+    if (hasInvestment("mana_crystal_2")) maxM += 1;
+    if (hasEquipped("earth_clamp")) maxM += 1;
+    return maxM + nightBonusMaxMana;
   }
 
   function formatManaPips(cur, max) {
@@ -797,57 +803,27 @@
     return { gained, overflow };
   }
 
-  function ensureSkillUses() {
-    if (!gameState.skillUses || typeof gameState.skillUses !== "object") {
-      gameState.skillUses = { earth: 0, gaze: 0, bargain: 0 };
-    }
-    ["earth", "gaze", "bargain"].forEach((k) => {
-      if (typeof gameState.skillUses[k] !== "number" || gameState.skillUses[k] < 0) {
-        gameState.skillUses[k] = 0;
-      }
+  function recordMasterpiece({ itemName, guestName, tierId, origin, purity }) {
+    if (!Array.isArray(gameState.masterpieces)) gameState.masterpieces = [];
+    const tools = gameState.equippedUpgrades
+      .map((id) => {
+        const u = getUpgradeById(id);
+        return u ? u.name : "";
+      })
+      .filter(Boolean);
+    gameState.masterpieces.unshift({
+      itemName,
+      guestName,
+      night: gameState.night,
+      tierId,
+      origin,
+      purity,
+      tools
     });
-    return gameState.skillUses;
-  }
-
-  function getSkillMastery(actionId) {
-    const usesMap = ensureSkillUses();
-    const uses = usesMap[actionId] || 0;
-    const act = RICHTER_ACTIONS.find((a) => a.id === actionId);
-    const tiers =
-      act && Array.isArray(act.tiers) && act.tiers.length
-        ? act.tiers
-        : [{ level: 1, minUses: 0, title: "初階", short: act ? act.short : "", desc: act ? act.desc : "" }];
-    let curIdx = 0;
-    for (let i = 0; i < tiers.length; i++) {
-      if (uses >= tiers[i].minUses) curIdx = i;
+    if (gameState.masterpieces.length > 30) {
+      gameState.masterpieces.length = 30;
     }
-    const tier = tiers[curIdx];
-    const nextTier = curIdx + 1 < tiers.length ? tiers[curIdx + 1] : null;
-    return { uses, level: tier.level, tier, nextTier, isMax: !nextTier };
-  }
-
-  function recordSkillUse(actionId) {
-    const before = getSkillMastery(actionId);
-    const usesMap = ensureSkillUses();
-    usesMap[actionId] = (usesMap[actionId] || 0) + 1;
     saveState();
-    const after = getSkillMastery(actionId);
-    return {
-      prevLevel: before.level,
-      newLevel: after.level,
-      leveledUp: after.level > before.level,
-      tier: after.tier,
-      nextTier: after.nextTier,
-      uses: after.uses,
-      isMax: after.isMax
-    };
-  }
-
-  function getAppraisalChance() {
-    let pct = PROB.baseAppraisalChance;
-    if (hasEquipped("monocle")) pct += PROB.monocleAppraisalBoost;
-    if (nightEventBuff && nightEventBuff.appraisalMod) pct += nightEventBuff.appraisalMod;
-    return Math.min(85, pct);
   }
 
   function pickDistinctGuestOrders(poolIds, count, lockedGuests) {
@@ -882,9 +858,9 @@
       return [...firstTwo, cfg.finaleOrder];
     }
     if (nightNum === 1 && pool.length >= 3) {
-      const lowBand = pool.filter((id) => CUSTOMERS[id] && CUSTOMERS[id].suggestPrice <= 70);
-      const midBand = pool.filter((id) => CUSTOMERS[id] && CUSTOMERS[id].suggestPrice > 70 && CUSTOMERS[id].suggestPrice <= 100);
-      const highBand = pool.filter((id) => CUSTOMERS[id] && CUSTOMERS[id].suggestPrice > 100);
+      const lowBand = pool.filter((id) => CUSTOMERS[id] && CUSTOMERS[id].suggestPrice <= 65);
+      const midBand = pool.filter((id) => CUSTOMERS[id] && CUSTOMERS[id].suggestPrice > 65 && CUSTOMERS[id].suggestPrice <= 80);
+      const highBand = pool.filter((id) => CUSTOMERS[id] && CUSTOMERS[id].suggestPrice > 80);
       const picked = [];
       const usedG = new Set();
       [lowBand, midBand, highBand].forEach((band) => {
@@ -906,15 +882,17 @@
     }
     const extra = nightNum - 4;
     const orders = pickDistinctGuestOrders(ENDLESS_POOL, 3, []);
-    const quota = Math.round((1300000 + extra * 300000) / 10000) * 10000;
+    const quota = Math.round((1600 * Math.pow(1.28, extra)) / 50) * 50;
+    const upkeep = Math.round((quota * 0.28) / 10) * 10;
     const ambIds = ["rain", "storm", "snow", "fog"];
     const ambId = ambIds[(nightNum - 1) % ambIds.length];
     return {
       title: `第 ${nightNum} 夜｜傳奇工坊無盡營業`,
-      subtitle: `★★★★ 無盡傳奇（高危重件與宮廷古物隨機輪替・目標 ${formatMoney(quota)}）`,
+      subtitle: `★★★★ 無盡營業（目標 ${formatMoney(quota)}・店租 ${formatMoney(upkeep)}・朝第一枚金幣邁進）`,
       ambiance: ambId,
       quota,
-      openingLine: `奧伊薩斯特的寒夜依舊漫長。今晚的高難度委託已排滿門外——整理好案頭器具牌組與古法傳承，衝刺 ${formatMoney(quota)}！`,
+      upkeep,
+      openingLine: `奧伊薩斯特的寒夜依舊漫長。今晚目標 ${formatMoney(quota)}（打烊店租 ${formatMoney(upkeep)}）——穩紮穩打朝傳說的第一枚金幣前進吧！`,
       orders
     };
   }
@@ -938,21 +916,18 @@
       if (!parsed || typeof parsed.vault !== "number") return null;
       if (!Array.isArray(parsed.ownedUpgrades)) parsed.ownedUpgrades = [];
       if (!Array.isArray(parsed.equippedUpgrades)) parsed.equippedUpgrades = [];
+      if (!Array.isArray(parsed.investments)) parsed.investments = [];
+      if (!Array.isArray(parsed.masterpieces)) parsed.masterpieces = [];
       if (!Array.isArray(parsed.seenMilestones)) parsed.seenMilestones = [];
       if (!Array.isArray(parsed.consumables)) parsed.consumables = [];
       if (!Array.isArray(parsed.seenEventIds)) parsed.seenEventIds = [];
       if (!parsed.guestChronicles || typeof parsed.guestChronicles !== "object") parsed.guestChronicles = {};
+      if (typeof parsed.renown !== "number" || parsed.renown < 0) parsed.renown = 0;
+      if (typeof parsed.goldMilestoneReached !== "boolean") parsed.goldMilestoneReached = false;
       const maxL = CONFIG.maxLanterns || 2;
       if (typeof parsed.lanterns !== "number") parsed.lanterns = maxL;
       else parsed.lanterns = Math.max(0, Math.min(maxL, parsed.lanterns));
       if (typeof parsed.legacyRuns !== "number") parsed.legacyRuns = 1;
-      if (!parsed.skillUses || typeof parsed.skillUses !== "object") {
-        parsed.skillUses = { earth: 0, gaze: 0, bargain: 0 };
-      } else {
-        ["earth", "gaze", "bargain"].forEach((k) => {
-          if (typeof parsed.skillUses[k] !== "number") parsed.skillUses[k] = 0;
-        });
-      }
       return parsed;
     } catch {
       return null;
@@ -971,13 +946,13 @@
     const saved = loadState();
     const hasProgress =
       saved &&
-      (saved.night > 1 || saved.repairedCount > 0 || saved.ownedUpgrades.length > 0);
+      (saved.night > 1 || saved.repairedCount > 0 || saved.ownedUpgrades.length > 0 || (saved.masterpieces || []).length > 0);
     if (hasProgress) {
       const maxL = CONFIG.maxLanterns || 2;
       const lanterns = typeof saved.lanterns === "number" ? Math.min(maxL, saved.lanterns) : maxL;
-      const chrSum = Object.values(saved.guestChronicles || {}).reduce((a, b) => a + Number(b || 0), 0);
-      const chrNote = chrSum > 0 ? ` ｜ 客史 ${chrSum} 幕` : "";
-      titleSaveSummary.textContent = `存檔進度：第 ${saved.night} 夜 ｜ 夜燈 ${lanterns}/${maxL} ｜ 金庫 ${formatVaultDisplay(saved.vault)} ｜ 已修 ${saved.repairedCount} 件 ｜ 器具 ${saved.ownedUpgrades.length}/${UPGRADES.length}${chrNote}`;
+      const mpCount = (saved.masterpieces || []).length;
+      const mpNote = mpCount > 0 ? ` ｜ 名作 ${mpCount} 件` : "";
+      titleSaveSummary.textContent = `存檔進度：第 ${saved.night} 夜 ｜ 夜燈 ${lanterns}/${maxL} ｜ 金庫 ${formatVaultDisplay(saved.vault)} ｜ 匠譽 ✦${saved.renown || 0} ｜ 器具 ${saved.ownedUpgrades.length}/${UPGRADES.length}${mpNote}`;
       titleSaveSummary.classList.remove("hidden");
       btnContinueSound.classList.remove("hidden");
       btnResetSave.classList.remove("hidden");
@@ -1478,13 +1453,12 @@
   function refreshHud() {
     const total = Math.max(1, nightQueue.length);
     const cur = Math.min(total, customerIdx + 1);
-    const quota = currentNightCfg ? currentNightCfg.quota : 200;
+    const quota = currentNightCfg ? currentNightCfg.quota : 150;
     nightLabel.textContent = `第 ${gameState.night} 夜 ‧ 客人 ${cur} / ${total}`;
     quotaLabel.textContent = `${formatMoneyShort(nightNet)} / ${formatMoneyShort(quota)}`;
-    const pct = Math.max(0, Math.min(100, Math.round((nightNet / quota) * 100)));
+    const pct = Math.max(0, Math.min(100, Math.round((nightNet / Math.max(1, quota)) * 100)));
     quotaFill.style.width = `${pct}%`;
     quotaFill.classList.toggle("met", nightNet >= quota);
-    const rank = getRankData(gameState.repairedCount);
     vaultLabel.textContent = formatVaultDisplay(gameState.vault);
     applyMoneyTierClass(vaultLabel, gameState.vault);
     const maxL = CONFIG.maxLanterns || 2;
@@ -1494,16 +1468,15 @@
       lanternHudPill.classList.toggle("danger", curLanterns <= 1);
       lanternHudPill.title =
         curLanterns <= 1
-          ? "⚠️ 門前夜燈僅剩最後 1 盞（本輪永不免費重燃）！再爆杖、逾時、黑心棄單、未達標或負債打烊將直接歇業！"
-          : `門前夜燈（${curLanterns} / ${maxL}）：本輪永不免費重燃；全數熄滅即暫歇重來`;
+          ? "⚠️ 門前夜燈僅剩最後 1 盞（本輪永不免費重燃）！再爆杖、逾時、黑心棄單、未達標或負債打烊將直接停業！"
+          : `門前夜燈（${curLanterns} / ${maxL}）：本輪永不免費重燃；全數熄滅即停業重來`;
     }
-    rankLabel.textContent = rank.label;
-    rankLabel.title = `${rank.label}：${rank.perkDesc}`;
+    if (renownHudPill) {
+      const r = gameState.renown || 0;
+      renownHudPill.textContent = `✦ 匠譽 ${r}`;
+      renownHudPill.title = `奧伊薩斯特匠譽口碑（目前 ${r}）：修出逸品 +1、傳世 +2；達 2 開啟商隊 SR 名匠器具，達 4 開啟 SSR 傳承珍品`;
+    }
     manaHudPill.textContent = formatManaPips(richterMana, richterMaxMana);
-    if (ambianceHudPill && activeAmbiance) {
-      ambianceHudPill.textContent = `${activeAmbiance.icon} ${activeAmbiance.name}`;
-      ambianceHudPill.className = "weather-hud-pill";
-    }
   }
 
   function showToast(text, mode) {
@@ -1613,22 +1586,21 @@
   // ==========================================================================
   function getCardEffectiveMatCost(card) {
     if (!card || !card.matUnits) return 0;
-    if (hasSynergy("mass_profit") || pineResinActive || freeNextMatCard) return 0;
+    if (pineResinActive || freeNextMatCard) return 0;
     const eco = getRarityEco(activeCustomer ? activeCustomer.rarity : "common");
-    let units = card.matUnits;
-    if (hasEquipped("wholesale")) units = Math.max(0, units - 1);
-    if (nightEventBuff && nightEventBuff.costMod) units = Math.max(0, units + nightEventBuff.costMod);
-    return units * (eco.matMult || 1);
+    let cost = card.matUnits * (eco.matMult || 3);
+    if (hasEquipped("brass_abacus")) cost = Math.floor(cost / 2);
+    if (nightEventBuff && nightEventBuff.halfMat) cost = Math.floor(cost / 2);
+    return Math.max(0, cost);
   }
 
   function getCardEffectiveEnergy(card, entry) {
     if (!card) return 0;
-    if (freeCardPlaysLeft > 0) return 0;
     return Math.max(0, (card.energy || 0) + (entry && entry.frozen ? 1 : 0));
   }
 
   function getMaxPurity() {
-    return CONFIG.maxPurity || 160;
+    return CONFIG.maxPurity || 140;
   }
 
   function addItemRepair(amount) {
@@ -1639,7 +1611,12 @@
 
   function addItemPurity(amount) {
     const before = itemPurity;
-    itemPurity = Math.max(0, Math.min(getMaxPurity(), itemPurity + Math.round(amount || 0)));
+    const rounded = Math.round(amount || 0);
+    // 一旦淬成「✧ 傳世」或感應高壓機緣傳世，傳世成色即定格，不再因魔力滲漏或粗塗回落！
+    if (rounded < 0 && (orderSerendipityLegend || reachedQualityId === "legendary")) {
+      return 0;
+    }
+    itemPurity = Math.max(0, Math.min(getMaxPurity(), itemPurity + rounded));
     return itemPurity - before;
   }
 
@@ -1651,12 +1628,36 @@
     return itemPressure >= (CONFIG.forgeZoneMin || 65) && itemPressure < maxPressure;
   }
 
+  function getForgeZonePurityPct() {
+    return hasEquipped("oilstone") ? 0.5 : 0.4;
+  }
+
   function getPurityGainMultiplier() {
     let bonus = 0;
-    if (isInForgeZone()) bonus += 0.4;
+    if (isInForgeZone()) bonus += getForgeZonePurityPct();
     if (turnPurityBonus > 0) bonus += turnPurityBonus;
     if (stardustTurnMult) bonus += 0.5;
     return 1 + bonus;
+  }
+
+  function getSerendipityChance() {
+    if (!isInForgeZone() || itemPurity < 80 || itemPurity >= getMaxPurity() || orderSerendipityLegend) return 0;
+    const progress = Math.max(0, Math.min(1, (itemPurity - 80) / Math.max(1, getMaxPurity() - 80)));
+    let chance = 0.06 + progress * 0.12; // 6% ~ 18%
+    if (hasEquipped("monocle")) chance *= 2;
+    if (nightEventBuff && nightEventBuff.serendipityBonus) chance += nightEventBuff.serendipityBonus;
+    return Math.min(0.45, chance);
+  }
+
+  function tryTriggerSerendipityLegend() {
+    const chance = getSerendipityChance();
+    if (chance <= 0) return false;
+    if (Math.random() < chance) {
+      orderSerendipityLegend = true;
+      itemPurity = getMaxPurity();
+      return true;
+    }
+    return false;
   }
 
   function setWorkbenchAlert(text, mode) {
@@ -1707,25 +1708,20 @@
 
   function checkQualityMilestone(silentBanner) {
     const tier = getQualityTier(itemPurity);
-    const order = ["standard", "fine", "masterwork", "legendary"];
+    const order = ["standard", "masterwork", "legendary"];
     const prevIdx = order.indexOf(reachedQualityId);
     const curIdx = order.indexOf(tier.id);
     if (curIdx > prevIdx) {
       reachedQualityId = tier.id;
-      const rank = getRankData(gameState.repairedCount);
       let refluxNote = "";
-      if (curIdx >= 2 && !manaRefluxAwarded && rank.level >= 3) {
-        manaRefluxAwarded = true;
-        const mRes = gainRichterMana(2, "被動・逸品回流", {
+      if (curIdx >= 1 && !engraverManaAwarded && hasEquipped("engraver")) {
+        engraverManaAwarded = true;
+        const mRes = gainRichterMana(1, "銘文組回魔", {
           showToastOnGain: true,
-          toastPrefix: "被動【Lv.3 逸品回流】"
+          toastPrefix: "二級匠師銘文組"
         });
         refluxNote =
-          mRes.gained > 0
-            ? mRes.overflow > 0
-              ? `｜⚡被動回魔 +${mRes.gained} ◆（溢${mRes.overflow}流失）`
-              : `｜⚡被動回魔 +${mRes.gained} ◆`
-            : "｜⚡逸品回流（滿魔流失）";
+          mRes.gained > 0 ? `｜✨銘文回魔 +${mRes.gained} ◆` : "｜✨魔力已滿";
       }
       if (!silentBanner) {
         if (tier.id === "legendary") {
@@ -1734,21 +1730,18 @@
           SoundEngine.playSfx("thunder");
           triggerShake();
           showEpicBanner(
-            "AÜSSERST MIRACLE // 傳世淬成",
-            `✦ 傳世奇蹟達成（整單身價 ×${tier.multiplier}！）${refluxNote}`,
+            orderSerendipityLegend ? "SERENDIPITY // 靈光一閃・機緣傳世" : "AÜSSERST MIRACLE // 極致鍛鍊・傳世誕生",
+            `✧ 傳世奇蹟誕生！（匠譽 +2）${refluxNote}`,
             "storm"
           );
         } else if (tier.id === "masterwork") {
           flashRune("icefire");
           SoundEngine.playSfx("rune");
           showEpicBanner(
-            "MASTERWORK // 逸品昇華",
-            `✦ 逸品達成（整單身價 ×${tier.multiplier}！）${refluxNote}`,
+            "MASTERWORK // 鍛鍊成器・逸品誕生",
+            `✦ 逸品達成！（匠譽 +1・客人回禮）${refluxNote}`,
             "storm"
           );
-        } else if (tier.id === "fine") {
-          flashRune();
-          SoundEngine.playSfx("rune");
         }
       }
     }
@@ -1864,19 +1857,15 @@
     const isOldFriend = Boolean(activeCustomer && isGuestEpicComplete(activeCustomer.guestKey));
 
     let budgetPctMod = 0;
-    if (hasEquipped("wax_lamp")) budgetPctMod += 6;
-    if (hasEquipped("tea")) budgetPctMod += 18;
+    if (hasEquipped("tea")) budgetPctMod += 15;
     if (teaCardBudgetPct > 0) budgetPctMod += teaCardBudgetPct;
     if (isOldFriend) budgetPctMod += 10;
     if (nightEventBuff && nightEventBuff.budgetPct) budgetPctMod += nightEventBuff.budgetPct;
     if (brandyActive) budgetPctMod += 22;
     if (sealWaxActive) budgetPctMod += 15;
-    if (bargainLevelUsed > 0) {
-      budgetPctMod += bargainLevelUsed >= 3 ? 28 : bargainLevelUsed === 2 ? 18 : 10;
-    }
-    if (qTier.id === "fine") budgetPctMod += 8;
-    else if (qTier.id === "masterwork") budgetPctMod += 16;
-    else if (qTier.id === "legendary") budgetPctMod += 26;
+    if (bargainUsed) budgetPctMod += 18;
+    if (qTier.id === "masterwork") budgetPctMod += 12;
+    else if (qTier.id === "legendary") budgetPctMod += 22;
 
     const effMax = Math.max(
       activeMinPrice,
@@ -1891,19 +1880,16 @@
       ? effMax
       : Math.max(activeMinPrice, effMax - Math.max(1, Math.round(activePriceStep * 0.5)));
     const over = currentPrice - happyCutoff;
-    const tenseBand = Math.max(activePriceStep, Math.round(effMax * 0.12));
-    const gambleBand = Math.max(activePriceStep * 2, Math.round(effMax * 0.24));
+    const tenseBand = Math.max(activePriceStep, Math.round(effMax * 0.14));
+    const gambleBand = Math.max(activePriceStep * 2, Math.round(effMax * 0.28));
 
-    const bargainBoost =
-      bargainLevelUsed >= 3 ? 38 : bargainLevelUsed === 2 ? 30 : bargainLevelUsed === 1 ? 22 : 0;
     const haggleBoostTotal =
       (hasEquipped("tea") ? PROB.teaHaggleBoost : 0) +
       (qTier.haggleBoost || 0) +
-      bargainBoost +
+      (bargainUsed ? 28 : 0) +
       (nightEventBuff && nightEventBuff.haggleMod ? nightEventBuff.haggleMod : 0) +
       (brandyActive ? 22 : 0) +
-      (sealWaxActive ? 15 : 0) +
-      (hasSynergy("frugal_broker") ? 15 : 0);
+      (sealWaxActive ? 15 : 0);
 
     if (over > gambleBand) {
       mood = "angry";
@@ -1913,65 +1899,25 @@
     } else if (over > tenseBand) {
       mood = "gamble";
       emoji = "😰";
-      const gambleCap = bargainLevelUsed >= 3 ? 95 : 92;
-      dealChance = Math.max(10, Math.min(gambleCap, PROB.haggleGambleRate + haggleBoostTotal));
-      msg = bargainLevelUsed >= 3 ? "獅子大開口！（奧義保底：談崩改原價成交）" : "獅子大開口！成交看運氣！";
+      dealChance = Math.max(10, Math.min(92, PROB.haggleGambleRate + haggleBoostTotal));
+      msg = "開價偏高！成交要看運氣。";
     } else if (over > 0) {
       mood = "tense";
       emoji = "😐";
-      const cap = bargainLevelUsed >= 3 ? 98 : bargainUsed ? 95 : 100;
+      const cap = bargainUsed ? 96 : 100;
       dealChance = Math.max(15, Math.min(cap, PROB.haggleTenseRate + haggleBoostTotal));
-      msg =
-        dealChance === 100
-          ? "茶香與手藝折服客人，爽快接受！"
-          : bargainLevelUsed >= 3
-            ? "有點貴……但奧義保底不怕棄單！"
-            : "有點貴……有風險嫌貴棄單。";
+      msg = dealChance === 100 ? "手藝與誠意打動客人，爽快成交！" : "有點貴……有風險嫌貴棄單。";
     }
 
-    const isHighQuality = qTier.id === "masterwork" || qTier.id === "legendary";
-    const qualityMultBonus = Math.round(currentPrice * Math.max(0, qTier.multiplier - 1));
-    const royalBonus =
-      hasSynergy("royal_atelier") && isHighQuality && mood === "happy"
-        ? Math.round((currentPrice + qualityMultBonus) * 0.25)
-        : 0;
-    const engraverBonus = hasEquipped("engraver") && isHighQuality ? calcPctValue(15, 10) : 0;
-    const varnishBonus = hasEquipped("amber_varnish") ? calcPctValue(10, 6) : 0;
-    const abacusBonus = hasEquipped("brass_abacus") ? calcPctValue(6, 4) : 0;
-    const brokerBonus =
-      hasSynergy("frugal_broker") && zeroCostBonusPct > 0 ? calcPctValue(zeroCostBonusPct, 6) : 0;
-    const bargainHighPct =
-      bargainLevelUsed >= 3 ? 32 : bargainLevelUsed === 2 ? 22 : bargainLevelUsed === 1 ? 15 : 0;
-    const bargainSafePct = bargainLevelUsed >= 3 ? 15 : bargainLevelUsed === 2 ? 10 : 0;
-    const bargainFee =
-      dealChance > 0 && dealChance < 100
-        ? bargainHighPct > 0
-          ? calcPctValue(bargainHighPct, 8)
-          : 0
-        : dealChance === 100 && bargainSafePct > 0
-          ? calcPctValue(bargainSafePct, 6)
-          : 0;
-    const bondBonus = isOldFriend ? calcPctValue(10, 6) : 0;
+    // 乾淨白話算式：報價 + 成色心意 (+ 舊識/餘料約) - 耗材 = 淨利（砍除一切隱形碎詞條！）
+    const qualityBonus = Math.round(currentPrice * Math.max(0, qTier.multiplier - 1));
+    const bondBonus = isOldFriend ? calcPctValue(10, 5) : 0;
     const eventPctBonus =
       nightEventBuff && nightEventBuff.orderBonusPct
-        ? calcPctValue(nightEventBuff.orderBonusPct, 10)
+        ? calcPctValue(nightEventBuff.orderBonusPct, 5)
         : 0;
-    const brandyHighFee = brandyActive && dealChance > 0 && dealChance < 100 ? calcPctValue(18, 15) : 0;
-    const sealWaxFee = sealWaxActive ? calcPctValue(10, 6) : 0;
 
-    const totalBonus =
-      qualityMultBonus +
-      royalBonus +
-      engraverBonus +
-      varnishBonus +
-      abacusBonus +
-      brokerBonus +
-      bargainFee +
-      bondBonus +
-      eventPctBonus +
-      brandyHighFee +
-      sealWaxFee;
-
+    const totalBonus = qualityBonus + bondBonus + eventPctBonus;
     const estNet = currentPrice + totalBonus - materialSpent;
     return {
       isRepaired,
@@ -1981,57 +1927,11 @@
       emoji,
       msg,
       dealChance,
-      qualityMultBonus,
-      equipAndTradBonus: royalBonus + engraverBonus + varnishBonus + abacusBonus + brokerBonus,
-      bargainFee,
-      otherBonus: bondBonus + eventPctBonus + brandyHighFee + sealWaxFee,
+      qualityBonus,
+      otherBonus: bondBonus + eventPctBonus,
       totalBonus,
       estNet
     };
-  }
-
-  function applyHiddenAppraisalToActiveOrder(sourceLabel, silentBanner) {
-    if (!activeCustomer || hiddenAppraisal) return false;
-    const baseRarity = activeCustomer.rarity || "common";
-    const baseEco = getRarityEco(baseRarity);
-    hiddenAppraisal = true;
-    activeRarity = promoteRarity(baseRarity);
-    const appraisalFactor = baseEco.appraisalMult || 1.85;
-
-    const rawSuggest = activeCustomer.suggestPrice * appraisalFactor;
-    activePriceStep = getPriceStep(rawSuggest);
-    activeSuggestPrice = snapToStep(rawSuggest, activePriceStep);
-    activeMaxBudget = snapToStep(activeCustomer.maxBudget * appraisalFactor, activePriceStep);
-    activeMinPrice = snapToStep(activeCustomer.minPrice * appraisalFactor, activePriceStep);
-    activeMaxPrice = snapToStep(activeCustomer.maxPrice * appraisalFactor, activePriceStep);
-    appraisalJumpSilver = Math.max(0, activeSuggestPrice - activeCustomer.suggestPrice);
-    currentPrice = Math.max(currentPrice, activeSuggestPrice);
-
-    const stepStr = formatMoneyShort(activePriceStep);
-    btnPriceDown.textContent = `−${stepStr}`;
-    btnPriceUp.textContent = `＋${stepStr}`;
-    btnPriceDown.setAttribute("aria-label", `降價 ${formatMoney(activePriceStep)}`);
-    btnPriceUp.setAttribute("aria-label", `漲價 ${formatMoney(activePriceStep)}`);
-
-    const rMeta = getRarityMeta(activeRarity);
-    workbenchPanel.className = `workbench-panel rarity-${activeRarity}`;
-    wbItemThumbBtn.className = `item-thumb-frame rarity-${activeRarity}`;
-    wbRarityBadge.className = `rarity-pill rarity-${activeRarity}`;
-    wbRarityBadge.textContent =
-      baseRarity === "legendary" ? "★★★★+ 傳說真品" : `${rMeta.badge} ‧ 鑑定升階`;
-
-    addItemPurity(12);
-    checkQualityMilestone(silentBanner);
-    flashRune("icefire");
-    SoundEngine.playSfx("rune");
-    if (!silentBanner) {
-      showEpicBanner(
-        sourceLabel || "APPRAISAL // 古紋析出",
-        `💎 隱藏古紋升階！估價躍升至 ${formatMoney(activeSuggestPrice)}（靈韻 +12）`,
-        "storm"
-      );
-    }
-    return true;
   }
 
   function describeCardLive(card, entry) {
@@ -2042,56 +1942,49 @@
 
     if (card.ventPressureToRepairPct) {
       const rep = Math.round(itemPressure * card.ventPressureToRepairPct * rMult);
-      parts.push(`清空魔壓 → 修復 +${rep}`);
+      parts.push(`清空魔壓 → 修 +${rep}`);
     } else if (card.repair) {
       if (card.repair > 0) {
         const rep = Math.round(card.repair * rMult);
-        parts.push(`修復 +${rep}${rMult > 1 ? "▲" : ""}`);
+        parts.push(`修 +${rep}${rMult > 1 ? "▲" : ""}`);
       } else {
-        parts.push(`修復 ${card.repair}`);
+        parts.push(`修 ${card.repair}`);
       }
     }
     if (card.purityToRepairPct) {
       const projectedPurity = Math.min(getMaxPurity(), itemPurity + Math.round((card.purity || 0) * pMult));
       const rep = Math.round(projectedPurity * card.purityToRepairPct * rMult);
-      parts.push(`靈韻轉修 +${rep}`);
+      parts.push(`成色轉修 +${rep}`);
     }
     if (card.pressure) {
       if (card.pressure > 0 && (pressureLockedThisTurn || isAnchorProtected())) {
-        parts.push("魔壓鎖定(0)");
+        parts.push("鎖壓(0)");
       } else {
-        parts.push(`魔壓 ${card.pressure > 0 ? `+${card.pressure}` : card.pressure}`);
+        parts.push(`壓 ${card.pressure > 0 ? `+${card.pressure}` : card.pressure}`);
       }
     }
     if (card.purity) {
       if (card.purity > 0) {
         const pur = Math.round(card.purity * pMult);
-        parts.push(`靈韻 +${pur}${pMult > 1 ? "▲" : ""}`);
+        parts.push(`成色 +${pur}${pMult > 1 ? "▲" : ""}`);
       } else {
-        parts.push(`靈韻 ${card.purity}`);
+        parts.push(`成色 ${card.purity}`);
       }
     }
     if (card.purityPerPlayed) {
       const extra = Math.round(card.purityPerPlayed * cardsPlayedThisTurn * pMult);
-      parts.push(`連牌靈韻 +${extra}`);
-    }
-    if (card.comboPurity) {
-      parts.push(
-        cardsPlayedThisTurn > 0
-          ? `靈韻 +${Math.round(card.comboPurity * pMult)}`
-          : `連牌靈韻+${card.comboPurity}`
-      );
+      parts.push(`連牌成色 +${extra}`);
     }
     if (card.forgeBonusPurity) {
       const bonus = Math.round(card.forgeBonusPurity * pMult);
-      parts.push(isInForgeZone() ? `臨界再 +${bonus}★` : `臨界區再+${card.forgeBonusPurity}韻`);
+      parts.push(isInForgeZone() ? `高壓再 +${bonus}★` : `高壓區再+${card.forgeBonusPurity}`);
     }
     if (card.draw) parts.push(`抽 ${card.draw} 牌`);
-    if (card.energyGain) parts.push(`精力 +${card.energyGain}`);
+    if (card.energyGain) parts.push(`+${card.energyGain}⚡`);
     if (card.freeNextMat) parts.push("下牌免耗材");
     if (card.nextRepairMult) parts.push(`下修 ×${card.nextRepairMult}`);
     if (card.lockPressureTurn) parts.push("本回鎖壓");
-    if (card.nullifyIntent) parts.push("抵消本回反動");
+    if (card.nullifyIntent) parts.push("抵消反動");
     if (card.doubleNextCard) parts.push("下牌連發×2");
     if (card.budgetBoostPct) parts.push(`預算 +${card.budgetBoostPct}%`);
 
@@ -2100,31 +1993,27 @@
   }
 
   function renderWorkbenchSynergies() {
-    const active = getActiveSynergies();
     const parts = [];
-    if (hiddenAppraisal) {
-      const jumpTxt = appraisalJumpSilver > 0 ? ` +${formatMoneyShort(appraisalJumpSilver)}` : "";
-      parts.push(`<span class="appraisal-pill" title="鑑定出隱藏古紋！估價與預算跨階暴漲">💎 古紋升階${jumpTxt}</span>`);
-    }
-    active.forEach((s) => {
-      parts.push(`<span class="syn-pill" title="古法傳承【${s.name}】：${s.short}">✦ ${s.name}</span>`);
-    });
     if (hasEquipped("wax_lamp") && !waxLampShieldUsed) {
       parts.push(`<span class="buff-pill" title="蜂蠟暖燈座：本單首次超壓免爆回落至 75">🕯️ 暖燈防爆×1</span>`);
     }
+    if (hasEquipped("oilstone")) {
+      parts.push(`<span class="buff-pill" title="北境細磨油石：高壓區成色加成升至 +50%">🪨 高壓+50%</span>`);
+    }
+    if (hasEquipped("monocle")) {
+      parts.push(`<span class="buff-pill" title="精密鑑定單片鏡：高壓機緣傳世感應率翻倍">🔍 機緣×2</span>`);
+    }
     if (doubleNextCard) parts.push(`<span class="buff-pill">🔥 下牌連發 ×2</span>`);
     if (nextRepairMult > 1) parts.push(`<span class="buff-pill">🔍 下修 ×${nextRepairMult}</span>`);
-    if (freeCardPlaysLeft > 0) parts.push(`<span class="buff-pill">👁️ 下 ${freeCardPlaysLeft} 牌 0 精力</span>`);
     if (turnPurityBonus > 0 || stardustTurnMult) {
       const bonusPct = Math.round(((turnPurityBonus || 0) + (stardustTurnMult ? 0.5 : 0)) * 100);
-      parts.push(`<span class="buff-pill">✨ 本回靈韻 +${bonusPct}%</span>`);
+      parts.push(`<span class="buff-pill">✨ 本回成色 +${bonusPct}%</span>`);
     }
     if (pressureLockedThisTurn) parts.push(`<span class="buff-pill">🗜️ 本回魔壓鎖定</span>`);
     if (anchorTurnsLeft > 0) parts.push(`<span class="buff-pill">🪨 岩心免反動（剩 ${anchorTurnsLeft} 回）</span>`);
     if (pineResinActive) parts.push(`<span class="buff-pill">🌲 本單免耗材</span>`);
     if (brandyActive) parts.push(`<span class="buff-pill">🥂 陳釀議價 +22%</span>`);
     if (sealWaxActive) parts.push(`<span class="buff-pill">🕯️ 封蠟 +15%預算</span>`);
-    if (bargainLevelUsed >= 3) parts.push(`<span class="buff-pill">💬 談判奧義保底</span>`);
     if (nightEventBuff && nightEventBuff.label) {
       parts.push(`<span class="buff-pill">🌟 ${nightEventBuff.label}</span>`);
     }
@@ -2183,6 +2072,7 @@
 
     // 2. Pressure Meter + Forge Zone Band (forgeZoneMin .. maxPressure - 1)
     const fMin = CONFIG.forgeZoneMin || 65;
+    const fBonusPct = Math.round(getForgeZonePurityPct() * 100);
     const pPct = Math.min(100, Math.round((itemPressure / Math.max(1, maxPressure)) * 100));
     wbPressureVal.textContent = `${itemPressure} / ${maxPressure}`;
     wbPressureFill.style.width = `${pPct}%`;
@@ -2195,19 +2085,22 @@
       wbForgeBand.style.width = `${fWidthPct}%`;
     }
     if (wbForgeZoneTag) {
+      const serPct = Math.round(getSerendipityChance() * 100);
       wbForgeZoneTag.classList.toggle("active", inForge);
       wbForgeZoneTag.textContent = inForge
-        ? "★ 臨界淬鍊中：靈韻 +40%！"
-        : `${fMin}～${maxPressure - 1} 臨界靈韻+40%`;
+        ? serPct > 0
+          ? `★ 高壓區：成色+${fBonusPct}%・傳世機緣 ${serPct}%`
+          : `★ 高壓區：成色 +${fBonusPct}%`
+        : `${fMin}～${maxPressure - 1} 高壓成色+${fBonusPct}%`;
     }
 
-    // 3. Purity Meter + Quality Tier (Strictly capped at maxPurity = 160)
+    // 3. Purity Meter + 3-Tier Quality (完修 / 逸品 80 / 傳世 140)
     const maxPur = getMaxPurity();
     const qTier = getQualityTier(itemPurity);
     const purPct = Math.min(100, Math.round((itemPurity / maxPur) * 100));
-    wbQualityTag.textContent = `${qTier.label} ×${qTier.multiplier}`;
+    wbQualityTag.textContent = qTier.id === "standard" ? "完修（履約）" : `${qTier.label} ×${qTier.multiplier}`;
     wbQualityTag.className = `quality-tier-tag tier-${qTier.id}`;
-    wbPurityVal.textContent = `${itemPurity} / ${maxPur}（良40 / 逸95 / 傳${maxPur}）`;
+    wbPurityVal.textContent = `${itemPurity} / ${maxPur}（逸品 80 / 傳世 ${maxPur}）`;
     wbPurityFill.style.width = `${purPct}%`;
   }
 
@@ -2227,7 +2120,7 @@
         btnEndTurn.disabled = false;
         btnEndTurn.textContent = "⌛ 逾時放棄退單";
         btnEndTurn.classList.add("timeout-btn");
-        btnEndTurn.title = "無法於工期內修完：點擊將賠付已用耗材並熄滅 1 盞夜燈。";
+        btnEndTurn.title = "無法於工期內修完：點擊將賠付已用耗材＋誤工賠並熄滅 1 盞夜燈。";
       }
     } else {
       btnEndTurn.disabled = false;
@@ -2258,32 +2151,33 @@
 
       const isBoosted =
         doubleNextCard ||
-        freeCardPlaysLeft > 0 ||
         (nextRepairMult > 1 && (card.repair || card.ventPressureToRepairPct || card.purityToRepairPct));
+      const catMeta = CARD_TYPE_META[card.type] || CARD_TYPE_META.repair;
 
       const btn = document.createElement("button");
       btn.type = "button";
       btn.dataset.handIdx = String(idx);
       btn.dataset.cardId = card.id;
+      btn.dataset.cardType = card.type || "repair";
       btn.className =
-        `craft-card-btn type-${card.type || "stabilize"}` +
+        `craft-card-btn type-${card.type || "repair"}` +
         (card.fromEquip ? " is-equip-card" : "") +
         (entry.frozen ? " is-frozen" : "") +
         (isBoosted && canPlay ? " is-boosted" : "");
       btn.disabled = !canPlay;
-      btn.title = `${card.icon} ${card.name}（${card.tag}）\n${card.desc}${entry.frozen ? "\n❄️ 受寒霜凍結：本回合耗能 +1" : ""}`;
+      btn.title = `${card.icon} ${card.name}（${catMeta.icon} ${catMeta.label}）\n${card.desc}${entry.frozen ? "\n❄️ 受寒霜凍結：本回合耗能 +1" : ""}`;
 
-      const energyCls = entry.frozen && freeCardPlaysLeft <= 0 ? "frozen" : effEnergy === 0 ? "free" : "";
+      const energyCls = entry.frozen ? "frozen" : effEnergy === 0 ? "free" : "";
       const energyLabel = entry.frozen ? `❄️ ${effEnergy}⚡` : `${effEnergy}⚡`;
       const matLabel = effMat === 0 ? "免費" : `-${formatMoneyShort(effMat)}`;
       const liveDesc = describeCardLive(card, entry);
-      const equipNote = card.fromEquip ? "✦ 案頭專屬" : "";
+      const equipNote = card.fromEquip ? "✦ 器具牌" : "";
 
       btn.innerHTML = `
         <div class="cc-top">
           <span class="cc-name">${card.icon} ${card.name}</span>
           <span class="cc-badges">
-            <span class="cc-tag">${card.tag}</span>
+            <span class="cc-tag">${catMeta.icon} ${catMeta.label}</span>
             <span class="cc-energy ${energyCls}">${energyLabel}</span>
           </span>
         </div>
@@ -2316,7 +2210,6 @@
 
     // Commit cost & move card to discard
     turnEnergy -= effEnergy;
-    if (freeCardPlaysLeft > 0) freeCardPlaysLeft -= 1;
     materialSpent += effMat;
     if (freeNextMatCard && card.matUnits > 0) freeNextMatCard = false;
 
@@ -2325,20 +2218,7 @@
 
     const logNotes = [];
 
-    // 矮人古爐鍛法: first 2-energy heavy card each turn refunds +1 energy
-    if (hasSynergy("mass_profit") && (card.energy || 0) >= 2 && !dwarfRefundUsedThisTurn) {
-      dwarfRefundUsedThisTurn = true;
-      turnEnergy += 1;
-      logNotes.push("矮人古爐返能 +1⚡");
-    }
-
-    // 中央商會衡法: playing 0-energy cards stacks completion bonus (+6% up to +30%)
-    if (hasSynergy("frugal_broker") && effEnergy === 0) {
-      zeroCostBonusPct = Math.min(30, zeroCostBonusPct + 6);
-      logNotes.push(`商會衡法賞金 +${zeroCostBonusPct}%`);
-    }
-
-    // Resonance Echo Backlash Check (applied together with card pressure before explosion check)
+    // Resonance Echo Backlash Check (same 3-color category chained!)
     const curIntent = INTENTS[currentIntentId];
     let resonanceBacklash = 0;
     if (
@@ -2354,7 +2234,7 @@
       resonanceBacklash = curIntent.sameTypeBacklash;
       triggerShake();
       SoundEngine.playSfx("error");
-      logNotes.push(`🌀 同類連出共振反彈 +${resonanceBacklash} 壓！`);
+      logNotes.push(`🌀 同色連出共振反彈 +${resonanceBacklash} 壓！`);
     }
 
     const playedBeforeThis = cardsPlayedThisTurn;
@@ -2370,13 +2250,17 @@
     let totalRep = 0;
     let totalPur = 0;
     let totalDraw = 0;
-    let ventedFromHigh = false;
-    const fMin = CONFIG.forgeZoneMin || 65;
+
+    // 批發黃銅與樹脂箱：每單首張 0⚡ 牌額外抽 1 張牌
+    if (hasEquipped("wholesale") && effEnergy === 0 && !wholesaleZeroDrawUsed) {
+      wholesaleZeroDrawUsed = true;
+      totalDraw += drawCards(1);
+      logNotes.push("備料箱順手抽1牌");
+    }
 
     for (let t = 0; t < castTimes; t++) {
       const pMult = getPurityGainMultiplier();
       const rMult = nextRepairMult || 1;
-      const pressureBefore = itemPressure;
       const wasInForge = isInForgeZone();
       let didRepair = false;
 
@@ -2386,7 +2270,6 @@
         const rep = addItemRepair(vented * card.ventPressureToRepairPct * rMult);
         totalRep += rep;
         didRepair = vented > 0;
-        if (pressureBefore >= fMin) ventedFromHigh = true;
       }
 
       if (card.repair) {
@@ -2412,9 +2295,6 @@
       if (t === 0 && resonanceBacklash > 0) {
         itemPressure += resonanceBacklash;
       }
-      if ((card.pressure || 0) < 0 && pressureBefore >= fMin && itemPressure < 30) {
-        ventedFromHigh = true;
-      }
 
       if (card.purity) {
         if (card.purity > 0) {
@@ -2428,13 +2308,9 @@
         totalPur += addItemPurity(card.purityPerPlayed * playedBeforeThis * pMult);
       }
 
-      if (card.comboPurity && playedBeforeThis > 0) {
-        totalPur += addItemPurity(card.comboPurity * pMult);
-      }
-
       if (card.forgeBonusPurity && wasInForge) {
         totalPur += addItemPurity(card.forgeBonusPurity * pMult);
-        logNotes.push("金墨臨界淬成★");
+        logNotes.push("高壓金墨淬成★");
       }
 
       if (card.purityToRepairPct) {
@@ -2450,57 +2326,28 @@
       if (card.draw) totalDraw += drawCards(card.draw);
       if (card.energyGain) {
         turnEnergy += card.energyGain;
-        logNotes.push(`精力 +${card.energyGain}⚡`);
+        logNotes.push(`+${card.energyGain}⚡`);
       }
       if (card.freeNextMat) freeNextMatCard = true;
       if (card.nextRepairMult) nextRepairMult = Math.max(nextRepairMult, card.nextRepairMult);
       if (card.lockPressureTurn) pressureLockedThisTurn = true;
       if (card.doubleNextCard) doubleNextCard = true;
       if (card.budgetBoostPct) teaCardBudgetPct += card.budgetBoostPct;
-
-      if (card.nullifyIntent) {
-        const wasDangerous = curIntent && (curIntent.kind === "overload" || curIntent.kind === "resonance") && !intentNullified;
-        intentNullified = true;
-        if (wasDangerous && hasSynergy("earth_resonance") && !earthResManaRefunded) {
-          earthResManaRefunded = true;
-          const mRes = gainRichterMana(1, "被動・地脈聽頻", {
-            showToastOnGain: true,
-            toastPrefix: "被動【地脈聽頻術式】汲取殘壓"
-          });
-          const extraDrawn = drawCards(2);
-          totalDraw += extraDrawn;
-          logNotes.push(
-            mRes.gained > 0
-              ? `地脈聽頻被動回魔 +${mRes.gained} ◆ 並抽 ${extraDrawn} 牌`
-              : `地脈聽頻抽 ${extraDrawn} 牌（滿魔溢出流失）`
-          );
-        }
-      }
-
-      // 二級匠師秘印: playing pressure-reducing / venting card adds +8 repair & +6 purity
-      if (hasSynergy("arcane_alchemy") && ((card.pressure || 0) < 0 || card.ventPressureToRepairPct)) {
-        totalRep += addItemRepair(8);
-        totalPur += addItemPurity(6);
-        logNotes.push("二級秘印 +8修/+6韻");
-      }
+      if (card.nullifyIntent) intentNullified = true;
 
       if (checkPressureExplosion()) return;
     }
 
-    // 奧伊薩斯特靜脈式: dropping pressure from >=65 to <30 grants +1 energy & draw 1!
-    if (ventedFromHigh && hasSynergy("zero_loss")) {
-      turnEnergy += 1;
-      totalDraw += drawCards(1);
-      flashRune();
-      logNotes.push("靜脈式卸壓循環 +1⚡ 抽1牌！");
+    // 琥珀封釉漆壺：每回合第 3 張牌額外成色 +10
+    if (hasEquipped("amber_varnish") && cardsPlayedThisTurn === 3 && !varnishThirdTriggeredThisTurn) {
+      varnishThirdTriggeredThisTurn = true;
+      totalPur += addItemPurity(10);
+      logNotes.push("琥珀封釉 成色+10");
     }
 
-    // 北街舊匠工約: 3rd card played each turn draws 1 & adds +8 purity
-    if (hasSynergy("street_craft") && cardsPlayedThisTurn === 3 && !streetCraftTriggeredThisTurn) {
-      streetCraftTriggeredThisTurn = true;
-      totalDraw += drawCards(1);
-      totalPur += addItemPurity(8);
-      logNotes.push("北街舊匠工約 抽1牌・靈韻+8");
+    // 高壓機緣靈光（可遇不可求的傳世誕生！）
+    if (tryTriggerSerendipityLegend()) {
+      logNotes.push("✧ 靈光一閃！高壓機緣傳世！");
     }
 
     checkQualityMilestone(false);
@@ -2514,7 +2361,7 @@
 
     const resBits = [];
     if (totalRep !== 0) resBits.push(`修復 ${totalRep > 0 ? `+${totalRep}` : totalRep}`);
-    if (totalPur !== 0) resBits.push(`靈韻 ${totalPur > 0 ? `+${totalPur}` : totalPur}`);
+    if (totalPur !== 0) resBits.push(`成色 ${totalPur > 0 ? `+${totalPur}` : totalPur}`);
     if (totalDraw > 0) resBits.push(`抽 ${totalDraw} 牌`);
     if (logNotes.length) resBits.push(logNotes.join("、"));
     if (waxLampRescuedNow) {
@@ -2532,7 +2379,6 @@
 
   function endWorkbenchTurn() {
     if (!activeCustomer || phase !== "workbench") return;
-    // Turn limit enforcement: cannot stall past maxTurns!
     if (turnNumber >= maxTurns) {
       if (itemRepair >= repairTarget) {
         setWorkbenchAlert("⏳ 已達工期最後回合且已完修，請點擊下方「💰 敲定收銀」交件！", "synergy");
@@ -2553,7 +2399,7 @@
       }
       if (intent.purityDelta) {
         itemPurity = Math.max(0, itemPurity + intent.purityDelta);
-        notes.push(`靈韻 ${intent.purityDelta}`);
+        notes.push(`成色 ${intent.purityDelta}`);
       }
       if (intent.freezeCards > 0 && !hasEquipped("bellows")) {
         pendingFreezeNextTurn = intent.freezeCards;
@@ -2575,7 +2421,6 @@
 
     if (anchorTurnsLeft > 0) anchorTurnsLeft -= 1;
 
-    // Advance turn & draw fresh hand
     turnNumber += 1;
     const intentList = Array.isArray(activeCustomer.intents) && activeCustomer.intents.length
       ? activeCustomer.intents
@@ -2592,12 +2437,10 @@
     stardustTurnMult = false;
     pressureLockedThisTurn = false;
     intentNullified = false;
-    freeCardPlaysLeft = 0;
     freeNextMatCard = false;
     doubleNextCard = false;
     nextRepairMult = 1;
-    dwarfRefundUsedThisTurn = false;
-    streetCraftTriggeredThisTurn = false;
+    varnishThirdTriggeredThisTurn = false;
     earthUsedThisTurn = false;
     gazeUsedThisTurn = false;
 
@@ -2617,7 +2460,7 @@
         "danger"
       );
     } else {
-      setWorkbenchAlert(endMsg || `第 ${turnNumber} / ${maxTurns} 回合開始，已補滿精力並抽取 ${handCards.length} 張工法手牌。`, endMode);
+      setWorkbenchAlert(endMsg || `第 ${turnNumber} / ${maxTurns} 回合開始，已補滿精力並抽取 ${handCards.length} 張手牌。`, endMode);
     }
     renderWorkbenchAll();
   }
@@ -2695,14 +2538,14 @@
     } else if (cid === "guild_seal_wax") {
       sealWaxActive = true;
       SoundEngine.playSfx("bell");
-      setWorkbenchAlert("🕯️ 蓋上協會檢定封蠟：本單預算 +15%、議價率 +15%，完修再 +10% 檢定費！", "synergy");
+      setWorkbenchAlert("🕯️ 蓋上協會檢定封蠟：本單客人預算 +15%、偏高價成交率 +15%！", "synergy");
       showToast("🕯️ 協會封蠟生效！預算與議價雙升", "synergy");
     } else if (cid === "stardust_powder") {
       stardustTurnMult = true;
       flashRune();
       SoundEngine.playSfx("rune");
-      setWorkbenchAlert("🧪 灑上星塵濃縮魔粉：本回合所有工法牌獲得的靈韻純度額外 +50%（加算）！", "synergy");
-      showToast("🧪 星塵魔粉！本回合靈韻 +50%", "synergy");
+      setWorkbenchAlert("🧪 灑上星塵濃縮魔粉：本回合所有工法牌獲得的成色額外 +50%（加算）！", "synergy");
+      showToast("🧪 星塵魔粉！本回合成色 +50%", "synergy");
     } else if (cid === "earth_anchor") {
       anchorTurnsLeft = 2;
       itemPressure = 0;
@@ -2716,7 +2559,7 @@
     } else if (cid === "imperial_brandy") {
       brandyActive = true;
       SoundEngine.playSfx("bell");
-      setWorkbenchAlert("🥂 斟上帝國陳釀白蘭地：本單預算 +22%、議價 +22%，高價談成再 +18% 賞金！", "synergy");
+      setWorkbenchAlert("🥂 斟上帝國陳釀白蘭地：本單客人預算 +22%、偏高價成交率 +22%！", "synergy");
       showToast("🥂 帝國陳釀生效！開價上限與議價大增", "synergy");
     } else if (cid === "mana_vial") {
       const mRes = gainRichterMana(2, "魔力晶瓶");
@@ -2734,8 +2577,8 @@
       SoundEngine.playSfx("thunder");
       triggerShake();
       checkQualityMilestone(false);
-      setWorkbenchAlert(`⚡ 拔開北境封雷瓶：天雷直灌修復 +${repGain}、靈韻 +${purGain}（零魔壓增幅）！`, "synergy");
-      showToast(`⚡ 北境封雷瓶！修復 +${repGain}・靈韻 +${purGain}`, "synergy");
+      setWorkbenchAlert(`⚡ 拔開北境封雷瓶：天雷直灌修復 +${repGain}、成色 +${purGain}（零魔壓增幅）！`, "synergy");
+      showToast(`⚡ 北境封雷瓶！修復 +${repGain}・成色 +${purGain}`, "synergy");
     }
 
     historyLog.push({
@@ -2747,23 +2590,13 @@
     renderWorkbenchAll();
   }
 
-  function getRichterActionCostInfo(act) {
-    const rank = getRankData(gameState.repairedCount);
-    const isLv4Discount =
-      rank.level >= 4 && !freeFirstActionUsed && (act.id === "gaze" || act.id === "bargain");
-    let effCost = act.cost;
-    if (isLv4Discount) effCost = Math.max(0, effCost - 1);
-    return { effCost, isLv4Discount };
-  }
-
   function renderRichterActions() {
     if (!wbRichterActions || !wbRichterMana) return;
     wbRichterMana.textContent = formatManaPips(richterMana, richterMaxMana);
 
     wbRichterActions.innerHTML = "";
     RICHTER_ACTIONS.forEach((act) => {
-      const { effCost, isLv4Discount } = getRichterActionCostInfo(act);
-      const mastery = getSkillMastery(act.id);
+      const effCost = act.cost || 1;
       const isArmed =
         (act.id === "earth" && earthUsedThisTurn) ||
         (act.id === "gaze" && gazeUsedThisTurn) ||
@@ -2773,29 +2606,14 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.dataset.richterAction = act.id;
-      btn.className =
-        "richter-act-btn" +
-        (mastery.level >= 2 ? ` skill-lv-${mastery.level}` : "") +
-        (isArmed ? " armed" : "");
+      btn.className = "richter-act-btn" + (isArmed ? " armed" : "");
       btn.disabled = disabled;
+      btn.title = `${act.icon} ${act.name}（耗 ${effCost} ◆，免精力）\n${act.desc}`;
 
-      const nextPreview = mastery.nextTier
-        ? `\n▶ 鍛鍊進度 ${mastery.uses}/${mastery.nextTier.minUses}（再施展 ${Math.max(1, mastery.nextTier.minUses - mastery.uses)} 次突破 Lv.${mastery.nextTier.level}【${mastery.nextTier.title}】：${mastery.nextTier.desc}）`
-        : `\n✦ 已修煉至最高奧義（累計施展 ${mastery.uses} 次）`;
-      btn.title = `${act.icon} ${act.name} Lv.${mastery.level}【${mastery.tier.title}】（不耗回合精力）\n${mastery.tier.desc}${nextPreview}`;
-
-      const costBase = isArmed
-        ? "已施展"
-        : isLv4Discount
-          ? effCost === 0
-            ? "免費(名匠)"
-            : `耗 ${effCost} 魔(名匠)`
-          : `耗 ${effCost} 魔`;
-      const progTag = mastery.nextTier ? ` ‧ ${mastery.uses}/${mastery.nextTier.minUses}` : " ‧ 奧義";
       btn.innerHTML = `
-        <span class="ra-top">${act.icon} ${act.name} <span class="ra-lv lv-${mastery.level}">Lv.${mastery.level}</span></span>
-        <span class="ra-sub">${mastery.tier.short}</span>
-        <span class="ra-cost ${isLv4Discount || isArmed ? "free" : ""}">${costBase}${progTag}</span>
+        <span class="ra-top">${act.icon} ${act.name}</span>
+        <span class="ra-sub">${act.short}</span>
+        <span class="ra-cost ${isArmed ? "free" : ""}">${isArmed ? "✓ 已施展" : `耗 ${effCost} ◆`}</span>
       `;
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -2810,145 +2628,44 @@
     const act = RICHTER_ACTIONS.find((a) => a.id === actionId);
     if (!act) return;
 
-    const rank = getRankData(gameState.repairedCount);
-    const { effCost, isLv4Discount } = getRichterActionCostInfo(act);
+    const effCost = act.cost || 1;
     if (richterMana < effCost) return;
 
     if (actionId === "earth") {
       if (earthUsedThisTurn) return;
       if (!spendRichterMana(effCost)) return;
       earthUsedThisTurn = true;
-      const prog = recordSkillUse("earth");
-      const lv = prog.newLevel;
 
-      const curIntent = INTENTS[currentIntentId];
-      const wasDangerous = curIntent && (curIntent.kind === "overload" || curIntent.kind === "resonance") && !intentNullified;
-      const drop = lv >= 3 ? 55 : lv === 2 ? 45 : 35;
-      const repRaw = (lv >= 3 ? 22 : lv === 2 ? 16 : 10) + (rank.level >= 5 ? 10 : 0);
-      const pressureBefore = itemPressure;
-      itemPressure = Math.max(0, itemPressure - drop);
-      const rep = addItemRepair(repRaw);
+      itemPressure = Math.max(0, itemPressure - 40);
+      const rep = addItemRepair(14);
       intentNullified = true;
       pressureLockedThisTurn = true;
 
-      const extras = [`壓 -${drop}`, `修復 +${rep}`, "本回免反動"];
-      if (lv >= 2) {
-        const d = drawCards(2);
-        const purGain = addItemPurity(10);
-        extras.push(`抽 ${d} 牌`, `靈韻 +${purGain}`);
-      }
-      if (lv >= 3) {
-        turnEnergy += 2;
-        doubleNextCard = true;
-        extras.push("+2⚡ 精力", "下牌連發×2");
-      }
-      if (pressureBefore >= (CONFIG.forgeZoneMin || 65) && itemPressure < 30 && hasSynergy("zero_loss")) {
-        turnEnergy += 1;
-        drawCards(1);
-        extras.push("靜脈式 +1⚡抽1牌");
-      }
-      if (wasDangerous && hasSynergy("earth_resonance") && !earthResManaRefunded) {
-        earthResManaRefunded = true;
-        const mRes = gainRichterMana(1, "被動・地脈聽頻", {
-          showToastOnGain: !prog.leveledUp,
-          toastPrefix: "被動【地脈聽頻術式】汲取殘壓"
-        });
-        drawCards(2);
-        extras.push(mRes.gained > 0 ? `地脈聽頻回魔 +${mRes.gained} ◆ 抽2牌` : "地脈聽頻抽2牌");
-      }
-
-      checkQualityMilestone(prog.leveledUp);
       flashEarthMagic();
       SoundEngine.playSfx("earth");
       triggerShake();
-      const lvUpTag = prog.leveledUp ? `【突破 Lv.${lv} ${prog.tier.title}！】` : "";
-      setWorkbenchAlert(`🪨 ${lvUpTag}操縱大地 Lv.${lv}（-${effCost} ◆）：${extras.join("・")}！`, "synergy");
-      if (prog.leveledUp) {
-        showEpicBanner(`SKILL MASTERY // 技法突破 Lv.${lv}`, `🪨 操縱大地 晉升【${prog.tier.title}】！${prog.tier.short}`, "storm");
-        historyLog.push({ type: "choice", speaker: "技能鍛鍊突破", text: `「🪨 操縱大地」突破至 Lv.${lv}【${prog.tier.title}】` });
-      }
-      showToast(
-        prog.leveledUp ? `✦ 技法突破！操縱大地 Lv.${lv}` : `🪨 操縱大地 Lv.${lv}（-${effCost} ◆）！壓 -${drop}・本回免反動`,
-        "synergy"
-      );
+      setWorkbenchAlert(`🪨 操縱大地（-${effCost} ◆）：魔壓 -40・修復 +${rep}・本回免反動！`, "synergy");
+      showToast(`🪨 操縱大地！壓 -40・修 +${rep}`, "synergy");
     } else if (actionId === "gaze") {
       if (gazeUsedThisTurn) return;
       if (!spendRichterMana(effCost)) return;
-      if (isLv4Discount) freeFirstActionUsed = true;
       gazeUsedThisTurn = true;
-      const prog = recordSkillUse("gaze");
-      const lv = prog.newLevel;
 
-      const drawCnt = lv >= 3 ? 3 : 2;
-      const drawn = drawCards(drawCnt);
-      const gazeBonus = lv >= 3 ? 0.65 : lv === 2 ? 0.5 : 0.35;
-      turnPurityBonus = Math.max(turnPurityBonus, gazeBonus);
-      if (lv >= 2) freeCardPlaysLeft += lv >= 3 ? 2 : 1;
-
-      const extras = [`抽 ${drawn} 牌`, `本回靈韻 +${Math.round(turnPurityBonus * 100)}%`];
-      if (lv >= 2) extras.push(`下 ${lv >= 3 ? 2 : 1} 牌 0 精力`);
-
-      if (lv >= 2) {
-        if (!hiddenAppraisal) {
-          const chance = lv >= 3 ? 45 : 25;
-          if (Math.random() * 100 < chance) {
-            applyHiddenAppraisalToActiveOrder("💎 魔力凝視析出古紋", prog.leveledUp);
-            extras.push(`💎 現場古紋升階（${formatMoney(activeSuggestPrice)}）`);
-          }
-        } else if (lv >= 3) {
-          const purGain = addItemPurity(16);
-          checkQualityMilestone(prog.leveledUp);
-          extras.push(`真視析脈靈韻 +${purGain}`);
-        }
-      }
+      const drawn = drawCards(2);
+      turnPurityBonus = Math.max(turnPurityBonus, 0.5);
 
       flashRune();
       SoundEngine.playSfx("rune");
-      const costTag = effCost > 0 ? `-${effCost} ◆` : "名匠免費";
-      const lvUpTag = prog.leveledUp ? `【突破 Lv.${lv} ${prog.tier.title}！】` : "";
-      setWorkbenchAlert(`👁️ ${lvUpTag}魔力凝視 Lv.${lv}（${costTag}）：${extras.join("・")}！`, "synergy");
-      if (prog.leveledUp) {
-        showEpicBanner(`SKILL MASTERY // 技法突破 Lv.${lv}`, `👁️ 魔力凝視 晉升【${prog.tier.title}】！${prog.tier.short}`, "storm");
-        historyLog.push({ type: "choice", speaker: "技能鍛鍊突破", text: `「👁️ 魔力凝視」突破至 Lv.${lv}【${prog.tier.title}】` });
-      }
-      showToast(
-        prog.leveledUp ? `✦ 技法突破！魔力凝視 Lv.${lv}` : `👁️ 魔力凝視 Lv.${lv}（${costTag}）！抽 ${drawn} 牌・靈韻大增`,
-        "synergy"
-      );
+      setWorkbenchAlert(`👁️ 魔力凝視（-${effCost} ◆）：抽 ${drawn} 牌・本回合所有牌成色 +50%！`, "synergy");
+      showToast(`👁️ 魔力凝視！抽 ${drawn} 牌・成色 +50%`, "synergy");
     } else if (actionId === "bargain") {
       if (bargainUsed) return;
       if (!spendRichterMana(effCost)) return;
-      if (isLv4Discount) freeFirstActionUsed = true;
-      const prog = recordSkillUse("bargain");
-      const lv = prog.newLevel;
-
       bargainUsed = true;
-      bargainLevelUsed = lv;
-      let drawn = 0;
-      if (lv >= 2) drawn = drawCards(1);
 
       SoundEngine.playSfx("tick");
-      const costTag = effCost > 0 ? `-${effCost} ◆` : "名匠免費";
-      const budPct = lv >= 3 ? 28 : lv === 2 ? 18 : 10;
-      const hagPct = lv >= 3 ? 38 : lv === 2 ? 30 : 22;
-      const extraTxt = [
-        drawn > 0 ? `抽 ${drawn} 牌` : "",
-        `預算 +${budPct}%`,
-        `議價 +${hagPct}%`,
-        lv >= 3 ? "高價談崩保底改原價" : lv === 2 ? "平價亦享 +10% 口碑費" : "高價 +15%"
-      ]
-        .filter(Boolean)
-        .join("・");
-      const lvUpTag = prog.leveledUp ? `【突破 Lv.${lv} ${prog.tier.title}！】` : "";
-      setWorkbenchAlert(`💬 ${lvUpTag}務實周旋 Lv.${lv}（${costTag}）：${extraTxt}！`, "synergy");
-      if (prog.leveledUp) {
-        showEpicBanner(`SKILL MASTERY // 技法突破 Lv.${lv}`, `💬 務實周旋 晉升【${prog.tier.title}】！${prog.tier.short}`, "storm");
-        historyLog.push({ type: "choice", speaker: "技能鍛鍊突破", text: `「💬 務實周旋」突破至 Lv.${lv}【${prog.tier.title}】` });
-      }
-      showToast(
-        prog.leveledUp ? `✦ 技法突破！務實周旋 Lv.${lv}` : `💬 務實周旋 Lv.${lv}（${costTag}）！預算與議價大幅提升`,
-        "synergy"
-      );
+      setWorkbenchAlert(`💬 務實周旋（-${effCost} ◆）：本單客人預算 +18%・偏高價成交率 +28%！`, "synergy");
+      showToast("💬 務實周旋！預算與議價率提升", "synergy");
     }
 
     renderWorkbenchAll();
@@ -2975,40 +2692,41 @@
     applyMoneyTierClass(wbPriceValue, currentPrice);
 
     if (ev.dealChance === 0) {
-      const walkoutPenalty = Math.max(10, Math.round((activeCustomer.suggestPrice * 0.25) / 10) * 10);
-      wbProfitLine.textContent = `必遭翻臉棄單！（損耗材 ${formatMoneyShort(materialSpent)}＋口碑罰金 ${formatMoneyShort(walkoutPenalty)}＋夜燈 -1！）`;
+      const walkoutPenalty = Math.max(10, Math.round((activeSuggestPrice * 0.25) / 10) * 10);
+      wbProfitLine.textContent = `必遭翻臉棄單！（損耗材 ${formatMoneyShort(materialSpent)}＋退賠 ${formatMoneyShort(walkoutPenalty)}＋夜燈 -1！）`;
       wbProfitLine.className = "wb-profit-line negative";
     } else {
       const parts = [];
-      if (ev.qualityMultBonus > 0) parts.push(`${ev.qTier.short}×${ev.qTier.multiplier} +${formatMoneyShort(ev.qualityMultBonus)}`);
-      if (ev.equipAndTradBonus > 0) parts.push(`器具/傳承 +${formatMoneyShort(ev.equipAndTradBonus)}`);
-      if (ev.bargainFee > 0) parts.push(`周旋 +${formatMoneyShort(ev.bargainFee)}`);
-      if (ev.otherBonus > 0) parts.push(`額外 +${formatMoneyShort(ev.otherBonus)}`);
-      const bonusStr = parts.length ? `（${parts.join("、")}）` : "";
+      if (ev.qualityBonus > 0) parts.push(`${ev.qTier.short}心意 +${formatMoneyShort(ev.qualityBonus)}`);
+      if (ev.otherBonus > 0) parts.push(`舊識/餘料 +${formatMoneyShort(ev.otherBonus)}`);
+      if (materialSpent > 0) parts.push(`耗材 -${formatMoneyShort(materialSpent)}`);
+      const detailStr = parts.length ? `（${parts.join("、")}）` : "";
       const prefix = ev.dealChance < 100 ? "成交淨利：" : "預估淨利：";
       const failWarn =
-        ev.dealChance < 100 && bargainLevelUsed < 3
-          ? `｜談崩賠 ${formatMoneyShort(materialSpent + Math.max(10, Math.round((activeCustomer.suggestPrice * 0.25) / 10) * 10))}`
+        ev.dealChance < 100
+          ? `｜談崩賠 ${formatMoneyShort(materialSpent + Math.max(10, Math.round((activeSuggestPrice * 0.25) / 10) * 10))}`
           : "";
-      wbProfitLine.textContent = `${prefix}${formatSignedMoney(ev.estNet)}${bonusStr}${failWarn}`;
+      wbProfitLine.textContent = `${prefix}${formatSignedMoney(ev.estNet)}${detailStr}${failWarn}`;
       wbProfitLine.className = "wb-profit-line" + (ev.estNet < 0 ? " negative" : "");
     }
 
     btnConfirmWork.disabled = !ev.isRepaired;
     const fMin = CONFIG.forgeZoneMin || 65;
+    const fPct = Math.round(getForgeZonePurityPct() * 100);
     if (!ev.isRepaired) {
       const remain = Math.max(0, repairTarget - itemRepair);
       const turnsRem = Math.max(0, maxTurns - turnNumber);
       wbSummaryText.textContent =
         turnsRem === 0
-          ? `⏳ 最後回合！尚差 ${remain} 修復進度，未完修將逾時退單扣夜燈！`
-          : `尚差 ${remain} 修復進度（剩餘 ${turnsRem} 回合交件｜${fMin}～${maxPressure - 1} 臨界靈韻 +40%）`;
+          ? `⏳ 最後回合！尚差 ${remain} 修復，未完修將逾時退單扣夜燈！`
+          : `尚差 ${remain} 修復（剩 ${turnsRem} 回合｜${fMin}～${maxPressure - 1} 高壓成色 +${fPct}%）`;
       btnConfirmWork.textContent = "💰 敲定收銀";
     } else {
+      const roughHint = itemPurity <= (CONFIG.roughPurityMax || 24) ? "（略顯粗糙但已履約）" : "";
       wbSummaryText.textContent =
         turnNumber >= maxTurns
-          ? `✓ 已完修（${ev.qTier.label} ×${ev.qTier.multiplier}）！已至工期最後回合，打完餘牌即可收銀！`
-          : `✓ 已完修（${ev.qTier.label} ×${ev.qTier.multiplier}）！可直接收銀，或趁剩餘工期衝高靈韻！`;
+          ? `✓ 已完修（${ev.qTier.label}${roughHint}）！已至最後回合，打完餘牌即可收銀！`
+          : `✓ 已完修（${ev.qTier.label}${roughHint}）！可直接履約收銀，或趁剩餘工期推向逸品／傳世！`;
       btnConfirmWork.textContent =
         ev.dealChance === 100
           ? "💰 敲定收銀（100%）"
@@ -3041,10 +2759,10 @@
     itemRepair = 0;
     maxPressure = (CONFIG.baseMaxPressure || 100) + (hasEquipped("grounding") ? 15 : 0);
     itemPressure = Math.min(maxPressure - 20, customer.startPressure || 18);
-    const rank = getRankData(gameState.repairedCount);
     itemPurity = 0;
-    addItemPurity((rank.level >= 5 ? 10 : 0) + (nightEventBuff && nightEventBuff.startPurity ? nightEventBuff.startPurity : 0));
+    addItemPurity(nightEventBuff && nightEventBuff.startPurity ? nightEventBuff.startPurity : 0);
     reachedQualityId = getQualityTier(itemPurity).id;
+    orderSerendipityLegend = false;
 
     turnNumber = 1;
     maxTurnEnergy = CONFIG.baseTurnEnergy || 3;
@@ -3059,45 +2777,33 @@
     stardustTurnMult = false;
     pressureLockedThisTurn = false;
     intentNullified = false;
-    freeCardPlaysLeft = 0;
     freeNextMatCard = false;
     doubleNextCard = false;
     nextRepairMult = 1;
-    dwarfRefundUsedThisTurn = false;
-    streetCraftTriggeredThisTurn = false;
+    varnishThirdTriggeredThisTurn = false;
+    wholesaleZeroDrawUsed = false;
 
     earthUsedThisTurn = false;
     gazeUsedThisTurn = false;
     bargainUsed = false;
-    bargainLevelUsed = 0;
-    manaRefluxAwarded = false;
-    earthResManaRefunded = false;
+    engraverManaAwarded = false;
     waxLampShieldUsed = false;
     teaCardBudgetPct = 0;
-    zeroCostBonusPct = 0;
     pineResinActive = false;
     sealWaxActive = false;
     anchorTurnsLeft = 0;
     brandyActive = false;
     clearManaDeltaTag();
 
-    // Hidden Appraisal Roll on order open
-    const baseRarity = customer.rarity || "common";
-    const baseEco = getRarityEco(baseRarity);
-    const appChance = getAppraisalChance();
-    hiddenAppraisal = appChance > 0 && Math.random() * 100 < appChance;
-    activeRarity = hiddenAppraisal ? promoteRarity(baseRarity) : baseRarity;
-    const appraisalFactor = hiddenAppraisal ? baseEco.appraisalMult || 1.85 : 1;
-
-    const rawSuggest = customer.suggestPrice * appraisalFactor;
+    // Signboard Investment (C): +20% base suggest price & customer budget
+    activeRarity = customer.rarity || "common";
+    const signFactor = hasInvestment("grand_signboard") ? 1.2 : 1;
+    const rawSuggest = customer.suggestPrice * signFactor;
     activePriceStep = getPriceStep(rawSuggest);
-    activeSuggestPrice = hiddenAppraisal ? snapToStep(rawSuggest, activePriceStep) : customer.suggestPrice;
-    activeMaxBudget = hiddenAppraisal
-      ? snapToStep(customer.maxBudget * appraisalFactor, activePriceStep)
-      : customer.maxBudget;
-    activeMinPrice = snapToStep(customer.minPrice * appraisalFactor, activePriceStep);
-    activeMaxPrice = snapToStep(customer.maxPrice * appraisalFactor, activePriceStep);
-    appraisalJumpSilver = hiddenAppraisal ? Math.max(0, activeSuggestPrice - customer.suggestPrice) : 0;
+    activeSuggestPrice = signFactor > 1 ? snapToStep(rawSuggest, activePriceStep) : customer.suggestPrice;
+    activeMaxBudget = signFactor > 1 ? snapToStep(customer.maxBudget * signFactor, activePriceStep) : customer.maxBudget;
+    activeMinPrice = snapToStep(customer.minPrice * signFactor, activePriceStep);
+    activeMaxPrice = snapToStep(customer.maxPrice * signFactor, activePriceStep);
     currentPrice = activeSuggestPrice;
 
     const stepStr = formatMoneyShort(activePriceStep);
@@ -3112,11 +2818,7 @@
     wbItemThumbImg.src = customer.itemArt || ASSETS.item_wood_staff || "";
     wbItemThumbImg.alt = customer.itemName;
     wbRarityBadge.className = `rarity-pill rarity-${activeRarity}`;
-    wbRarityBadge.textContent = hiddenAppraisal
-      ? baseRarity === "legendary"
-        ? "★★★★+ 傳說真品"
-        : `${rMeta.badge} ‧ 鑑定升階`
-      : rMeta.badge;
+    wbRarityBadge.textContent = rMeta.badge;
 
     wbGuestTag.textContent = `委託人：${customer.guestName}`;
     wbItemName.textContent = customer.itemName;
@@ -3124,24 +2826,13 @@
     wbSvgMount.innerHTML = BLUEPRINTS[customer.blueprint] || BLUEPRINTS.wood_staff || "";
 
     buildOrderDeck();
-    const startDraw = (CONFIG.handSize || 5) + (rank.level >= 2 ? 1 : 0);
+    const startDraw = (CONFIG.handSize || 5) + (hasInvestment("desk_rack") ? 1 : 0);
     drawCards(startDraw);
 
-    if (hiddenAppraisal) {
-      addItemPurity(12);
-      reachedQualityId = getQualityTier(itemPurity).id;
-      SoundEngine.playSfx("rune");
-      flashRune();
-      showToast(`💎 隱藏古紋升階！估價躍升 ${formatMoney(customer.suggestPrice)} → ${formatMoney(activeSuggestPrice)}`, "synergy");
-      setWorkbenchAlert(
-        `💎 隱藏古紋鑑定成功（${appChance}%）！品質升階且自帶靈韻 +12，估值躍升至 ${formatMoney(activeSuggestPrice)}（工期 ${maxTurns} 回合）！`,
-        "synergy"
-      );
-    } else {
-      setWorkbenchAlert(
-        `第 1 / ${maxTurns} 回合開工（起手 ${handCards.length} 張牌）！須於 ${maxTurns} 回合內完修，將魔壓控在 ${CONFIG.forgeZoneMin || 65}～${maxPressure - 1} 享靈韻 +40%！`
-      );
-    }
+    const fPct = Math.round(getForgeZonePurityPct() * 100);
+    setWorkbenchAlert(
+      `第 1 / ${maxTurns} 回合開工（起手 ${handCards.length} 張牌）！修滿即履約；控壓進 ${CONFIG.forgeZoneMin || 65}～${maxPressure - 1} 享成色 +${fPct}%！`
+    );
 
     renderWorkbenchAll();
     workbenchOverlay.classList.remove("hidden");
@@ -3198,7 +2889,6 @@
 
   function inspectCustomerItem(customer) {
     const rarity = activeRarity || customer.rarity || "common";
-    const rMeta = getRarityMeta(rarity);
     const eco = getRarityEco(customer.rarity || "common");
     const intentsStr = (customer.intents || [])
       .map((id) => (INTENTS[id] ? `${INTENTS[id].icon}${INTENTS[id].name}` : ""))
@@ -3213,10 +2903,6 @@
       effectHtml: `<div><strong>初始魔壓：</strong>${customer.startPressure} / ${maxPressure}</div><div><strong>反動循環：</strong>${intentsStr}</div>`,
       lore: customer.itemCodexLore || customer.itemLore || ""
     });
-    if (hiddenAppraisal) {
-      icRarityPill.textContent =
-        customer.rarity === "legendary" ? "★★★★+ 傳說真品" : `${rMeta.badge} ‧ 鑑定升階`;
-    }
   }
 
   wbItemThumbBtn.addEventListener("click", (e) => {
@@ -3250,7 +2936,7 @@
   btnConfirmWork.addEventListener("click", (e) => {
     e.stopPropagation();
     if (!activeCustomer) return;
-    let ev = evaluateMoodAndProfit();
+    const ev = evaluateMoodAndProfit();
     if (!ev.isRepaired) return;
 
     workbenchOverlay.classList.add("hidden");
@@ -3259,23 +2945,15 @@
     let net = 0;
     let reactionLine = activeCustomer.reactHappy;
 
-    let dealSuccess =
+    const dealSuccess =
       ev.dealChance === 100
         ? true
         : ev.dealChance === 0
           ? false
           : Math.random() * 100 < ev.dealChance;
-    let bargainFallbackSaved = false;
-
-    if (!dealSuccess && bargainLevelUsed >= 3 && ev.dealChance > 0) {
-      bargainFallbackSaved = true;
-      dealSuccess = true;
-      currentPrice = activeSuggestPrice;
-      ev = evaluateMoodAndProfit();
-    }
 
     if (!dealSuccess) {
-      const walkoutPenalty = Math.max(10, Math.round((activeCustomer.suggestPrice * 0.25) / 10) * 10);
+      const walkoutPenalty = Math.max(10, Math.round((activeSuggestPrice * 0.25) / 10) * 10);
       net = -(materialSpent + walkoutPenalty);
       reactionLine = activeCustomer.reactAngry;
       SoundEngine.playSfx("error");
@@ -3297,37 +2975,77 @@
         text: `開價 ${formatMoney(currentPrice)}（成交率 ${ev.dealChance}%）遭拒，損失耗材 ${formatMoneyShort(materialSpent)} 與退賠 ${formatMoneyShort(walkoutPenalty)}${blackheartNote}`
       });
     } else {
-      const isHighPriceWin = !bargainFallbackSaved && ev.dealChance < 100;
+      const isHighPriceWin = ev.dealChance < 100;
+      const isRoughContract = ev.qTier.id === "standard" && itemPurity <= (CONFIG.roughPurityMax || 24);
       net = ev.estNet;
-      if (ev.qTier.id === "masterwork" || ev.qTier.id === "legendary") nightMasterworks += 1;
 
-      reactionLine = bargainFallbackSaved
-        ? `「唔……本來覺得開得太高差點走人，既然老闆退回公道的 ${formatMoney(activeSuggestPrice)}，看在這門好手藝份上我就買單吧！」`
-        : ev.mood === "happy"
-          ? activeCustomer.reactHappy
-          : activeCustomer.reactTense;
+      // 契約底線 vs 品質浪漫：完修安心履約（過粗被碎念但照付），逸品／傳世帶來錢買不到的匠譽、回禮與名作錄！
+      let qualityGiftNote = "";
+      const renownGain = ev.qTier.renownGain || 0;
+      if (ev.qTier.id === "legendary") {
+        nightMasterworks += 1;
+        gameState.renown = (gameState.renown || 0) + renownGain;
+        const originLabel = orderSerendipityLegend ? "高壓機緣" : "極致鍛鍊";
+        recordMasterpiece({
+          itemName: activeCustomer.itemName,
+          guestName: activeCustomer.guestName,
+          tierId: "legendary",
+          origin: originLabel,
+          purity: itemPurity
+        });
+        const highPool = ["stardust_powder", "mana_vial", "bottled_lightning", "earth_anchor"];
+        const giftId = highPool[Math.floor(Math.random() * highPool.length)];
+        const giftItem = getConsumableById(giftId);
+        const giftRes = addConsumable(giftId, true);
+        if (giftRes === true && giftItem) {
+          qualityGiftNote = `｜匠譽 +${renownGain}・回禮 ${giftItem.icon}${giftItem.name}・刻入名作錄！`;
+        } else if (giftRes && giftRes.overflowCash) {
+          qualityGiftNote = `｜匠譽 +${renownGain}・腰帶已滿折禮 +${formatMoneyShort(giftRes.overflowCash)}・刻入名作錄！`;
+        } else {
+          qualityGiftNote = `｜匠譽 +${renownGain}・刻入名作錄！`;
+        }
+        reactionLine = activeCustomer.reactLegend || activeCustomer.reactHappy;
+      } else if (ev.qTier.id === "masterwork") {
+        nightMasterworks += 1;
+        gameState.renown = (gameState.renown || 0) + renownGain;
+        recordMasterpiece({
+          itemName: activeCustomer.itemName,
+          guestName: activeCustomer.guestName,
+          tierId: "masterwork",
+          origin: "鍛鍊精工",
+          purity: itemPurity
+        });
+        const giftId = pickRandomConsumableId();
+        const giftItem = getConsumableById(giftId);
+        const giftRes = addConsumable(giftId, true);
+        if (giftRes === true && giftItem) {
+          qualityGiftNote = `｜匠譽 +${renownGain}・客人回禮 ${giftItem.icon}${giftItem.name}`;
+        } else if (giftRes && giftRes.overflowCash) {
+          qualityGiftNote = `｜匠譽 +${renownGain}・腰帶已滿折禮 +${formatMoneyShort(giftRes.overflowCash)}`;
+        } else {
+          qualityGiftNote = `｜匠譽 +${renownGain}`;
+        }
+        reactionLine =
+          ev.mood === "happy"
+            ? activeCustomer.reactMasterwork || activeCustomer.reactHappy
+            : activeCustomer.reactTense;
+      } else if (isRoughContract && ev.mood === "happy") {
+        reactionLine = activeCustomer.reactRough || activeCustomer.reactHappy;
+      } else {
+        reactionLine = ev.mood === "happy" ? activeCustomer.reactHappy : activeCustomer.reactTense;
+      }
 
-      const prevRank = getRankData(gameState.repairedCount);
       gameState.repairedCount += 1;
-      const nextRank = getRankData(gameState.repairedCount);
-      richterMaxMana = getEffectiveMaxMana();
-      richterMana = Math.min(richterMana, richterMaxMana);
-
       SoundEngine.playSfx("coin");
-      const tierStr = ev.qTier.id !== "standard" ? `｜${ev.qTier.label} ×${ev.qTier.multiplier}` : "";
-      const rankUpNote = nextRank.level > prevRank.level ? `｜晉升 ${nextRank.label}！` : "";
-      const toastMsg = bargainFallbackSaved
-        ? `💬 奧義保底！改以建議價成交 ${formatSignedMoney(net)}${rankUpNote}`
-        : isHighPriceWin
-          ? `高價成交（${ev.dealChance}%）！${formatSignedMoney(net)}${tierStr}${rankUpNote}`
-          : ev.totalBonus > 0
-            ? `${formatSignedMoney(net)}（加成 +${formatMoneyShort(ev.totalBonus)}${tierStr}）${rankUpNote}`
-            : `${formatSignedMoney(net)}${rankUpNote}`;
-      showToast(toastMsg, ev.totalBonus > 0 || isHighPriceWin || bargainFallbackSaved || rankUpNote ? "synergy" : "");
+      const tierStr = ev.qTier.id !== "standard" ? `｜${ev.qTier.label}` : isRoughContract ? "｜履約完修" : "";
+      const toastMsg = isHighPriceWin
+        ? `高價成交（${ev.dealChance}%）！${formatSignedMoney(net)}${tierStr}${qualityGiftNote}`
+        : `${formatSignedMoney(net)}${tierStr}${qualityGiftNote}`;
+      showToast(toastMsg, ev.qTier.id !== "standard" || isHighPriceWin ? "synergy" : "");
       historyLog.push({
         type: "choice",
         speaker: `收銀完成｜${activeCustomer.guestName}`,
-        text: `${activeCustomer.itemName}（${ev.qTier.label} ‧ 收 ${formatMoneyShort(currentPrice)} + 加成 ${formatMoneyShort(ev.totalBonus)} - 耗材 ${formatMoneyShort(materialSpent)} → 淨利 ${formatSignedMoney(net)}）`
+        text: `${activeCustomer.itemName}（${ev.qTier.label}${isRoughContract ? "・略粗" : ""} ‧ 報價 ${formatMoneyShort(currentPrice)}${ev.totalBonus > 0 ? ` + 心意 ${formatMoneyShort(ev.totalBonus)}` : ""} - 耗材 ${formatMoneyShort(materialSpent)} → 淨利 ${formatSignedMoney(net)}${qualityGiftNote}）`
       });
     }
 
@@ -3336,6 +3054,7 @@
     nightNet += net;
     saveState();
     refreshHud();
+    if (dealSuccess) checkGoldMilestone();
     if ((gameState.lanterns || 0) <= 0 || gameState.night === 4) {
       SoundEngine.setBgmMood("ambient");
     } else {
@@ -3357,6 +3076,7 @@
     nightQueue = [...currentNightCfg.orders];
     customerIdx = 0;
     nightNet = 0;
+    lastNightUpkeepPaid = 0;
     nightMasterworks = 0;
     nightBrokenCount = 0;
     pendingClosure = false;
@@ -3366,7 +3086,6 @@
     nightBonusMaxMana = 0;
     richterMaxMana = getEffectiveMaxMana();
     richterMana = richterMaxMana;
-    freeFirstActionUsed = false;
     clearManaDeltaTag();
 
     activeAmbiance = getAmbianceById(currentNightCfg.ambiance || "rain");
@@ -3384,8 +3103,9 @@
     hudBar.classList.remove("hidden");
     dialogueWrap.classList.remove("hidden");
 
+    const upkeepTxt = currentNightCfg.upkeep ? ` ｜ 店租 ${formatMoneyShort(currentNightCfg.upkeep)}` : "";
     showBanner(
-      `NIGHT ${String(nightNum).padStart(2, "0")} // 目標 ${formatMoney(currentNightCfg.quota, { full: true })}`,
+      `NIGHT ${String(nightNum).padStart(2, "0")} // 目標 ${formatMoney(currentNightCfg.quota, { full: true })}${upkeepTxt}`,
       currentNightCfg.title
     );
 
@@ -3417,12 +3137,13 @@
 
     const evScale = getEventScale(gameState.night);
     const consScale = getConsumableScale(gameState.night);
+    const snap10 = (v) => Math.max(10, Math.round(v / 10) * 10);
     const evMoney = {
-      small: 25 * evScale,
-      med: 45 * evScale,
-      bundle: Math.max(100, Math.round((9 * consScale) / 10) * 10),
-      penalty: 25 * evScale,
-      jackpot: 150 * evScale
+      small: snap10(3 * evScale),
+      med: snap10(5 * evScale),
+      bundle: Math.max(80, snap10(8 * consScale)),
+      penalty: snap10(4 * evScale),
+      jackpot: snap10(12 * evScale)
     };
     const unownedList = UPGRADES.filter((u) => !hasOwned(u.id));
     const peddlerItem =
@@ -3430,7 +3151,7 @@
         ? unownedList[Math.floor(Math.random() * unownedList.length)]
         : null;
     const peddlerHalfCost = peddlerItem
-      ? Math.max(10, Math.round((peddlerItem.cost * 0.5) / 10) * 10)
+      ? Math.max(10, Math.round((peddlerItem.cost * 0.6) / 10) * 10)
       : evMoney.bundle;
 
     evBadge.textContent = evObj.badge || "ALLEY ENCOUNTER // 夜間機緣";
@@ -3452,35 +3173,35 @@
         if (ch.id === "buy_half_equip") {
           if (peddlerItem) {
             const rMeta = getRarityMeta(peddlerItem.rarity);
-            labelText = `💰 半價收購【${rMeta.code} ‧ ${peddlerItem.name}】（${formatMoney(peddlerHalfCost)}）`;
-            hintText = `原價 ${formatMoney(peddlerItem.cost)}！機緣 5 折直接入手並納入牌庫收藏（${peddlerItem.desc}）。`;
+            labelText = `💰 6 折收購【${rMeta.code} ‧ ${peddlerItem.name}】（${formatMoney(peddlerHalfCost)}）`;
+            hintText = `原價 ${formatMoney(peddlerItem.cost)}！機緣 6 折直接入手（可越過匠譽門檻）：${peddlerItem.desc}`;
             if (gameState.vault < peddlerHalfCost) {
               disabled = true;
               hintText += "（目前金庫不足）";
             }
           } else {
             labelText = `💰 ${formatMoney(evMoney.bundle)} 收購商隊秘藏組`;
-            hintText = `工坊器具已全數收藏！花 ${formatMoney(evMoney.bundle)} 換 2 件隨機秘藥＋今夜開局靈韻 +10。`;
+            hintText = `器具已全數收藏！花 ${formatMoney(evMoney.bundle)} 換 2 件隨機秘藥＋今夜開局成色 +12。`;
             if (gameState.vault < evMoney.bundle) disabled = true;
           }
         } else if (ch.id === "ask_news") {
           hintText = `穩妥獲得 +${formatMoney(evMoney.small)} 茶資，並獲贈 1 份『🌿 薄荷醒神鼻煙』留待急用。`;
         }
       } else if (evObj.id === "association_notes" && ch.id === "study_gamble") {
-        hintText = `70% 領悟「今夜開局自帶靈韻 +10」並獲贈『🧪 星塵濃縮魔粉』；30% 遭殘壓震傷令今夜魔力 -1 ◆（仍得 +${formatMoney(evMoney.small)} 廢紙回收費）。`;
+        hintText = `70% 領悟「今夜開局自帶成色 +12」並獲贈『🧪 星塵濃縮魔粉』；30% 遭殘壓震傷令今夜魔力 -1 ◆（仍得 +${formatMoney(evMoney.small)} 廢紙回收費）。`;
       } else if (evObj.id === "nameless_chest") {
         if (ch.id === "force_open") {
-          hintText = `65% 直接免費開出 1 件未持有工坊器具（含 SR／SSR！全滿則得 +${formatMoney(evMoney.jackpot)}＋⚡封雷瓶）；35% 震損工具虧 ${formatMoney(evMoney.penalty)}，仍撿出『🪨 矮人岩心定錨』。`;
+          hintText = `65% 直接免費開出 1 件未持有工坊器具（全滿則得 +${formatMoney(evMoney.jackpot)}＋⚡封雷瓶）；35% 震損工具虧 ${formatMoney(evMoney.penalty)}，仍撿出『🪨 矮人岩心定錨』。`;
         } else {
           hintText = `安全穩妥獲得 +${formatMoney(evMoney.med)}，並順手裝入 1 件隨機臨場秘藥。`;
         }
       } else if (evObj.id === "denken_gift" && ch.id === "display_window") {
-        hintText = `直接獲贈 +${formatMoney(evMoney.med)} 茶資，並令今夜全體客人預算 +15%、偏高價議價率 +10%（已熄滅的夜燈永不免費重燃）。`;
+        hintText = `直接獲贈 +${formatMoney(evMoney.med)} 茶資，並令今夜全體客人預算 +15%、偏高價成交率 +10%（無法恢復已熄滅夜燈）。`;
       } else if (evObj.id === "klug_scraps" && ch.id === "send_critique") {
-        hintText = `贏得街頭敬意：直接獲得 +${formatMoney(evMoney.med)} 顧問費，且今夜所有偏高價議價成交率額外 +15%！`;
+        hintText = `贏得街頭敬意：獲得 +${formatMoney(evMoney.med)} 顧問費與「匠譽 +1」，且今夜偏高價成交率 +15%！`;
       } else if (evObj.id === "blackmarket_collector" && ch.id === "buy_bundle") {
         labelText = `🧪 花 ${formatMoney(evMoney.bundle)} 收下兩件高階秘藥`;
-        hintText = `花費 ${formatMoney(evMoney.bundle)}（不足則免費賒帳 1 件）立刻入手『⚡ 北境封雷瓶』與『🧪 星塵濃縮魔粉』！`;
+        hintText = `花費 ${formatMoney(evMoney.bundle)}（不足則免費賒拿 1 件）立刻入手『⚡ 北境封雷瓶』與『🧪 星塵濃縮魔粉』！`;
       }
 
       btn.disabled = disabled;
@@ -3505,7 +3226,7 @@
   function resolveRandomEvent(evObj, choiceId, peddlerItem, peddlerHalfCost, evMoney) {
     let summary = "";
     let toastMode = "synergy";
-    const m = evMoney || { small: 200, med: 360, bundle: 240, penalty: 200, jackpot: 1200 };
+    const m = evMoney || { small: 40, med: 80, bundle: 160, penalty: 60, jackpot: 200 };
 
     const addConsWithFeedback = (cid) => {
       const c = getConsumableById(cid);
@@ -3524,14 +3245,14 @@
           grantEquipmentById(peddlerItem.id);
           richterMaxMana = getEffectiveMaxMana();
           SoundEngine.playSfx("coin");
-          summary = `機緣 5 折收下【${peddlerItem.name}】（-${formatMoney(peddlerHalfCost)}）！`;
+          summary = `機緣 6 折收下【${peddlerItem.name}】（-${formatMoney(peddlerHalfCost)}）！`;
         } else if (gameState.vault >= m.bundle) {
           gameState.vault -= m.bundle;
           const c1 = addConsWithFeedback(pickRandomConsumableId());
           const c2 = addConsWithFeedback(pickRandomConsumableId());
-          nightEventBuff = { label: "行商秘訣：開局靈韻+15", startPurity: 15 };
+          nightEventBuff = { label: "行商秘訣：開局成色+12", startPurity: 12 };
           SoundEngine.playSfx("coin");
-          summary = `換得 ${c1}、${c2} 與今夜開局靈韻 +15！`;
+          summary = `換得 ${c1}、${c2} 與今夜開局成色 +12！`;
         }
       } else if (choiceId === "trade_consumables") {
         const id1 = pickRandomConsumableId();
@@ -3549,11 +3270,11 @@
     } else if (evObj.id === "association_notes") {
       if (choiceId === "study_gamble") {
         if (Math.random() < 0.7) {
-          nightEventBuff = { label: "殘頁領悟：開局靈韻+10", startPurity: 10 };
+          nightEventBuff = { label: "殘頁領悟：開局成色+12", startPurity: 12 };
           const r1 = addConsWithFeedback("stardust_powder");
           SoundEngine.playSfx("rune");
           flashRune();
-          summary = `解析成功！今夜每單開局靈韻 +10，並獲贈 ${r1}！`;
+          summary = `解析成功！今夜每單開局成色 +12，並獲贈 ${r1}！`;
         } else {
           richterMana = Math.max(0, richterMana - 1);
           gameState.vault += m.small;
@@ -3562,10 +3283,10 @@
           summary = `殘餘魔壓反震（今夜魔力 -1 ◆），但回收廢紙獲得 +${formatMoney(m.small)}。`;
         }
       } else {
-        nightEventBuff = { label: "省料圖樣：耗材降1階", costMod: -1 };
+        nightEventBuff = { label: "省料圖樣：全牌耗材減半", halfMat: true };
         const r1 = addConsWithFeedback("mana_vial");
         SoundEngine.playSfx("rune");
-        summary = `今夜全牌耗材降 1 階，並獲贈 ${r1}！`;
+        summary = `今夜全牌耗材減半，並獲贈 ${r1}！`;
       }
     } else if (evObj.id === "nameless_chest") {
       if (choiceId === "force_open") {
@@ -3582,7 +3303,7 @@
             gameState.vault += m.jackpot;
             const r1 = addConsWithFeedback("bottled_lightning");
             SoundEngine.playSfx("coin");
-            summary = `開出滿箱珍財 +${formatMoney(m.jackpot)} 與 ${r1}！`;
+            summary = `開出滿箱銀財 +${formatMoney(m.jackpot)} 與 ${r1}！`;
           }
         } else {
           gameState.vault -= m.penalty;
@@ -3609,22 +3330,23 @@
       } else {
         gameState.vault += m.med;
         nightEventBuff = { label: "故人茶香：預算+15%・議價+10%", budgetPct: 15, haggleMod: 10 };
-        summary = `宮廷茶罐招客生輝！獲贈 +${formatMoney(m.med)} 且今夜客人預算 +15%、議價率 +10%！`;
+        summary = `茶罐招客生輝！獲贈 +${formatMoney(m.med)} 且今夜客人預算 +15%、偏高價成交率 +10%！`;
         SoundEngine.playSfx("bell");
       }
     } else if (evObj.id === "klug_scraps") {
       if (choiceId === "refine_cores") {
         const r1 = addConsWithFeedback("bottled_lightning");
         const r2 = addConsWithFeedback("mana_vial");
-        nightEventBuff = { label: "晶核解析：古紋鑑定+20%", appraisalMod: 20 };
+        nightEventBuff = { label: "晶核解析：高壓機緣+10%", serendipityBonus: 0.10 };
         SoundEngine.playSfx("rune");
         flashRune("icefire");
-        summary = `煉出 ${r1}、${r2}，且今夜隱藏古紋鑑定率 +20%！`;
+        summary = `煉出 ${r1}、${r2}，且今夜高壓機緣傳世率 +10%！`;
       } else {
         gameState.vault += m.med;
-        nightEventBuff = { label: "匠師批註：高價議價+15%", haggleMod: 15 };
+        gameState.renown = (gameState.renown || 0) + 1;
+        nightEventBuff = { label: "匠師批註：偏高價+15%", haggleMod: 15 };
         SoundEngine.playSfx("coin");
-        summary = `獲得 +${formatMoney(m.med)} 技術顧問費，且今夜高價議價成交率 +15%！`;
+        summary = `獲得 +${formatMoney(m.med)} 顧問費與「匠譽 +1」，且今夜偏高價成交率 +15%！`;
       }
     } else if (evObj.id === "blackmarket_collector") {
       if (choiceId === "buy_bundle") {
@@ -3633,7 +3355,7 @@
           const r1 = addConsWithFeedback("bottled_lightning");
           const r2 = addConsWithFeedback("stardust_powder");
           SoundEngine.playSfx("coin");
-          summary = `以 ${formatMoney(m.bundle)} 入手雙王牌秘藥：${r1}、${r2}！`;
+          summary = `以 ${formatMoney(m.bundle)} 入手雙秘藥：${r1}、${r2}！`;
         } else {
           const r1 = addConsWithFeedback("stardust_powder");
           SoundEngine.playSfx("rune");
@@ -3642,13 +3364,14 @@
       } else {
         nightEventBuff = { label: "餘料收購約：每單+15%", orderBonusPct: 15 };
         SoundEngine.playSfx("coin");
-        summary = "簽下餘料收購約：今夜每完修 1 件委託額外 +15% 估值賞金！";
+        summary = "簽下餘料收購約：今夜每完修 1 件委託額外 +15% 餘料補貼！";
       }
     }
 
     historyLog.push({ type: "choice", speaker: `夜間機緣｜${evObj.title}`, text: summary });
     saveState();
     refreshHud();
+    checkGoldMilestone();
     eventModal.classList.add("hidden");
     showToast(`${evObj.icon || "🌙"} ${summary}`, toastMode);
     presentCurrentCustomer();
@@ -3774,18 +3497,30 @@
       return;
     }
 
+    // B 退場底線：每夜打烊固定扣除工坊店租與夜燈油費
+    const upkeep = currentNightCfg && currentNightCfg.upkeep ? currentNightCfg.upkeep : 0;
+    lastNightUpkeepPaid = upkeep;
+    if (upkeep > 0) {
+      gameState.vault -= upkeep;
+      historyLog.push({
+        type: "choice",
+        speaker: "打烊固定開銷",
+        text: `繳納第 ${gameState.night} 夜店租與夜燈油費 -${formatMoney(upkeep)}（結餘 ${formatVaultDisplay(gameState.vault)}）`
+      });
+    }
+
     const passed = nightNet >= currentNightCfg.quota;
     if (!passed) {
-      // 未達標懲罰：熄滅 1 盞夜燈 ＋ 扣除當夜目標額 40% 店租與滯納罰款（杜絕輸夜農錢！）
-      const rentFine = Math.max(20, Math.round((currentNightCfg.quota * 0.4) / 10) * 10);
-      gameState.vault -= rentFine;
-      const remaining = changeLanterns(-1, `第 ${gameState.night} 夜未達目標（罰付店租 ${formatMoneyShort(rentFine)}）`);
+      // 未達標懲罰：熄滅 1 盞夜燈 ＋ 扣除滯納罰款（25% 目標額）
+      const overdueFine = Math.max(20, Math.round((currentNightCfg.quota * 0.25) / 10) * 10);
+      gameState.vault -= overdueFine;
+      const remaining = changeLanterns(-1, `第 ${gameState.night} 夜未達目標（滯納罰金 ${formatMoneyShort(overdueFine)}）`);
       saveState();
       refreshHud();
       showToast(
         remaining <= 0
-          ? `🕯️ 未達標罰扣 ${formatMoneyShort(rentFine)}，最後一盞夜燈熄滅……`
-          : `🕯️ 未達目標！罰扣店租 ${formatMoneyShort(rentFine)}，夜燈熄滅 1 盞（剩 ${remaining} 盞）`,
+          ? `🕯️ 未達標罰扣 ${formatMoneyShort(overdueFine)}，最後一盞夜燈熄滅……`
+          : `🕯️ 未達目標！繳店租 ${formatMoneyShort(upkeep)}＋滯納 ${formatMoneyShort(overdueFine)}，夜燈 -1（剩 ${remaining}）`,
         "negative"
       );
       if (remaining <= 0) {
@@ -3794,7 +3529,7 @@
       }
     }
 
-    // 破產結算：若打烊時金庫仍處赤字負債（vault < 0），商會查封強制額外熄滅 1 盞夜燈！
+    // 破產結算：若扣完店租與罰金後金庫處於赤字負債（vault < 0），商會查封強制額外熄滅 1 盞夜燈！
     if (gameState.vault < 0) {
       const debtAmt = Math.abs(gameState.vault);
       const remaining = changeLanterns(-1, `打烊無力償清欠款 ${formatMoneyShort(debtAmt)}（商會查封）`);
@@ -3809,6 +3544,9 @@
         return;
       }
     }
+
+    saveState();
+    refreshHud();
 
     if (passed && gameState.night === 1 && !gameState.seenMilestones.includes("night1Clear") && VIGNETTES.night1Clear) {
       gameState.seenMilestones.push("night1Clear");
@@ -3868,10 +3606,37 @@
     nightEndOverlay.classList.remove("active");
     applyPortraits("none", "none");
 
-    const carryRepaired = Math.floor(gameState.repairedCount * 0.5);
-    const carryRank = getRankData(carryRepaired);
-    closureSummary.textContent = `第 ${gameState.legacyRuns || 1} 回開業的街角夜燈全數熄滅。金庫與器具將歸零重來——但利希塔保留了半數資歷眼界（${carryRank.label}，累計 ${carryRepaired} 件）、所有法術鍛鍊熟練度與熟客客史手札，將隨你重新掛燈。`;
+    const mpCount = (gameState.masterpieces || []).length;
+    const chrCount = getTotalChronicleProgress().unlocked;
+    closureSummary.textContent = `第 ${gameState.legacyRuns || 1} 回開業的兩盞夜燈全數熄滅。金庫、器具與工坊擴建將歸零重來——但你親手留下的 ${mpCount} 件名作錄紀錄與 ${chrCount} 幕熟客情誼會永遠陪伴你換條街重新掛燈。`;
     closureModal.classList.remove("hidden");
+  }
+
+  function renderMasterpiecesInto(targetEl) {
+    if (!targetEl) return;
+    const list = Array.isArray(gameState.masterpieces) ? gameState.masterpieces : [];
+    if (neMasterpieceCount) neMasterpieceCount.textContent = `${list.length} 件留念`;
+    if (tabLogMasterpieces) tabLogMasterpieces.textContent = `🏆 名作錄（${list.length}）`;
+    targetEl.innerHTML = "";
+    if (list.length === 0) {
+      targetEl.innerHTML = `<div class="mp-empty">尚未留下名作紀錄——當你在案頭以鍛鍊或高壓機緣雕琢出「✦ 逸品」或「✧ 傳世」時，將永久銘刻於此。</div>`;
+      return;
+    }
+    list.forEach((mp) => {
+      const card = document.createElement("div");
+      const isLeg = mp.tierId === "legendary";
+      card.className = "mp-entry" + (isLeg ? " legendary" : "");
+      const tierTag = isLeg ? "✧ 傳世" : "✦ 逸品";
+      const toolsStr = Array.isArray(mp.tools) && mp.tools.length ? ` ｜ 案頭：${mp.tools.join("・")}` : "";
+      card.innerHTML = `
+        <div class="mp-entry-head">
+          <span>${tierTag} ${mp.itemName}</span>
+          <span class="mp-origin-badge">${mp.origin || "鍛鍊精工"}</span>
+        </div>
+        <div class="mp-entry-meta">第 ${mp.night} 夜 ‧ 委託人 ${mp.guestName} ‧ 成色 ${mp.purity}/${getMaxPurity()}${toolsStr}</div>
+      `;
+      targetEl.appendChild(card);
+    });
   }
 
   function setNightEndTab(tabId) {
@@ -3888,38 +3653,64 @@
     });
     if (btnQuickGoShop) {
       if (activeTab === "shop") {
-        btnQuickGoShop.textContent = "← 返回盤點鍛鍊";
+        btnQuickGoShop.textContent = "← 返回盤點擴建";
         btnQuickGoShop.dataset.targetTab = "prep";
       } else {
-        btnQuickGoShop.textContent = "🧰 調整器具牌組 →";
+        btnQuickGoShop.textContent = "🧰 挑選器具秘藥 →";
         btnQuickGoShop.dataset.targetTab = "shop";
       }
       btnQuickGoShop.classList.remove("hidden");
     }
-    if (activeTab === "chronicles" && neChroniclesMount) {
-      renderChroniclesInto(neChroniclesMount);
+    if (activeTab === "chronicles") {
+      if (neMasterpiecesMount) renderMasterpiecesInto(neMasterpiecesMount);
+      if (neChroniclesMount) renderChroniclesInto(neChroniclesMount);
     }
     const stageEl = document.querySelector(".ne-tab-stage");
     if (stageEl) stageEl.scrollTop = 0;
   }
 
   function renderNightEndTabPills() {
-    const rank = getRankData(gameState.repairedCount);
+    const invCount = Array.isArray(gameState.investments) ? gameState.investments.length : 0;
     if (neTabPrepStatus) {
-      neTabPrepStatus.textContent = `Lv.${rank.level}`;
+      neTabPrepStatus.textContent = `${invCount} / ${INVESTMENTS.length} 擴建`;
       neTabPrepStatus.className = "ne-tab-pill ok";
     }
     if (neTabShopStatus) {
       const hasSale = Boolean(nightDiscountId && !hasOwned(nightDiscountId));
-      const slotTxt = `${gameState.equippedUpgrades.length}/${CONFIG.maxEquippedSlots} 槽`;
+      const maxSlots = getMaxEquippedSlots();
+      const slotTxt = `${gameState.equippedUpgrades.length}/${maxSlots} 槽`;
       neTabShopStatus.textContent = hasSale ? `${slotTxt} ‧ 🏷️特惠` : slotTxt;
       neTabShopStatus.className = "ne-tab-pill" + (hasSale ? " sale" : "");
     }
     if (neTabChronStatus) {
+      const mpCount = (gameState.masterpieces || []).length;
       const cp = getTotalChronicleProgress();
-      neTabChronStatus.textContent = `${cp.unlocked} / ${cp.total}`;
+      neTabChronStatus.textContent = mpCount > 0 ? `${mpCount} 名作 ‧ ${cp.unlocked} 幕` : `${cp.unlocked} / ${cp.total} 幕`;
       neTabChronStatus.className = "ne-tab-pill";
     }
+  }
+
+  function purchaseInvestment(invId) {
+    const inv = getInvestmentById(invId);
+    if (!inv || hasInvestment(invId)) return;
+    if (inv.requires && !hasInvestment(inv.requires)) return;
+    if ((gameState.renown || 0) < (inv.minRenown || 0)) return;
+    if (gameState.vault < inv.cost) return;
+
+    gameState.vault -= inv.cost;
+    if (!Array.isArray(gameState.investments)) gameState.investments = [];
+    gameState.investments.push(invId);
+    richterMaxMana = getEffectiveMaxMana();
+    saveState();
+    SoundEngine.playSfx("coin");
+    flashRune();
+    showToast(`🛠️ 工坊擴建完成！【${inv.name}】— ${inv.short}`, "synergy");
+    historyLog.push({
+      type: "choice",
+      speaker: "工坊硬體投資",
+      text: `花費 ${formatMoney(inv.cost)} 擴建【${inv.name}】（${inv.short}）`
+    });
+    renderLoadoutAndUpgrades();
   }
 
   function renderNightEndOverviewTab() {
@@ -3927,7 +3718,10 @@
     const nextAmb = getAmbianceById(nextCfg.ambiance || "rain");
     if (nnAmbianceBadge) nnAmbianceBadge.textContent = `${nextAmb.icon} ${nextAmb.name}`;
     if (nnTitle) nnTitle.textContent = nextCfg.title;
-    if (nnQuotaTag) nnQuotaTag.textContent = `目標：${formatMoney(nextCfg.quota)}`;
+    if (nnQuotaTag) {
+      const uTxt = nextCfg.upkeep ? ` ｜ 店租：${formatMoneyShort(nextCfg.upkeep)}` : "";
+      nnQuotaTag.textContent = `目標：${formatMoney(nextCfg.quota)}${uTxt}`;
+    }
     if (nnSubtitle) nnSubtitle.textContent = nextCfg.subtitle;
 
     const eqCards = gameState.equippedUpgrades
@@ -3941,34 +3735,72 @@
     if (nnDeckSummary) {
       nnDeckSummary.textContent =
         eqCards.length > 0
-          ? `🃏 出戰牌庫（${totalDeck} 張）：基礎工法 ${STARTER_DECK.length} 張 ＋ 案頭專屬牌（${eqCards.join("、")}）`
-          : `🃏 出戰牌庫（${totalDeck} 張）：基礎工法 ${STARTER_DECK.length} 張（前往「🧰 器具與牌組」添購並裝備器具可擴充強效專屬牌）`;
+          ? `🃏 出戰牌庫（${totalDeck} 張）：基礎 ${STARTER_DECK.length} 張 ＋ 器具牌（${eqCards.join("、")}）`
+          : `🃏 出戰牌庫（${totalDeck} 張）：基礎 ${STARTER_DECK.length} 張（前往「🧰 器具與秘藥」添購上陣）`;
     }
 
-    const rank = getRankData(gameState.repairedCount);
-    if (rankPerkBadge) {
-      rankPerkBadge.textContent = `${rank.label} ‧ ${rank.perkShort}`;
-      rankPerkBadge.title = rank.perkDesc;
+    if (nnGoldGoalBadge) {
+      const silverFloat = Math.max(0, Math.floor((gameState.vault || 0) / SILVER_UNIT));
+      const reached = gameState.goldMilestoneReached || gameState.vault >= GOLD_UNIT;
+      nnGoldGoalBadge.classList.toggle("reached", reached);
+      nnGoldGoalBadge.textContent = reached
+        ? "👑 已達成第一枚金幣（100 銀）！"
+        : `👑 距第一枚金幣：${silverFloat} / 100 銀`;
     }
 
-    if (neSkillCardsGrid) {
-      neSkillCardsGrid.innerHTML = "";
-      RICHTER_ACTIONS.forEach((act) => {
-        const m = getSkillMastery(act.id);
+    if (neUpkeepNote) {
+      neUpkeepNote.textContent =
+        lastNightUpkeepPaid > 0
+          ? `今夜已繳店租＆燈油：-${formatMoneyShort(lastNightUpkeepPaid)}`
+          : "打烊須預留明夜店租週轉金";
+    }
+
+    // 4-Track Paid Workshop Investments (C) — Crystal I seamlessly evolves to Crystal II!
+    if (neInvestmentsGrid) {
+      neInvestmentsGrid.innerHTML = "";
+      const visibleTracks = [
+        "desk_rack",
+        hasInvestment("mana_crystal_1") ? "mana_crystal_2" : "mana_crystal_1",
+        "extra_slot",
+        "grand_signboard"
+      ];
+      const curRenown = gameState.renown || 0;
+      visibleTracks.forEach((invId) => {
+        const inv = getInvestmentById(invId);
+        if (!inv) return;
+        const owned = hasInvestment(inv.id);
+        const renownNeed = inv.minRenown || 0;
+        const renownMet = curRenown >= renownNeed;
+        const canAfford = gameState.vault >= inv.cost;
         const card = document.createElement("div");
-        card.className = `ne-skill-card lv-${m.level}`;
-        const nextLine = m.nextTier
-          ? `鍛鍊進度 ${m.uses}/${m.nextTier.minUses}：再施展 ${Math.max(1, m.nextTier.minUses - m.uses)} 次突破 Lv.${m.nextTier.level}【${m.nextTier.title}】`
-          : `✦ 已修煉至最高奧義（累計施展 ${m.uses} 次）`;
+        card.dataset.investId = inv.id;
+        card.className = "invest-card" + (owned ? " owned" : !renownMet ? " locked" : "");
+
+        const reqHtml =
+          renownNeed > 0
+            ? `<span class="invest-req-pill ${renownMet ? "met" : ""}">需匠譽 ✦${renownNeed}</span>`
+            : `<span class="invest-req-pill met">自由擴建</span>`;
+
+        const footHtml = owned
+          ? `<span class="invest-done-tag">✓ 已擴建啟用</span>`
+          : `<button type="button" class="invest-buy-btn" data-buy-invest="${inv.id}" ${!renownMet || !canAfford ? "disabled" : ""}>${!renownMet ? `🔒 需匠譽 ${renownNeed}` : `投資擴建（${formatMoney(inv.cost)}）`}</button>`;
+
         card.innerHTML = `
-          <div class="nsk-head">
-            <span class="nsk-name">${act.icon} ${act.name}</span>
-            <span class="ra-lv lv-${m.level}">Lv.${m.level} ${m.tier.title}</span>
+          <div class="invest-head">
+            <span class="invest-title">${inv.icon} ${inv.name}</span>
+            ${reqHtml}
           </div>
-          <div class="nsk-desc">${m.tier.desc}</div>
-          <div class="nsk-next">${nextLine}</div>
+          <div class="invest-desc">${inv.short}</div>
+          <div class="invest-foot">${footHtml}</div>
         `;
-        neSkillCardsGrid.appendChild(card);
+        const buyBtn = card.querySelector("[data-buy-invest]");
+        if (buyBtn) {
+          buyBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            purchaseInvestment(inv.id);
+          });
+        }
+        neInvestmentsGrid.appendChild(card);
       });
     }
   }
@@ -3992,15 +3824,15 @@
       : `NIGHT ${String(gameState.night).padStart(2, "0")} FAILED // 招牌動搖・重整再戰`;
     nightEndTitle.textContent = passed
       ? gameState.night === 4
-        ? "🏆 特級評鑑夜突破！解鎖無盡傳奇營業"
-        : `第 ${gameState.night} 夜達標！準備迎戰下一階段`
+        ? "🏆 特級評鑑夜突破！解鎖無盡營業"
+        : `第 ${gameState.night} 夜達標！整備迎戰明夜`
       : `第 ${gameState.night} 夜未達目標（尚差 ${formatMoney(currentNightCfg.quota - nightNet)}）`;
     nightEndTitle.classList.toggle("failed", !passed);
 
     neNightQuota.textContent = `${formatSignedMoney(nightNet, true)} / ${formatMoneyShort(currentNightCfg.quota)}`;
     neVaultTotal.textContent = formatVaultDisplay(gameState.vault);
     applyMoneyTierClass(neVaultTotal, gameState.vault);
-    neRepairedTotal.textContent = `${gameState.repairedCount} 件`;
+    if (neRenownTotal) neRenownTotal.textContent = `✦ ${gameState.renown || 0}`;
     renderLanternOrbs(neLanternStatus, gameState.lanterns);
 
     btnNextNight.textContent = passed
@@ -4019,13 +3851,14 @@
 
   function toggleEquip(upgId) {
     if (!hasOwned(upgId)) return;
+    const maxSlots = getMaxEquippedSlots();
     if (hasEquipped(upgId)) {
       gameState.equippedUpgrades = gameState.equippedUpgrades.filter((x) => x !== upgId);
       SoundEngine.playSfx("tick");
     } else {
-      if (gameState.equippedUpgrades.length >= CONFIG.maxEquippedSlots) {
+      if (gameState.equippedUpgrades.length >= maxSlots) {
         SoundEngine.playSfx("error");
-        showToast("案頭 3 個槽位已滿！請先卸下一件器具", "negative");
+        showToast(`案頭 ${maxSlots} 個槽位已滿！請先卸下一件器具`, "negative");
         return;
       }
       gameState.equippedUpgrades.push(upgId);
@@ -4036,9 +3869,11 @@
   }
 
   function renderLoadoutAndUpgrades() {
+    const maxSlots = getMaxEquippedSlots();
     neVaultTotal.textContent = formatVaultDisplay(gameState.vault);
     applyMoneyTierClass(neVaultTotal, gameState.vault);
-    loadoutSlotsLabel.textContent = `案頭配置槽（${gameState.equippedUpgrades.length} / ${CONFIG.maxEquippedSlots}）— 裝備器具即把專屬工法牌注入牌庫`;
+    if (neRenownTotal) neRenownTotal.textContent = `✦ ${gameState.renown || 0}`;
+    loadoutSlotsLabel.textContent = `案頭配置槽（${gameState.equippedUpgrades.length} / ${maxSlots}）— 每件器具提供 1 條白話被動＋注入 1 張專屬牌`;
     renderNightEndOverviewTab();
     renderNightEndTabPills();
 
@@ -4046,13 +3881,13 @@
     const saleUpg = nightDiscountId && !hasOwned(nightDiscountId) ? getUpgradeById(nightDiscountId) : null;
     if (saleUpg) {
       const saleCost = getUpgradeEffectiveCost(saleUpg);
-      neSynergyHint.textContent = `🏷️ 今夜商隊清倉：【${saleUpg.name}】限時 ${discountFold} 折（${formatMoney(saleCost)}）！`;
+      neSynergyHint.textContent = `🏷️ 今夜特惠：【${saleUpg.name}】${discountFold} 折（${formatMoney(saleCost)}）`;
     } else {
-      neSynergyHint.textContent = "點選器具縮圖可細覽典藏圖鑑與匠師札記";
+      neSynergyHint.textContent = "點縮圖看典藏卡";
     }
 
     equippedSlotsRow.innerHTML = "";
-    for (let i = 0; i < CONFIG.maxEquippedSlots; i++) {
+    for (let i = 0; i < maxSlots; i++) {
       const id = gameState.equippedUpgrades[i];
       const chip = document.createElement("span");
       if (id) {
@@ -4092,38 +3927,44 @@
       equippedSlotsRow.appendChild(chip);
     }
 
-    const activeSyns = getActiveSynergies();
+    // Plain-language equipped passive summary (NO 7-synergy naming clutter!)
     activeSynergiesBox.innerHTML = "";
-    if (activeSyns.length === 0) {
-      activeSynergiesBox.innerHTML = `<span class="syn-empty">案頭器具各司其職（翻閱器具圖鑑札記，將相契的古法器具同置工作台可喚醒工坊傳承）</span>`;
+    if (gameState.equippedUpgrades.length === 0) {
+      activeSynergiesBox.innerHTML = `<span class="syn-empty">尚未裝備器具；買入並上陣後，此處將顯示案頭生效被動</span>`;
     } else {
-      activeSyns.forEach((syn) => {
-        const el = document.createElement("div");
-        el.className = "syn-active-card";
-        el.innerHTML = `<strong>✦【${syn.name}】</strong><span>${syn.short}</span>`;
+      gameState.equippedUpgrades.forEach((id) => {
+        const u = getUpgradeById(id);
+        if (!u) return;
+        const el = document.createElement("span");
+        el.className = "passive-chip";
+        el.textContent = `${u.icon} ${u.passiveShort || u.name}`;
         activeSynergiesBox.appendChild(el);
       });
     }
 
+    const curRenown = gameState.renown || 0;
     const unownedAll = UPGRADES.filter((u) => !hasOwned(u.id));
+    const lockedByRenown = unownedAll.filter((u) => (u.minRenown || 0) > curRenown);
     const currentOffers = nightShopOfferIds
       .map((id) => getUpgradeById(id))
-      .filter((u) => u && !hasOwned(u.id));
+      .filter((u) => u && !hasOwned(u.id) && (u.minRenown || 0) <= curRenown);
 
     if (btnRerollShop) {
       const rerollCost = getShopRerollCost(nextNightToPlay);
       const canReroll = !shopRerollUsed && gameState.vault >= rerollCost;
       btnRerollShop.disabled = !canReroll;
       btnRerollShop.textContent = shopRerollUsed ? "✓ 今夜已換貨" : `🔍 換貨 ${formatMoneyShort(rerollCost)}`;
-      btnRerollShop.title = `花 ${formatMoney(rerollCost)} 託熟人換一批行腳商貨源（每夜限 1 次）`;
+      btnRerollShop.title = `花 ${formatMoney(rerollCost)} 換一批行腳商貨源（每夜限 1 次）`;
     }
 
     upgradeGrid.innerHTML = "";
     if (currentOffers.length === 0) {
       upgradeGrid.innerHTML =
         unownedAll.length === 0
-          ? `<div class="upgrade-all-owned">🏆 全套 ${UPGRADES.length} 件工坊器具皆已收入收藏！可隨時於下方「已收藏工坊器具」自由調整案頭 3 格牌組配置。</div>`
-          : `<div class="upgrade-all-owned">✨ 今夜商隊到貨皆已收購！可點擊右上角「🔍 換貨」或等待明晚新商隊捎來剩餘器具。</div>`;
+          ? `<div class="upgrade-all-owned">🏆 全套 ${UPGRADES.length} 件工坊器具皆已收入收藏！可隨時於下方調整案頭配置。</div>`
+          : lockedByRenown.length === unownedAll.length
+            ? `<div class="upgrade-all-owned">🔒 剩餘 ${lockedByRenown.length} 件皆為商隊壓箱珍品——多修出「✦ 逸品／✧ 傳世」累積匠譽（目前 ✦${curRenown}），商隊才會亮出貨源！</div>`
+            : `<div class="upgrade-all-owned">✨ 今夜到貨皆已收購！可點右上角「🔍 換貨」或等待明晚新商隊。</div>`;
     } else {
       currentOffers.forEach((upg) => {
         const effCost = getUpgradeEffectiveCost(upg);
@@ -4143,7 +3984,7 @@
         thumbBtn.type = "button";
         thumbBtn.dataset.inspectUpgrade = upg.id;
         thumbBtn.className = `upg-thumb-btn rarity-${rarity}`;
-        thumbBtn.title = `點擊檢視「${upg.name}」典藏圖鑑與匠師札記`;
+        thumbBtn.title = `檢視「${upg.name}」典藏卡`;
         thumbBtn.innerHTML = `<img src="${upg.art || ""}" alt="${upg.name}" /><span class="thumb-zoom-dot" aria-hidden="true">🔍</span>`;
         thumbBtn.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -4188,13 +4029,21 @@
           grantEquipmentById(upg.id);
           saveState();
           SoundEngine.playSfx("coin");
-          showToast(`✓ 購入【${upg.name}】並納入牌庫收藏！`, "synergy");
+          showToast(`✓ 購入【${upg.name}】並納入收藏！`, "synergy");
           renderLoadoutAndUpgrades();
         });
 
         card.appendChild(btn);
         upgradeGrid.appendChild(card);
       });
+      if (lockedByRenown.length > 0) {
+        const hintEl = document.createElement("div");
+        hintEl.className = "upg-renown-banner";
+        hintEl.style.gridColumn = "1 / -1";
+        const nextNeed = Math.min(...lockedByRenown.map((u) => u.minRenown || 1));
+        hintEl.textContent = `🔒 商隊壓箱尚有 ${lockedByRenown.length} 件名匠／傳承器具未亮出（匠譽達 ✦${nextNeed} 即解鎖下一批；目前 ✦${curRenown}）`;
+        upgradeGrid.appendChild(hintEl);
+      }
     }
 
     if (ownedCountBadge) ownedCountBadge.textContent = `${gameState.ownedUpgrades.length} / ${UPGRADES.length}`;
@@ -4352,19 +4201,25 @@
       const saved = loadState();
       if (saved) gameState = saved;
     } else {
+      const prevSaved = loadState();
+      const carryMasterpieces = prevSaved && Array.isArray(prevSaved.masterpieces) ? prevSaved.masterpieces : [];
+      const carryChronicles = prevSaved && prevSaved.guestChronicles ? prevSaved.guestChronicles : {};
       gameState = {
         night: 1,
         vault: CONFIG.startingVault,
         repairedCount: 0,
+        renown: 0,
         lanterns: CONFIG.maxLanterns || 2,
+        investments: [],
+        masterpieces: carryMasterpieces,
+        goldMilestoneReached: false,
         ownedUpgrades: [],
         equippedUpgrades: [],
         seenMilestones: [],
-        guestChronicles: {},
+        guestChronicles: carryChronicles,
         consumables: [],
         seenEventIds: [],
-        legacyRuns: 1,
-        skillUses: { earth: 0, gaze: 0, bargain: 0 }
+        legacyRuns: 1
       };
       saveState();
     }
@@ -4402,7 +4257,6 @@
     if (!targetEl) return;
     const prog = getTotalChronicleProgress();
     if (tabLogChronicles) tabLogChronicles.textContent = `📖 客史手札（${prog.unlocked} / ${prog.total}）`;
-    if (neTabChronStatus) neTabChronStatus.textContent = `${prog.unlocked} / ${prog.total}`;
 
     targetEl.innerHTML = "";
     Object.values(GUEST_CHRONICLES).forEach((chr) => {
@@ -4449,14 +4303,19 @@
   }
 
   function setLogTab(tabName) {
-    const showChronicles = tabName === "chronicles";
-    tabLogLedger.classList.toggle("active", !showChronicles);
-    tabLogChronicles.classList.toggle("active", showChronicles);
-    logBody.classList.toggle("hidden", showChronicles);
-    chroniclesBody.classList.toggle("hidden", !showChronicles);
-    if (showChronicles) {
+    const tab = tabName || "ledger";
+    if (tabLogLedger) tabLogLedger.classList.toggle("active", tab === "ledger");
+    if (tabLogMasterpieces) tabLogMasterpieces.classList.toggle("active", tab === "masterpieces");
+    if (tabLogChronicles) tabLogChronicles.classList.toggle("active", tab === "chronicles");
+    if (logBody) logBody.classList.toggle("hidden", tab !== "ledger");
+    if (masterpiecesLogBody) masterpiecesLogBody.classList.toggle("hidden", tab !== "masterpieces");
+    if (chroniclesBody) chroniclesBody.classList.toggle("hidden", tab !== "chronicles");
+    if (tab === "chronicles") {
       renderChroniclesInto(chroniclesBody);
       chroniclesBody.scrollTop = 0;
+    } else if (tab === "masterpieces") {
+      renderMasterpiecesInto(masterpiecesLogBody);
+      masterpiecesLogBody.scrollTop = 0;
     } else {
       logBody.scrollTop = logBody.scrollHeight;
     }
@@ -4478,6 +4337,7 @@
       div.appendChild(tx);
       logBody.appendChild(div);
     });
+    renderMasterpiecesInto(masterpiecesLogBody);
     renderChroniclesInto(chroniclesBody);
     setLogTab(initialTab || "ledger");
     logModal.classList.remove("hidden");
@@ -4554,6 +4414,14 @@
     setLogTab("ledger");
   });
 
+  if (tabLogMasterpieces) {
+    tabLogMasterpieces.addEventListener("click", (e) => {
+      e.stopPropagation();
+      SoundEngine.playSfx("tick");
+      setLogTab("masterpieces");
+    });
+  }
+
   tabLogChronicles.addEventListener("click", (e) => {
     e.stopPropagation();
     SoundEngine.playSfx("tick");
@@ -4567,30 +4435,32 @@
 
   btnReopenShop.addEventListener("click", (e) => {
     e.stopPropagation();
-    const carryRepaired = Math.floor(gameState.repairedCount * 0.5);
     const carryChronicles = { ...(gameState.guestChronicles || {}) };
-    const carrySkills = { ...ensureSkillUses() };
+    const carryMasterpieces = Array.isArray(gameState.masterpieces) ? [...gameState.masterpieces] : [];
     const nextRun = (gameState.legacyRuns || 1) + 1;
 
     gameState = {
       night: 1,
       vault: CONFIG.startingVault,
-      repairedCount: carryRepaired,
+      repairedCount: 0,
+      renown: 0,
       lanterns: CONFIG.maxLanterns || 2,
+      investments: [],
+      masterpieces: carryMasterpieces,
+      goldMilestoneReached: false,
       ownedUpgrades: [],
       equippedUpgrades: [],
       seenMilestones: [],
       guestChronicles: carryChronicles,
       consumables: [],
       seenEventIds: [],
-      legacyRuns: nextRun,
-      skillUses: carrySkills
+      legacyRuns: nextRun
     };
     saveState();
     closureModal.classList.add("hidden");
     SoundEngine.playSfx("bell");
     startNight(1);
-    showToast(`📦 第 ${nextRun} 回開業！帶著技能熟練度與實戰眼界重新掛起兩盞夜燈`, "synergy");
+    showToast(`📦 第 ${nextRun} 回開業！帶著工坊名作錄與熟客情誼重新掛起兩盞夜燈`, "synergy");
   });
 
   btnClosureTitle.addEventListener("click", (e) => {
