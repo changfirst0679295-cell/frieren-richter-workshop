@@ -2011,19 +2011,9 @@ html, body {
   border: 1px solid rgba(136, 206, 245, 0.36);
 }
 
-.cons-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
-.cons-name { font-size: 11.2px; font-weight: 700; color: #f8f3e8; }
-.cons-tag {
-  font-size: 9px;
-  font-weight: 700;
-  padding: 1px 5px;
-  border-radius: 999px;
-  background: rgba(74, 38, 102, 0.8);
-  border: 1px solid rgba(231, 194, 255, 0.55);
-  color: #f3dcff;
-  white-space: nowrap;
-}
-.cons-short { font-size: 10px; line-height: 1.32; color: #cfe2ec; }
+.cons-top { display: flex; align-items: center; justify-content: flex-start; gap: 4px; }
+.cons-name { font-size: 11.4px; font-weight: 700; color: #f8f3e8; }
+.cons-short { font-size: 10.2px; line-height: 1.34; color: #cfe2ec; }
 
 .cons-buy-btn {
   width: 100%;

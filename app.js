@@ -11,7 +11,6 @@
   };
   const NIGHT_SCALE = window.NIGHT_ECONOMY_SCALE || {
     prepByNextNight: { 1: 10, 2: 20, 3: 35, 4: 60, 5: 100 },
-    consumableByNextNight: { 1: 16, 2: 26, 3: 42, 4: 65, 5: 100 },
     eventByNight: { 1: 10, 2: 20, 3: 40, 4: 75, 5: 120 }
   };
   const CONFIG = window.WORKSHOP_CONFIG || {
@@ -453,20 +452,13 @@
     return Math.round((map[5] || 120) * Math.pow(1.25, Math.max(0, nightNum - 5)));
   }
 
-  function getConsumableScale(nightNum) {
-    const map = NIGHT_SCALE.consumableByNextNight || {};
-    if (nightNum <= 1) return map[1] || 16;
-    if (nightNum === 2) return map[2] || 26;
-    if (nightNum === 3) return map[3] || 42;
-    if (nightNum === 4) return map[4] || 65;
-    return Math.round((map[5] || 100) * Math.pow(1.25, Math.max(0, nightNum - 5)));
-  }
-
   function getConsumableCost(item, nightNum) {
-    const scale = getConsumableScale(nightNum || nextNightToPlay || gameState.night || 1);
-    const raw = (item.baseCost || 4) * scale;
+    const base = item && typeof item.cost === "number" ? item.cost : 200;
+    const n = nightNum || nextNightToPlay || gameState.night || 1;
+    // 第 1～4 夜採規格外固定銀幣定價（確保至少達當夜物品與器具一半以上）；第 5 夜起無盡營業平緩隨物價微調
+    const raw = n <= 4 ? base : Math.round(base * Math.pow(1.25, n - 4));
     const step = raw >= 1000 ? 50 : 10;
-    return Math.max(30, Math.round(raw / step) * step);
+    return Math.max(100, Math.round(raw / step) * step);
   }
 
   function getShopRerollCost(nightNum) {
@@ -528,9 +520,12 @@
     return true;
   }
 
-  function pickRandomConsumableId(excludeIds) {
-    const pool = CONSUMABLES.filter((c) => !(excludeIds || []).includes(c.id));
-    const src = pool.length ? pool : CONSUMABLES;
+  function pickRandomConsumableId(excludeIds, minCost) {
+    const excl = excludeIds || [];
+    const floor = typeof minCost === "number" ? minCost : 0;
+    const pool = CONSUMABLES.filter((c) => !excl.includes(c.id) && (c.cost || 0) >= floor);
+    const fallback = CONSUMABLES.filter((c) => !excl.includes(c.id));
+    const src = pool.length ? pool : fallback.length ? fallback : CONSUMABLES;
     return src[Math.floor(Math.random() * src.length)].id;
   }
 
@@ -603,8 +598,10 @@
     nightShopOfferIds = chosen;
     nightDiscountId = chosen.length > 0 ? chosen[Math.floor(Math.random() * chosen.length)] : null;
 
-    const c1 = pickRandomConsumableId();
-    const c2 = pickRandomConsumableId([c1]);
+    // 消耗品屬規格外資源，依下一夜物價層級進貨，確保架上單瓶售價皆達同階物品一半以上
+    const minConsCost = nextNightToPlay >= 4 ? 380 : nextNightToPlay === 3 ? 200 : 0;
+    const c1 = pickRandomConsumableId([], minConsCost);
+    const c2 = pickRandomConsumableId([c1], minConsCost);
     nightConsumableOffers = [
       { id: c1, bought: false },
       { id: c2, bought: false }
@@ -2491,7 +2488,7 @@
         btn.dataset.consSlot = String(i);
         btn.dataset.consId = cid;
         btn.disabled = alreadyActive;
-        btn.title = item ? `${item.name}（${item.tag}）：${item.desc}` : "";
+        btn.title = item ? `${item.name}：${item.desc}` : "";
         btn.textContent = item ? `${item.icon} ${item.name}` : cid;
         btn.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -2522,8 +2519,8 @@
       pineResinActive = true;
       itemPressure = Math.max(0, itemPressure - 24);
       SoundEngine.playSfx("tap");
-      setWorkbenchAlert("🌲 拆開北境松脂急救包：本單全牌免耗材，並立刻壓降魔壓 -24！", "synergy");
-      showToast("🌲 松脂急救包！全免耗材・魔壓 -24", "synergy");
+      setWorkbenchAlert("🌲 塗抹北境精煉松脂：本單全牌免耗材，並立刻壓降魔壓 -24！", "synergy");
+      showToast("🌲 北境精煉松脂！免耗材・魔壓 -24", "synergy");
     } else if (cid === "mint_snuff") {
       const mRes = gainRichterMana(1, "薄荷鼻煙");
       const drawn = drawCards(2);
@@ -3136,12 +3133,11 @@
     saveState();
 
     const evScale = getEventScale(gameState.night);
-    const consScale = getConsumableScale(gameState.night);
     const snap10 = (v) => Math.max(10, Math.round(v / 10) * 10);
     const evMoney = {
       small: snap10(3 * evScale),
       med: snap10(5 * evScale),
-      bundle: Math.max(80, snap10(8 * consScale)),
+      bundle: Math.max(200, snap10(10 * evScale)),
       penalty: snap10(4 * evScale),
       jackpot: snap10(12 * evScale)
     };
@@ -4104,7 +4100,6 @@
         card.innerHTML = `
           <div class="cons-top">
             <span class="cons-name">${item.icon} ${item.name}</span>
-            <span class="cons-tag">${item.tag}</span>
           </div>
           <div class="cons-short">${item.short}</div>
         `;
