@@ -54,6 +54,10 @@
   const INTENTS = window.ITEM_INTENTS || {};
   const STARTER_DECK = window.STARTER_DECK_IDS || [];
   const CARDS = window.CRAFT_CARDS || {};
+  const DECK_REFINE = window.DECK_REFINE_CONFIG || { forgeCost: 120, trimCost: 100, minBaseDeckSize: 5 };
+  const OPENING_POLICIES = window.OPENING_POLICIES || [];
+  const COMMISSION_MODS = window.COMMISSION_MODS || [];
+  const WORKSHOP_ENDINGS = window.WORKSHOP_ENDINGS || [];
   const CONSUMABLES = window.WORKSHOP_CONSUMABLES || [];
   const RANDOM_EVENTS = window.RANDOM_EVENTS || [];
   const RICHTER_ACTIONS = window.RICHTER_ACTIONS || [];
@@ -165,7 +169,12 @@
   const nnQuotaTag = document.getElementById("nnQuotaTag");
   const nnSubtitle = document.getElementById("nnSubtitle");
   const nnDeckSummary = document.getElementById("nnDeckSummary");
+  const btnOpenDeckRefine = document.getElementById("btnOpenDeckRefine");
   const nnGoldGoalBadge = document.getElementById("nnGoldGoalBadge");
+  const neEndingBanner = document.getElementById("neEndingBanner");
+  const neEndingBadge = document.getElementById("neEndingBadge");
+  const neEndingTitle = document.getElementById("neEndingTitle");
+  const neEndingDesc = document.getElementById("neEndingDesc");
   const neUpkeepNote = document.getElementById("neUpkeepNote");
   const neInvestmentsGrid = document.getElementById("neInvestmentsGrid");
   const neMasterpieceCount = document.getElementById("neMasterpieceCount");
@@ -184,6 +193,7 @@
   const neBeltPreview = document.getElementById("neBeltPreview");
   const btnQuickGoShop = document.getElementById("btnQuickGoShop");
   const btnNextNight = document.getElementById("btnNextNight");
+  const btnNewRunFromEnd = document.getElementById("btnNewRunFromEnd");
   const btnBackToTitle = document.getElementById("btnBackToTitle");
 
   // Modals
@@ -208,6 +218,23 @@
   const evStory = document.getElementById("evStory");
   const evChoices = document.getElementById("evChoices");
 
+  const openingModal = document.getElementById("openingModal");
+  const openingGrid = document.getElementById("openingGrid");
+  const btnCancelOpening = document.getElementById("btnCancelOpening");
+
+  const commissionModal = document.getElementById("commissionModal");
+  const commEyebrow = document.getElementById("commEyebrow");
+  const commTitle = document.getElementById("commTitle");
+  const commStatusStrip = document.getElementById("commStatusStrip");
+  const commSub = document.getElementById("commSub");
+  const commGrid = document.getElementById("commGrid");
+
+  const deckRefineModal = document.getElementById("deckRefineModal");
+  const refineVaultPill = document.getElementById("refineVaultPill");
+  const btnCloseDeckRefine = document.getElementById("btnCloseDeckRefine");
+  const refineHint = document.getElementById("refineHint");
+  const deckRefineGrid = document.getElementById("deckRefineGrid");
+
   // Dialogue & Title & Log Elements
   const dialogueWrap = document.getElementById("dialogueWrap");
   const speakerTag = document.getElementById("speakerTag");
@@ -231,7 +258,7 @@
   const chroniclesBody = document.getElementById("chroniclesBody");
   const btnCloseLog = document.getElementById("btnCloseLog");
 
-  // Persistent Progression State (v6: Copper-Silver Economy + Paid Investments + Renown & Masterpieces)
+  // Persistent Progression State (v6 + v2.6: Copper-Silver + Deck Sculpting + Endings)
   let gameState = {
     night: 1,
     vault: CONFIG.startingVault,
@@ -240,6 +267,12 @@
     lanterns: CONFIG.maxLanterns || 2,
     investments: [],
     masterpieces: [],
+    unlockedEndings: [],
+    baseDeck: [...STARTER_DECK],
+    runRefineCount: 0,
+    runLegendCount: 0,
+    runBrokenCount: 0,
+    runOpeningId: "standard",
     goldMilestoneReached: false,
     ownedUpgrades: [],
     equippedUpgrades: [],
@@ -252,10 +285,12 @@
 
   // Runtime Session State
   let started = false;
-  let phase = "idle"; // 'nightIntro' | 'event' | 'intro' | 'workbench' | 'reaction' | 'chat' | 'vignette' | 'closure' | 'nightEnd'
+  let phase = "idle"; // 'nightIntro' | 'event' | 'commission' | 'intro' | 'workbench' | 'reaction' | 'chat' | 'vignette' | 'closure' | 'nightEnd'
   let currentNightCfg = null;
   let activeAmbiance = AMBIANCES.rain;
   let nightQueue = [];
+  let nightSlots = []; // [{ mode: 'direct', id } | { mode: 'choice', options: [{ id, mod }], chosen: null }]
+  let activeCommissionMod = null;
   let customerIdx = 0;
   let nightNet = 0;
   let lastNightUpkeepPaid = 0;
@@ -276,6 +311,9 @@
   let nightShopOfferIds = [];
   let nightConsumableOffers = [];
   let shopRerollUsed = false;
+  let nightDeckRefineUsed = false;
+  let pendingOpeningSound = true;
+  let lastRunEndingId = null;
   let nightDiscountId = null;
   let nightDiscountRate = PROB.caravanDiscountRate;
 
@@ -823,6 +861,138 @@
     saveState();
   }
 
+  function getBaseDeck() {
+    if (!Array.isArray(gameState.baseDeck) || gameState.baseDeck.length === 0) {
+      gameState.baseDeck = [...STARTER_DECK];
+    }
+    return gameState.baseDeck.filter((id) => Boolean(CARDS[id]));
+  }
+
+  function applyCommissionMod(baseCustomer, mod) {
+    if (!baseCustomer) return null;
+    if (!mod) return { ...baseCustomer };
+    const step = getPriceStep(baseCustomer.rarity);
+    const snap = (v) => Math.max(step, Math.round(v / step) * step);
+    const mult = mod.priceMult || 1;
+    const repMult = mod.repairMult || 1;
+    const nextTurns = Math.max(3, (baseCustomer.maxTurns || 4) + (mod.turnDelta || 0));
+    const nextPressure = Math.min(82, (baseCustomer.startPressure || 18) + (mod.startPressureDelta || 0));
+    return {
+      ...baseCustomer,
+      repairTarget: Math.round((baseCustomer.repairTarget || 40) * repMult),
+      maxTurns: nextTurns,
+      startPressure: nextPressure,
+      suggestPrice: mult !== 1 ? snap(baseCustomer.suggestPrice * mult) : baseCustomer.suggestPrice,
+      maxBudget: mult !== 1 ? snap(baseCustomer.maxBudget * mult) : baseCustomer.maxBudget,
+      minPrice: mult !== 1 ? snap(baseCustomer.minPrice * mult) : baseCustomer.minPrice,
+      maxPrice: mult !== 1 ? snap(baseCustomer.maxPrice * mult) : baseCustomer.maxPrice
+    };
+  }
+
+  function buildNightSlots(cfg, nightNum) {
+    const pool = Array.isArray(cfg.orderPool) && cfg.orderPool.length ? [...cfg.orderPool] : [...(cfg.orders || [])];
+    const modPool = COMMISSION_MODS.length ? shuffleArray(COMMISSION_MODS) : [];
+    const usedIds = new Set();
+    const pickUnique = (candidates) => {
+      const avail = candidates.filter((id) => CUSTOMERS[id] && !usedIds.has(id));
+      if (!avail.length) return null;
+      const picked = avail[Math.floor(Math.random() * avail.length)];
+      usedIds.add(picked);
+      return picked;
+    };
+
+    // Night 4 BOSS: Slot 0 direct opener, Slot 1 2-choice between remaining 2 BOSS relics, Slot 2 guaranteed finale!
+    if (cfg.finaleOrder && CUSTOMERS[cfg.finaleOrder]) {
+      usedIds.add(cfg.finaleOrder);
+      const nonFinale = pool.filter((id) => id !== cfg.finaleOrder);
+      const s0 = pickUnique(nonFinale) || nonFinale[0];
+      const optA = pickUnique(nonFinale);
+      const optB = pickUnique(nonFinale);
+      const slots = [{ mode: "direct", id: s0, chosen: null }];
+      if (optA && optB) {
+        slots.push({
+          mode: "choice",
+          options: [
+            { id: optA, mod: null },
+            { id: optB, mod: modPool[0] || null }
+          ],
+          chosen: null
+        });
+      } else if (optA) {
+        slots.push({ mode: "direct", id: optA, chosen: null });
+      }
+      slots.push({ mode: "direct", id: cfg.finaleOrder, chosen: null });
+      return slots;
+    }
+
+    // Night 1: Slot 0 picks from gentle low band, Slots 1 & 2 each offer Standard vs Special Contract!
+    if (nightNum === 1 && pool.length >= 5) {
+      const lowBand = pool.filter((id) => CUSTOMERS[id] && CUSTOMERS[id].suggestPrice <= 65);
+      const s0 = pickUnique(lowBand.length ? lowBand : pool);
+      const rest = pool.filter((id) => !usedIds.has(id));
+      const a1 = pickUnique(rest);
+      const b1 = pickUnique(pool.filter((id) => !usedIds.has(id) && (!a1 || CUSTOMERS[id].guestKey !== CUSTOMERS[a1].guestKey))) || pickUnique(pool);
+      const a2 = pickUnique(pool);
+      const b2 = pickUnique(pool.filter((id) => !usedIds.has(id) && (!a2 || CUSTOMERS[id].guestKey !== CUSTOMERS[a2].guestKey))) || pickUnique(pool);
+      const slots = [{ mode: "direct", id: s0, chosen: null }];
+      if (a1 && b1) {
+        slots.push({ mode: "choice", options: [{ id: a1, mod: null }, { id: b1, mod: modPool[0] || null }], chosen: null });
+      }
+      if (a2 && b2) {
+        slots.push({ mode: "choice", options: [{ id: a2, mod: null }, { id: b2, mod: modPool[1] || modPool[0] || null }], chosen: null });
+      }
+      return slots;
+    }
+
+    // Nights 2, 3 & Endless: Slot 0 direct opener + Slots 1 & 2 two-choice Commission Board (zero duplicates!)
+    const sourcePool = pool.length >= 5 ? pool : [...new Set([...pool, ...ENDLESS_POOL])];
+    const s0 = pickUnique(sourcePool);
+    const slots = [{ mode: "direct", id: s0, chosen: null }];
+    for (let s = 1; s <= 2; s++) {
+      const optA = pickUnique(sourcePool);
+      const optB =
+        pickUnique(sourcePool.filter((id) => !usedIds.has(id) && (!optA || CUSTOMERS[id].guestKey !== CUSTOMERS[optA].guestKey))) ||
+        pickUnique(sourcePool);
+      if (optA && optB) {
+        slots.push({
+          mode: "choice",
+          options: [
+            { id: optA, mod: null },
+            { id: optB, mod: modPool[(s - 1) % Math.max(1, modPool.length)] || null }
+          ],
+          chosen: null
+        });
+      } else if (optA) {
+        slots.push({ mode: "direct", id: optA, chosen: null });
+      }
+    }
+    return slots;
+  }
+
+  function evaluateAndUnlockRunEnding() {
+    if (!WORKSHOP_ENDINGS.length) return null;
+    if (!Array.isArray(gameState.unlockedEndings)) gameState.unlockedEndings = [];
+    const maxL = CONFIG.maxLanterns || 2;
+    const matched = [];
+    if ((gameState.lanterns || 0) === 1) matched.push("ending_lone_lantern");
+    if ((gameState.runLegendCount || 0) >= 1) matched.push("ending_legendary");
+    if (gameState.vault >= 3000 || gameState.goldMilestoneReached) matched.push("ending_rich_artisan");
+    if ((gameState.runRefineCount || 0) >= 3) matched.push("ending_sculpted_deck");
+    if ((gameState.lanterns || 0) >= maxL && (gameState.runBrokenCount || 0) === 0) matched.push("ending_steady_lantern");
+    matched.push("ending_contract_keeper");
+
+    // Prefer the highest-priority NEW ending the player qualified for so every replay feels rewarding!
+    const freshId = matched.find((id) => !gameState.unlockedEndings.includes(id));
+    const chosenId = freshId || matched[0];
+    const isNew = !gameState.unlockedEndings.includes(chosenId);
+    if (isNew) {
+      gameState.unlockedEndings.push(chosenId);
+    }
+    const endingObj = WORKSHOP_ENDINGS.find((e) => e.id === chosenId) || WORKSHOP_ENDINGS[WORKSHOP_ENDINGS.length - 1];
+    saveState();
+    return { ending: endingObj, isNew };
+  }
+
   function pickDistinctGuestOrders(poolIds, count, lockedGuests) {
     const shuffled = [...poolIds].sort(() => Math.random() - 0.5);
     const picked = [];
@@ -915,6 +1085,12 @@
       if (!Array.isArray(parsed.equippedUpgrades)) parsed.equippedUpgrades = [];
       if (!Array.isArray(parsed.investments)) parsed.investments = [];
       if (!Array.isArray(parsed.masterpieces)) parsed.masterpieces = [];
+      if (!Array.isArray(parsed.unlockedEndings)) parsed.unlockedEndings = [];
+      if (!Array.isArray(parsed.baseDeck) || parsed.baseDeck.length === 0) parsed.baseDeck = [...STARTER_DECK];
+      if (typeof parsed.runRefineCount !== "number") parsed.runRefineCount = 0;
+      if (typeof parsed.runLegendCount !== "number") parsed.runLegendCount = 0;
+      if (typeof parsed.runBrokenCount !== "number") parsed.runBrokenCount = 0;
+      if (typeof parsed.runOpeningId !== "string") parsed.runOpeningId = "standard";
       if (!Array.isArray(parsed.seenMilestones)) parsed.seenMilestones = [];
       if (!Array.isArray(parsed.consumables)) parsed.consumables = [];
       if (!Array.isArray(parsed.seenEventIds)) parsed.seenEventIds = [];
@@ -948,8 +1124,10 @@
       const maxL = CONFIG.maxLanterns || 2;
       const lanterns = typeof saved.lanterns === "number" ? Math.min(maxL, saved.lanterns) : maxL;
       const mpCount = (saved.masterpieces || []).length;
+      const endCount = (saved.unlockedEndings || []).length;
       const mpNote = mpCount > 0 ? ` ｜ 名作 ${mpCount} 件` : "";
-      titleSaveSummary.textContent = `存檔進度：第 ${saved.night} 夜 ｜ 夜燈 ${lanterns}/${maxL} ｜ 金庫 ${formatVaultDisplay(saved.vault)} ｜ 匠譽 ✦${saved.renown || 0} ｜ 器具 ${saved.ownedUpgrades.length}/${UPGRADES.length}${mpNote}`;
+      const endNote = endCount > 0 ? ` ｜ 結局 ${endCount}/${WORKSHOP_ENDINGS.length || 6}` : "";
+      titleSaveSummary.textContent = `存檔進度：第 ${saved.night} 夜 ｜ 夜燈 ${lanterns}/${maxL} ｜ 金庫 ${formatVaultDisplay(saved.vault)} ｜ 匠譽 ✦${saved.renown || 0} ｜ 器具 ${saved.ownedUpgrades.length}/${UPGRADES.length}${mpNote}${endNote}`;
       titleSaveSummary.classList.remove("hidden");
       btnContinueSound.classList.remove("hidden");
       btnResetSave.classList.remove("hidden");
@@ -1672,7 +1850,7 @@
   }
 
   function buildOrderDeck() {
-    const ids = [...STARTER_DECK];
+    const ids = [...getBaseDeck()];
     gameState.equippedUpgrades.forEach((upgId) => {
       const upg = getUpgradeById(upgId);
       if (upg && upg.grantCard && CARDS[upg.grantCard]) {
@@ -1776,6 +1954,7 @@
     gameState.vault += net; // 真實扣款（可陷入負債赤字！）
     nightNet += net;
     nightBrokenCount += 1;
+    gameState.runBrokenCount = (gameState.runBrokenCount || 0) + 1;
 
     const remLanterns = changeLanterns(-1, `魔壓爆裂損毀「${brokenItem.itemName}」`);
     saveState();
@@ -1817,6 +1996,7 @@
     gameState.vault += net; // 真實扣款（可陷入負債赤字！）
     nightNet += net;
     nightBrokenCount += 1;
+    gameState.runBrokenCount = (gameState.runBrokenCount || 0) + 1;
 
     const remLanterns = changeLanterns(-1, `工期逾時未能完修「${timedOutItem.itemName}」`);
     saveState();
@@ -1906,15 +2086,19 @@
       msg = dealChance === 100 ? "手藝與誠意打動客人，爽快成交！" : "有點貴……有風險嫌貴棄單。";
     }
 
-    // 乾淨白話算式：報價 + 成色心意 (+ 舊識/餘料約) - 耗材 = 淨利（砍除一切隱形碎詞條！）
+    // 乾淨白話算式：報價 + 成色心意 (+ 舊識/餘料約/講究特約) - 耗材 = 淨利
     const qualityBonus = Math.round(currentPrice * Math.max(0, qTier.multiplier - 1));
     const bondBonus = isOldFriend ? calcPctValue(10, 5) : 0;
     const eventPctBonus =
       nightEventBuff && nightEventBuff.orderBonusPct
         ? calcPctValue(nightEventBuff.orderBonusPct, 5)
         : 0;
+    const commArtisanBonus =
+      activeCommissionMod && activeCommissionMod.masterworkBonusPct && qTier.id !== "standard"
+        ? calcPctValue(activeCommissionMod.masterworkBonusPct, 5)
+        : 0;
 
-    const totalBonus = qualityBonus + bondBonus + eventPctBonus;
+    const totalBonus = qualityBonus + bondBonus + eventPctBonus + commArtisanBonus;
     const estNet = currentPrice + totalBonus - materialSpent;
     return {
       isRepaired,
@@ -1925,7 +2109,7 @@
       msg,
       dealChance,
       qualityBonus,
-      otherBonus: bondBonus + eventPctBonus,
+      otherBonus: bondBonus + eventPctBonus + commArtisanBonus,
       totalBonus,
       estNet
     };
@@ -2013,6 +2197,9 @@
     if (sealWaxActive) parts.push(`<span class="buff-pill">🕯️ 封蠟 +15%預算</span>`);
     if (nightEventBuff && nightEventBuff.label) {
       parts.push(`<span class="buff-pill">🌟 ${nightEventBuff.label}</span>`);
+    }
+    if (activeCommissionMod) {
+      parts.push(`<span class="buff-pill" title="${activeCommissionMod.riskText} → ${activeCommissionMod.rewardText}">📋 特約：${activeCommissionMod.icon} ${activeCommissionMod.name}（${activeCommissionMod.rewardText}）</span>`);
     }
 
     if (parts.length === 0) {
@@ -2159,6 +2346,7 @@
       btn.className =
         `craft-card-btn type-${card.type || "repair"}` +
         (card.fromEquip ? " is-equip-card" : "") +
+        (card.forged ? " forged-card" : "") +
         (entry.frozen ? " is-frozen" : "") +
         (isBoosted && canPlay ? " is-boosted" : "");
       btn.disabled = !canPlay;
@@ -2168,7 +2356,7 @@
       const energyLabel = entry.frozen ? `❄️ ${effEnergy}⚡` : `${effEnergy}⚡`;
       const matLabel = effMat === 0 ? "免費" : `-${formatMoneyShort(effMat)}`;
       const liveDesc = describeCardLive(card, entry);
-      const equipNote = card.fromEquip ? "✦ 器具牌" : "";
+      const equipNote = card.fromEquip ? "✦ 器具牌" : card.forged ? "⚒️ 精煉+" : "";
 
       btn.innerHTML = `
         <div class="cc-top">
@@ -2981,6 +3169,7 @@
       const renownGain = ev.qTier.renownGain || 0;
       if (ev.qTier.id === "legendary") {
         nightMasterworks += 1;
+        gameState.runLegendCount = (gameState.runLegendCount || 0) + 1;
         gameState.renown = (gameState.renown || 0) + renownGain;
         const originLabel = orderSerendipityLegend ? "高壓機緣" : "極致鍛鍊";
         recordMasterpiece({
@@ -3032,17 +3221,42 @@
         reactionLine = ev.mood === "happy" ? activeCustomer.reactHappy : activeCustomer.reactTense;
       }
 
+      // 特約委託額外結算回饋（緊迫贈耗品 / 講究額外匠譽 / 魔力回饋）
+      let commBonusNote = "";
+      if (activeCommissionMod) {
+        if (activeCommissionMod.grantConsumable) {
+          const cid = pickRandomConsumableId();
+          const cObj = getConsumableById(cid);
+          const cRes = addConsumable(cid, true);
+          if (cRes === true && cObj) {
+            commBonusNote += `｜特約贈禮 ${cObj.icon}${cObj.name}`;
+          } else if (cRes && cRes.overflowCash) {
+            commBonusNote += `｜特約折禮 +${formatMoneyShort(cRes.overflowCash)}`;
+          }
+        }
+        if (activeCommissionMod.masterworkExtraRenown && ev.qTier.id !== "standard") {
+          gameState.renown = (gameState.renown || 0) + activeCommissionMod.masterworkExtraRenown;
+          commBonusNote += `｜講究特約 匠譽 +${activeCommissionMod.masterworkExtraRenown}`;
+        }
+        if (activeCommissionMod.grantMana) {
+          const mRes = gainRichterMana(activeCommissionMod.grantMana, "特約魔力回饋", { silentToast: true });
+          if (mRes.gained > 0) {
+            commBonusNote += `｜特約回魔 +${mRes.gained} ◆`;
+          }
+        }
+      }
+
       gameState.repairedCount += 1;
       SoundEngine.playSfx("coin");
       const tierStr = ev.qTier.id !== "standard" ? `｜${ev.qTier.label}` : isRoughContract ? "｜履約完修" : "";
       const toastMsg = isHighPriceWin
-        ? `高價成交（${ev.dealChance}%）！${formatSignedMoney(net)}${tierStr}${qualityGiftNote}`
-        : `${formatSignedMoney(net)}${tierStr}${qualityGiftNote}`;
-      showToast(toastMsg, ev.qTier.id !== "standard" || isHighPriceWin ? "synergy" : "");
+        ? `高價成交（${ev.dealChance}%）！${formatSignedMoney(net)}${tierStr}${qualityGiftNote}${commBonusNote}`
+        : `${formatSignedMoney(net)}${tierStr}${qualityGiftNote}${commBonusNote}`;
+      showToast(toastMsg, ev.qTier.id !== "standard" || isHighPriceWin || commBonusNote ? "synergy" : "");
       historyLog.push({
         type: "choice",
         speaker: `收銀完成｜${activeCustomer.guestName}`,
-        text: `${activeCustomer.itemName}（${ev.qTier.label}${isRoughContract ? "・略粗" : ""} ‧ 報價 ${formatMoneyShort(currentPrice)}${ev.totalBonus > 0 ? ` + 心意 ${formatMoneyShort(ev.totalBonus)}` : ""} - 耗材 ${formatMoneyShort(materialSpent)} → 淨利 ${formatSignedMoney(net)}${qualityGiftNote}）`
+        text: `${activeCustomer.itemName}（${ev.qTier.label}${isRoughContract ? "・略粗" : ""} ‧ 報價 ${formatMoneyShort(currentPrice)}${ev.totalBonus > 0 ? ` + 心意 ${formatMoneyShort(ev.totalBonus)}` : ""} - 耗材 ${formatMoneyShort(materialSpent)} → 淨利 ${formatSignedMoney(net)}${qualityGiftNote}${commBonusNote}）`
       });
     }
 
@@ -3070,7 +3284,9 @@
   function startNight(nightNum) {
     gameState.night = nightNum;
     currentNightCfg = getNightConfig(nightNum);
-    nightQueue = [...currentNightCfg.orders];
+    nightSlots = buildNightSlots(currentNightCfg, nightNum);
+    nightQueue = nightSlots.map((s) => (s.mode === "direct" ? s.id : s.options[0].id));
+    activeCommissionMod = null;
     customerIdx = 0;
     nightNet = 0;
     lastNightUpkeepPaid = 0;
@@ -3097,6 +3313,9 @@
     nightEndOverlay.classList.remove("active");
     closureModal.classList.add("hidden");
     if (eventModal) eventModal.classList.add("hidden");
+    if (openingModal) openingModal.classList.add("hidden");
+    if (commissionModal) commissionModal.classList.add("hidden");
+    if (deckRefineModal) deckRefineModal.classList.add("hidden");
     hudBar.classList.remove("hidden");
     dialogueWrap.classList.remove("hidden");
 
@@ -3373,25 +3592,129 @@
     presentCurrentCustomer();
   }
 
-  function presentCurrentCustomer() {
+  function openCommissionModal(slot) {
+    if (!commissionModal || !commGrid || !slot || !slot.options || slot.options.length < 2) {
+      const fallbackId = slot && slot.options && slot.options[0] ? slot.options[0].id : nightQueue[customerIdx];
+      enterCustomerIntro(CUSTOMERS[fallbackId], null);
+      return;
+    }
+    phase = "commission";
     hideEpicBanner();
-    const custId = nightQueue[customerIdx];
-    const customer = CUSTOMERS[custId];
+    updateChatButtonVisibility();
+    refreshHud();
+
+    const total = Math.max(1, nightSlots.length);
+    if (commEyebrow) commEyebrow.textContent = `NIGHT ${String(gameState.night).padStart(2, "0")} // 第 ${customerIdx + 1} / ${total} 單・櫃檯委託抉擇`;
+    if (commTitle) commTitle.textContent = "櫃檯擺著兩份委託，今晚想接哪一單？";
+    if (commStatusStrip) {
+      const maxL = CONFIG.maxLanterns || 2;
+      const curL = typeof gameState.lanterns === "number" ? gameState.lanterns : maxL;
+      const quota = currentNightCfg ? currentNightCfg.quota : 150;
+      commStatusStrip.innerHTML = `
+        <span class="comm-stat-pill">🏮 夜燈 ${curL}/${maxL}</span>
+        <span class="comm-stat-pill">◆ 魔力 ${richterMana}/${richterMaxMana}</span>
+        <span class="comm-stat-pill">💰 ${formatMoneyShort(nightNet)} / ${formatMoneyShort(quota)}</span>
+      `;
+    }
+
+    commGrid.innerHTML = "";
+    slot.options.forEach((opt, optIdx) => {
+      const baseCust = CUSTOMERS[opt.id];
+      if (!baseCust) return;
+      const preview = applyCommissionMod(baseCust, opt.mod);
+      const isSpecial = Boolean(opt.mod);
+      const firstIntentId = Array.isArray(preview.intents) && preview.intents[0] ? preview.intents[0] : "overload_light";
+      const firstIntent = INTENTS[firstIntentId] || INTENTS.overload_light;
+      const itemImg = preview.itemArt || ASSETS.item_wood_staff || "";
+      const signboardMult = hasInvestment("grand_signboard") ? 1.2 : 1;
+      const displaySuggest = Math.round((preview.suggestPrice * signboardMult) / 10) * 10;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "comm-opt-card" + (isSpecial ? " special" : "");
+      btn.dataset.commIdx = String(optIdx);
+      btn.dataset.commKind = isSpecial ? "special" : "standard";
+
+      const clauseHtml = isSpecial
+        ? `<div class="comm-clause-box"><strong>${opt.mod.icon} 特約【${opt.mod.name}】</strong>：${opt.mod.riskText} → <strong>${opt.mod.rewardText}</strong></div>`
+        : `<div class="comm-clause-box normal">📋 <strong>常規契約</strong>：無額外附加條件，適合穩健收銀與保守控壓。</div>`;
+
+      btn.innerHTML = `
+        <div class="comm-card-top">
+          <span class="comm-kind-pill">${isSpecial ? `${opt.mod.icon} 特約委託` : "📋 標準委託"}</span>
+          <span class="comm-price-pill">預估 ${formatMoney(displaySuggest)}</span>
+        </div>
+        <div class="comm-item-row">
+          <img class="comm-thumb" src="${itemImg}" alt="${preview.itemName}" />
+          <div class="comm-item-meta">
+            <span class="comm-guest">${preview.guestName}</span>
+            <strong class="comm-item-name">${preview.itemName}</strong>
+          </div>
+        </div>
+        <div class="comm-stats-grid">
+          <div class="comm-stat-box">🔧 修復 ${preview.repairTarget}</div>
+          <div class="comm-stat-box">⏳ 工期 ${preview.maxTurns} 回</div>
+          <div class="comm-stat-box">🔥 初壓 ${preview.startPressure}</div>
+        </div>
+        <div class="comm-intent-line">首回反動：${firstIntent.icon} ${firstIntent.name}（${firstIntent.short}）</div>
+        ${clauseHtml}
+        <div class="comm-cta-line">${isSpecial ? "接下特約委託 →" : "接下標準委託 →"}</div>
+      `;
+
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        slot.chosen = opt;
+        nightQueue[customerIdx] = opt.id;
+        commissionModal.classList.add("hidden");
+        SoundEngine.playSfx("tick");
+        historyLog.push({
+          type: "choice",
+          speaker: "櫃檯接單",
+          text: isSpecial
+            ? `接下特約委託【${opt.mod.icon} ${opt.mod.name}】：${preview.guestName}「${preview.itemName}」（${opt.mod.riskText} → ${opt.mod.rewardText}）`
+            : `接下標準委託：${preview.guestName}「${preview.itemName}」`
+        });
+        enterCustomerIntro(preview, opt.mod);
+      });
+      commGrid.appendChild(btn);
+    });
+
+    commissionModal.classList.remove("hidden");
+  }
+
+  function enterCustomerIntro(customer, mod) {
     if (!customer) {
       checkEndOfNightVignette();
       return;
     }
-
     activeCustomer = customer;
+    activeCommissionMod = mod || null;
     chattedThisVisit = false;
     lastOrderSucceeded = false;
     phase = "intro";
     refreshHud();
     SoundEngine.playSfx("bell");
     const bondTag = isGuestEpicComplete(customer.guestKey) ? " ‧ ✦舊識" : "";
+    const modTag = activeCommissionMod ? ` ‧ ${activeCommissionMod.icon}${activeCommissionMod.name}` : "";
     applyPortraits("richter_dim", customer.guestKey);
-    showDialogueLine(`${customer.guestName}${bondTag}`, customer.introLine);
+    showDialogueLine(`${customer.guestName}${bondTag}${modTag}`, customer.introLine);
     updateChatButtonVisibility();
+  }
+
+  function presentCurrentCustomer() {
+    hideEpicBanner();
+    const slot = nightSlots[customerIdx];
+    if (!slot) {
+      checkEndOfNightVignette();
+      return;
+    }
+    if (slot.mode === "choice" && !slot.chosen) {
+      openCommissionModal(slot);
+      return;
+    }
+    const picked = slot.chosen || { id: slot.id, mod: null };
+    const baseCustomer = CUSTOMERS[picked.id];
+    enterCustomerIntro(applyCommissionMod(baseCustomer, picked.mod), picked.mod);
   }
 
   function startGuestChat() {
@@ -3611,11 +3934,44 @@
   function renderMasterpiecesInto(targetEl) {
     if (!targetEl) return;
     const list = Array.isArray(gameState.masterpieces) ? gameState.masterpieces : [];
-    if (neMasterpieceCount) neMasterpieceCount.textContent = `${list.length} 件留念`;
-    if (tabLogMasterpieces) tabLogMasterpieces.textContent = `🏆 名作錄（${list.length}）`;
+    const unlockedEnds = Array.isArray(gameState.unlockedEndings) ? gameState.unlockedEndings : [];
+    if (neMasterpieceCount) neMasterpieceCount.textContent = `${list.length} 件名作 ‧ ${unlockedEnds.length}/${WORKSHOP_ENDINGS.length} 結局`;
+    if (tabLogMasterpieces) tabLogMasterpieces.textContent = `🏆 名作與結局（${list.length}）`;
     targetEl.innerHTML = "";
+
+    // 1. Collectible 4-Night Workshop Endings Shelf
+    if (WORKSHOP_ENDINGS.length > 0) {
+      const shelf = document.createElement("div");
+      shelf.className = "endings-shelf";
+      shelf.innerHTML = `
+        <div class="endings-shelf-head">
+          <span>🏅 奧伊薩斯特工坊結局收藏（突破第 4 夜解鎖，跨輪永久留存）</span>
+          <span>${unlockedEnds.length} / ${WORKSHOP_ENDINGS.length}</span>
+        </div>
+      `;
+      const row = document.createElement("div");
+      row.className = "endings-chip-row";
+      WORKSHOP_ENDINGS.forEach((endObj) => {
+        const isUnl = unlockedEnds.includes(endObj.id);
+        const chip = document.createElement("div");
+        chip.className = "ending-chip" + (isUnl ? " unlocked" : "");
+        chip.title = isUnl ? endObj.epilogue : `達成條件：${endObj.condition}`;
+        chip.innerHTML = `
+          <span class="ending-chip-name">${isUnl ? `${endObj.icon} ${endObj.title}` : "🔒 ？？？"}</span>
+          <span class="ending-chip-cond">${endObj.condition}</span>
+        `;
+        row.appendChild(chip);
+      });
+      shelf.appendChild(row);
+      targetEl.appendChild(shelf);
+    }
+
+    // 2. Permanent Masterpieces List
     if (list.length === 0) {
-      targetEl.innerHTML = `<div class="mp-empty">尚未留下名作紀錄——當你在案頭以鍛鍊或高壓機緣雕琢出「✦ 逸品」或「✧ 傳世」時，將永久銘刻於此。</div>`;
+      const empty = document.createElement("div");
+      empty.className = "mp-empty";
+      empty.textContent = "尚未留下名作紀錄——當你在案頭以鍛鍊或高壓機緣雕琢出「✦ 逸品」或「✧ 傳世」時，將永久銘刻於此。";
+      targetEl.appendChild(empty);
       return;
     }
     list.forEach((mp) => {
@@ -3709,6 +4065,141 @@
     renderLoadoutAndUpgrades();
   }
 
+  function describeStaticCardNumbers(card) {
+    if (!card) return "";
+    const parts = [];
+    if (card.repair) parts.push(`修 ${card.repair > 0 ? `+${card.repair}` : card.repair}`);
+    if (card.pressure) parts.push(`壓 ${card.pressure > 0 ? `+${card.pressure}` : card.pressure}`);
+    if (card.purity) parts.push(`成色 ${card.purity > 0 ? `+${card.purity}` : card.purity}`);
+    if (card.draw) parts.push(`抽 ${card.draw} 牌`);
+    return parts.join(" ‧ ");
+  }
+
+  function closeDeckRefineModal() {
+    if (deckRefineModal) deckRefineModal.classList.add("hidden");
+  }
+
+  function refineBaseCard(deckIdx, action) {
+    if (nightDeckRefineUsed) return;
+    const base = getBaseDeck();
+    if (deckIdx < 0 || deckIdx >= base.length) return;
+    const card = getCardById(base[deckIdx]);
+    if (!card) return;
+
+    if (action === "forge") {
+      const nextId = card.upgradeTo;
+      const nextCard = nextId ? getCardById(nextId) : null;
+      const cost = DECK_REFINE.forgeCost || 120;
+      if (!nextCard || gameState.vault < cost) return;
+      gameState.vault -= cost;
+      base[deckIdx] = nextId;
+      gameState.baseDeck = base;
+      gameState.runRefineCount = (gameState.runRefineCount || 0) + 1;
+      nightDeckRefineUsed = true;
+      saveState();
+      SoundEngine.playSfx("rune");
+      flashRune();
+      showToast(`⚒️ 鍛打精煉完成！【${card.name}】→【${nextCard.name}】`, "synergy");
+      historyLog.push({
+        type: "choice",
+        speaker: "工坊牌庫鍛打",
+        text: `花費 ${formatMoney(cost)} 將【${card.name}】鍛打精煉為【${nextCard.name}】（${describeStaticCardNumbers(nextCard)}）`
+      });
+    } else if (action === "trim") {
+      const cost = DECK_REFINE.trimCost || 100;
+      const minSize = DECK_REFINE.minBaseDeckSize || 5;
+      if (base.length <= minSize || gameState.vault < cost) return;
+      gameState.vault -= cost;
+      base.splice(deckIdx, 1);
+      gameState.baseDeck = base;
+      gameState.runRefineCount = (gameState.runRefineCount || 0) + 1;
+      nightDeckRefineUsed = true;
+      saveState();
+      SoundEngine.playSfx("tap");
+      showToast(`🗑️ 已汰除【${card.name}】！基礎牌庫縮減至 ${base.length} 張`, "synergy");
+      historyLog.push({
+        type: "choice",
+        speaker: "工坊牌庫汰除",
+        text: `花費 ${formatMoney(cost)} 將【${card.name}】移出本輪牌庫（基礎牌剩 ${base.length} 張）`
+      });
+    }
+    closeDeckRefineModal();
+    renderLoadoutAndUpgrades();
+  }
+
+  function openDeckRefineModal() {
+    if (!deckRefineModal || !deckRefineGrid) return;
+    if (nightDeckRefineUsed) return;
+    const base = getBaseDeck();
+    const forgeCost = DECK_REFINE.forgeCost || 120;
+    const trimCost = DECK_REFINE.trimCost || 100;
+    const minSize = DECK_REFINE.minBaseDeckSize || 5;
+
+    if (refineVaultPill) refineVaultPill.textContent = `金庫：${formatVaultDisplay(gameState.vault)} ｜ 基礎牌 ${base.length} 張`;
+    if (refineHint) {
+      refineHint.textContent = `⚒️ 鍛打精煉（${formatMoney(forgeCost)}）：升級基礎牌為強化 + 版；🗑️ 汰除移出（${formatMoney(trimCost)}）：永久移出本輪牌庫（最少留 ${minSize} 張），讓器具牌更常抽到！`;
+    }
+
+    deckRefineGrid.innerHTML = "";
+    // 依牌種分組顯示（顯示持有張數 ×N），避免 10 張重複清單溢出，且鍛打/汰除單張後自動拆列！
+    const grouped = [];
+    const seenMap = new Map();
+    base.forEach((cardId, idx) => {
+      if (seenMap.has(cardId)) {
+        seenMap.get(cardId).count += 1;
+      } else {
+        const entry = { cardId, firstIdx: idx, count: 1 };
+        seenMap.set(cardId, entry);
+        grouped.push(entry);
+      }
+    });
+
+    grouped.forEach(({ cardId, firstIdx, count }) => {
+      const card = getCardById(cardId);
+      if (!card) return;
+      const nextCard = card.upgradeTo ? getCardById(card.upgradeTo) : null;
+      const canForge = Boolean(nextCard) && gameState.vault >= forgeCost;
+      const canTrim = base.length > minSize && gameState.vault >= trimCost;
+      const row = document.createElement("div");
+      row.className = `refine-row-card type-${card.type || "repair"}` + (card.forged ? " is-forged" : "");
+      row.dataset.refineIdx = String(firstIdx);
+
+      const nextLine = nextCard
+        ? `<div class="refine-card-next">→ 精煉後：${describeStaticCardNumbers(nextCard)}</div>`
+        : `<div class="refine-card-next">✓ 已達鍛打精煉上限</div>`;
+
+      row.innerHTML = `
+        <div class="refine-card-top">
+          <span class="refine-card-name">${card.icon} ${card.name}<span class="refine-count-badge">×${count}</span></span>
+          <span class="refine-card-cost">${card.energy}⚡</span>
+        </div>
+        <div class="refine-card-eff">目前：${describeStaticCardNumbers(card)}</div>
+        ${nextLine}
+        <div class="refine-card-btns">
+          <button type="button" class="refine-act-btn forge" data-act="forge" ${canForge ? "" : "disabled"}>${nextCard ? `⚒️ 鍛打 1 張（${formatMoneyShort(forgeCost)}）` : "✓ 已精煉"}</button>
+          <button type="button" class="refine-act-btn trim" data-act="trim" ${canTrim ? "" : "disabled"}>${base.length <= minSize ? `下限 ${minSize} 張` : `🗑️ 汰除 1 張（${formatMoneyShort(trimCost)}）`}</button>
+        </div>
+      `;
+      const fBtn = row.querySelector('[data-act="forge"]');
+      const tBtn = row.querySelector('[data-act="trim"]');
+      if (fBtn) {
+        fBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          refineBaseCard(firstIdx, "forge");
+        });
+      }
+      if (tBtn) {
+        tBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          refineBaseCard(firstIdx, "trim");
+        });
+      }
+      deckRefineGrid.appendChild(row);
+    });
+
+    deckRefineModal.classList.remove("hidden");
+  }
+
   function renderNightEndOverviewTab() {
     const nextCfg = getNightConfig(nextNightToPlay);
     const nextAmb = getAmbianceById(nextCfg.ambiance || "rain");
@@ -3720,6 +4211,8 @@
     }
     if (nnSubtitle) nnSubtitle.textContent = nextCfg.subtitle;
 
+    const baseList = getBaseDeck();
+    const forgedCount = baseList.filter((id) => CARDS[id] && CARDS[id].forged).length;
     const eqCards = gameState.equippedUpgrades
       .map((id) => {
         const upg = getUpgradeById(id);
@@ -3727,12 +4220,21 @@
         return c ? `${c.icon}${c.name}` : "";
       })
       .filter(Boolean);
-    const totalDeck = STARTER_DECK.length + eqCards.length;
+    const totalDeck = baseList.length + eqCards.length;
+    const forgeTag = forgedCount > 0 ? `（含 ${forgedCount} 張精煉+）` : "";
     if (nnDeckSummary) {
       nnDeckSummary.textContent =
         eqCards.length > 0
-          ? `🃏 出戰牌庫（${totalDeck} 張）：基礎 ${STARTER_DECK.length} 張 ＋ 器具牌（${eqCards.join("、")}）`
-          : `🃏 出戰牌庫（${totalDeck} 張）：基礎 ${STARTER_DECK.length} 張（前往「🧰 器具與秘藥」添購上陣）`;
+          ? `🃏 出戰牌庫（${totalDeck} 張）：基礎 ${baseList.length} 張${forgeTag} ＋ 器具牌（${eqCards.join("、")}）`
+          : `🃏 出戰牌庫（${totalDeck} 張）：基礎 ${baseList.length} 張${forgeTag}（可整理瘦身或至商隊添購器具）`;
+    }
+
+    if (btnOpenDeckRefine) {
+      btnOpenDeckRefine.disabled = nightDeckRefineUsed;
+      btnOpenDeckRefine.classList.toggle("used", nightDeckRefineUsed);
+      btnOpenDeckRefine.textContent = nightDeckRefineUsed
+        ? "✓ 今夜已完成牌庫整理"
+        : "🔨 整理基礎牌庫（1 次）";
     }
 
     if (nnGoldGoalBadge) {
@@ -3835,10 +4337,34 @@
       ? `▶ 挑戰第 ${nextNightToPlay} 夜（目標 ${formatMoney(nextCfg.quota)}）`
       : `↻ 調整器具牌組・重戰第 ${gameState.night} 夜`;
 
+    // 第 4 夜突破：頒發奧伊薩斯特工坊結局卡片並顯示「開啟下一輪新方針」重玩鈕！
+    lastRunEndingId = null;
+    if (passed && gameState.night === 4) {
+      const endRes = evaluateAndUnlockRunEnding();
+      if (endRes && endRes.ending && neEndingBanner) {
+        lastRunEndingId = endRes.ending.id;
+        if (neEndingBadge) neEndingBadge.textContent = `${endRes.ending.badge}${endRes.isNew ? " ‧ NEW!" : ""}`;
+        if (neEndingTitle) neEndingTitle.textContent = `${endRes.ending.icon} ${endRes.ending.title}`;
+        if (neEndingDesc) neEndingDesc.textContent = endRes.ending.epilogue;
+        neEndingBanner.classList.remove("hidden");
+        historyLog.push({
+          type: "choice",
+          speaker: "🏅 工坊結局達成",
+          text: `解鎖結局【${endRes.ending.icon} ${endRes.ending.title}】— ${endRes.ending.condition}`
+        });
+      }
+    } else if (neEndingBanner) {
+      neEndingBanner.classList.add("hidden");
+    }
+    if (btnNewRunFromEnd) {
+      btnNewRunFromEnd.classList.toggle("hidden", !(passed && gameState.night >= 4));
+    }
+
     nightDiscountRate = PROB.caravanDiscountRate;
     saveState();
 
     shopRerollUsed = false;
+    nightDeckRefineUsed = false;
     rollSerendipitousShopOffers();
     renderLoadoutAndUpgrades();
     setNightEndTab("prep");
@@ -4150,13 +4676,23 @@
   }
 
   function advanceStage() {
-    if (!started || phase === "workbench" || phase === "nightEnd" || phase === "closure" || phase === "event") {
+    if (
+      !started ||
+      phase === "workbench" ||
+      phase === "nightEnd" ||
+      phase === "closure" ||
+      phase === "event" ||
+      phase === "commission"
+    ) {
       return;
     }
     if (!logModal.classList.contains("hidden")) return;
     if (!itemCardModal.classList.contains("hidden")) return;
     if (!closureModal.classList.contains("hidden")) return;
     if (eventModal && !eventModal.classList.contains("hidden")) return;
+    if (openingModal && !openingModal.classList.contains("hidden")) return;
+    if (commissionModal && !commissionModal.classList.contains("hidden")) return;
+    if (deckRefineModal && !deckRefineModal.classList.contains("hidden")) return;
 
     if (isTyping) {
       finishTypingNow();
@@ -4191,39 +4727,125 @@
   // ==========================================================================
   // Session Control, Ledger & Guest Chronicles Notebook
   // ==========================================================================
-  function startGameSession(useExistingSave, withSound) {
-    if (useExistingSave) {
-      const saved = loadState();
-      if (saved) gameState = saved;
-    } else {
-      const prevSaved = loadState();
-      const carryMasterpieces = prevSaved && Array.isArray(prevSaved.masterpieces) ? prevSaved.masterpieces : [];
-      const carryChronicles = prevSaved && prevSaved.guestChronicles ? prevSaved.guestChronicles : {};
-      gameState = {
-        night: 1,
-        vault: CONFIG.startingVault,
-        repairedCount: 0,
-        renown: 0,
-        lanterns: CONFIG.maxLanterns || 2,
-        investments: [],
-        masterpieces: carryMasterpieces,
-        goldMilestoneReached: false,
-        ownedUpgrades: [],
-        equippedUpgrades: [],
-        seenMilestones: [],
-        guestChronicles: carryChronicles,
-        consumables: [],
-        seenEventIds: [],
-        legacyRuns: 1
-      };
-      saveState();
+  function openOpeningModal(withSound) {
+    pendingOpeningSound = Boolean(withSound);
+    if (!openingModal || !openingGrid || !OPENING_POLICIES.length) {
+      launchNewRunWithPolicy("standard", pendingOpeningSound);
+      return;
     }
+    openingGrid.innerHTML = "";
+    OPENING_POLICIES.forEach((pol) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "opening-opt-btn";
+      btn.dataset.openingId = pol.id;
+      btn.innerHTML = `
+        <div class="opening-opt-top">
+          <span class="opening-opt-name">${pol.icon} ${pol.name}</span>
+          <span class="opening-opt-tag">${pol.tag}</span>
+        </div>
+        <div class="opening-opt-summary">${pol.summary}</div>
+        <div class="opening-opt-desc">${pol.desc}</div>
+      `;
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openingModal.classList.add("hidden");
+        launchNewRunWithPolicy(pol.id, pendingOpeningSound);
+      });
+      openingGrid.appendChild(btn);
+    });
+    closureModal.classList.add("hidden");
+    nightEndOverlay.classList.remove("active");
+    openingModal.classList.remove("hidden");
+  }
+
+  function launchNewRunWithPolicy(policyId, withSound) {
+    const prevSaved = loadState();
+    const carryMasterpieces = prevSaved && Array.isArray(prevSaved.masterpieces) ? prevSaved.masterpieces : [];
+    const carryChronicles = prevSaved && prevSaved.guestChronicles ? prevSaved.guestChronicles : {};
+    const carryEndings = prevSaved && Array.isArray(prevSaved.unlockedEndings) ? prevSaved.unlockedEndings : [];
+    const nextRun = prevSaved && typeof prevSaved.legacyRuns === "number" ? prevSaved.legacyRuns + 1 : 1;
+
+    const freshBaseDeck = [...STARTER_DECK];
+    let startVault = CONFIG.startingVault;
+    const startOwned = [];
+    const startEquipped = [];
+    const startConsumables = [];
+    let policyToast = "";
+
+    if (policyId === "old_crate") {
+      startVault = 10;
+      const nTools = UPGRADES.filter((u) => u.rarity === "n");
+      if (nTools.length) {
+        const pick = nTools[Math.floor(Math.random() * nTools.length)];
+        startOwned.push(pick.id);
+        startEquipped.push(pick.id);
+        policyToast = `🧰 舊箱尋寶開業！帶著【${pick.name}】上陣，金庫 10 銅起步`;
+      }
+    } else if (policyId === "patron_advance") {
+      startVault = 150;
+      const idx = freshBaseDeck.indexOf("mana_tune");
+      if (idx >= 0) freshBaseDeck.splice(idx, 1);
+      policyToast = "📜 熟客預付週轉！帶著 1 銀 50 銅起步（牌庫 9 張，少 1 張逆流洩壓）";
+    } else if (policyId === "alchemy_stash") {
+      startVault = 40;
+      const midCons = CONSUMABLES.filter((c) => (c.cost || 0) >= 200 && (c.cost || 0) <= 480);
+      const pool = midCons.length ? midCons : CONSUMABLES;
+      if (pool.length) {
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        startConsumables.push(pick.id);
+        policyToast = `⚗️ 壓箱消耗品開業！帶著【${pick.icon} ${pick.name}】與 40 銅起步`;
+      }
+    } else {
+      policyToast = `🕯️ 第 ${nextRun} 回開業！帶著 60 銅與 10 張基礎牌撥亮兩盞夜燈`;
+    }
+
+    gameState = {
+      night: 1,
+      vault: startVault,
+      repairedCount: 0,
+      renown: 0,
+      lanterns: CONFIG.maxLanterns || 2,
+      investments: [],
+      masterpieces: carryMasterpieces,
+      unlockedEndings: carryEndings,
+      baseDeck: freshBaseDeck,
+      runRefineCount: 0,
+      runLegendCount: 0,
+      runBrokenCount: 0,
+      runOpeningId: policyId || "standard",
+      goldMilestoneReached: false,
+      ownedUpgrades: startOwned,
+      equippedUpgrades: startEquipped,
+      seenMilestones: [],
+      guestChronicles: carryChronicles,
+      consumables: startConsumables,
+      seenEventIds: [],
+      legacyRuns: nextRun
+    };
+    saveState();
 
     started = true;
     historyLog = [];
     SoundEngine.setEnabled(withSound);
     titleScreen.classList.remove("active");
-    startNight(gameState.night);
+    SoundEngine.playSfx("bell");
+    startNight(1);
+    if (policyToast) showToast(policyToast, "synergy");
+  }
+
+  function startGameSession(useExistingSave, withSound) {
+    if (useExistingSave) {
+      const saved = loadState();
+      if (saved) gameState = saved;
+      started = true;
+      historyLog = [];
+      SoundEngine.setEnabled(withSound);
+      titleScreen.classList.remove("active");
+      startNight(gameState.night);
+    } else {
+      openOpeningModal(withSound);
+    }
   }
 
   function returnToTitle() {
@@ -4237,6 +4859,9 @@
     nightEndOverlay.classList.remove("active");
     closureModal.classList.add("hidden");
     if (eventModal) eventModal.classList.add("hidden");
+    if (openingModal) openingModal.classList.add("hidden");
+    if (commissionModal) commissionModal.classList.add("hidden");
+    if (deckRefineModal) deckRefineModal.classList.add("hidden");
     hudBar.classList.add("hidden");
     dialogueWrap.classList.add("hidden");
     epicBanner.classList.add("hidden");
@@ -4365,8 +4990,46 @@
   btnNextNight.addEventListener("click", (e) => {
     e.stopPropagation();
     closeItemCardModal();
+    closeDeckRefineModal();
     startNight(nextNightToPlay);
   });
+
+  if (btnOpenDeckRefine) {
+    btnOpenDeckRefine.addEventListener("click", (e) => {
+      e.stopPropagation();
+      SoundEngine.playSfx("tick");
+      openDeckRefineModal();
+    });
+  }
+
+  if (btnCloseDeckRefine) {
+    btnCloseDeckRefine.addEventListener("click", (e) => {
+      e.stopPropagation();
+      closeDeckRefineModal();
+    });
+  }
+
+  if (btnCancelOpening) {
+    btnCancelOpening.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (openingModal) openingModal.classList.add("hidden");
+      if (!started) {
+        titleScreen.classList.add("active");
+      } else if (phase === "nightEnd") {
+        nightEndOverlay.classList.add("active");
+      } else if (phase === "closure") {
+        closureModal.classList.remove("hidden");
+      }
+    });
+  }
+
+  if (btnNewRunFromEnd) {
+    btnNewRunFromEnd.addEventListener("click", (e) => {
+      e.stopPropagation();
+      closeDeckRefineModal();
+      openOpeningModal(soundEnabled);
+    });
+  }
 
   if (btnRerollShop) {
     btnRerollShop.addEventListener("click", (e) => {
@@ -4430,32 +5093,7 @@
 
   btnReopenShop.addEventListener("click", (e) => {
     e.stopPropagation();
-    const carryChronicles = { ...(gameState.guestChronicles || {}) };
-    const carryMasterpieces = Array.isArray(gameState.masterpieces) ? [...gameState.masterpieces] : [];
-    const nextRun = (gameState.legacyRuns || 1) + 1;
-
-    gameState = {
-      night: 1,
-      vault: CONFIG.startingVault,
-      repairedCount: 0,
-      renown: 0,
-      lanterns: CONFIG.maxLanterns || 2,
-      investments: [],
-      masterpieces: carryMasterpieces,
-      goldMilestoneReached: false,
-      ownedUpgrades: [],
-      equippedUpgrades: [],
-      seenMilestones: [],
-      guestChronicles: carryChronicles,
-      consumables: [],
-      seenEventIds: [],
-      legacyRuns: nextRun
-    };
-    saveState();
-    closureModal.classList.add("hidden");
-    SoundEngine.playSfx("bell");
-    startNight(1);
-    showToast(`📦 第 ${nextRun} 回開業！帶著工坊名作錄與熟客情誼重新掛起兩盞夜燈`, "synergy");
+    openOpeningModal(soundEnabled);
   });
 
   btnClosureTitle.addEventListener("click", (e) => {
@@ -4465,6 +5103,14 @@
 
   closureModal.addEventListener("click", (e) => e.stopPropagation());
   if (eventModal) eventModal.addEventListener("click", (e) => e.stopPropagation());
+  if (openingModal) openingModal.addEventListener("click", (e) => e.stopPropagation());
+  if (commissionModal) commissionModal.addEventListener("click", (e) => e.stopPropagation());
+  if (deckRefineModal) {
+    deckRefineModal.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (e.target === deckRefineModal) closeDeckRefineModal();
+    });
+  }
 
   btnHome.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -4511,6 +5157,10 @@
   document.addEventListener("keydown", (e) => {
     if (!started) return;
     if (e.key === "Escape") {
+      if (deckRefineModal && !deckRefineModal.classList.contains("hidden")) {
+        closeDeckRefineModal();
+        return;
+      }
       if (!itemCardModal.classList.contains("hidden")) {
         closeItemCardModal();
         return;
@@ -4536,6 +5186,9 @@
         logModal.classList.contains("hidden") &&
         closureModal.classList.contains("hidden") &&
         (!eventModal || eventModal.classList.contains("hidden")) &&
+        (!openingModal || openingModal.classList.contains("hidden")) &&
+        (!commissionModal || commissionModal.classList.contains("hidden")) &&
+        (!deckRefineModal || deckRefineModal.classList.contains("hidden")) &&
         workbenchOverlay.classList.contains("hidden") &&
         !nightEndOverlay.classList.contains("active")
       ) {

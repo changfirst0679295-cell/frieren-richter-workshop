@@ -255,8 +255,19 @@
                 <p class="nn-sub" id="nnSubtitle">★★ 協會急件（銀幣過載件 1 銀 20 銅～2 銀・打烊店租 1 銀）</p>
                 <div class="nn-meta-row">
                   <div id="nnDeckSummary" class="nn-deck-summary">🃏 出戰牌庫（10 張）：基礎工法 10 張 ＋ 案頭專屬牌 0 張</div>
-                  <div id="nnGoldGoalBadge" class="nn-gold-goal" title="1 金幣 = 100 銀幣：屬於奧伊薩斯特傳奇工坊的長線累積目標">👑 距第一枚金幣：0 / 100 銀</div>
+                  <div class="nn-meta-actions">
+                    <button type="button" id="btnOpenDeckRefine" class="deck-refine-trigger-btn" title="每夜打烊限 1 次：花銀幣鍛打強化 1 張基礎工法牌（+版），或汰除移出讓牌庫更順手">🔨 整理基礎牌庫（1 次）</button>
+                    <div id="nnGoldGoalBadge" class="nn-gold-goal" title="1 金幣 = 100 銀幣：屬於奧伊薩斯特傳奇工坊的長線累積目標">👑 距第一枚金幣：0 / 100 銀</div>
+                  </div>
                 </div>
+              </div>
+
+              <div id="neEndingBanner" class="ne-ending-banner hidden" aria-live="polite">
+                <div class="ne-end-left">
+                  <span id="neEndingBadge" class="ne-end-eyebrow">ENDING // 契約達陣</span>
+                  <strong id="neEndingTitle" class="ne-end-title">⚒️ 奧伊薩斯特的守約修繕師</strong>
+                </div>
+                <p id="neEndingDesc" class="ne-end-desc"></p>
               </div>
 
               <div class="richter-routine-section">
@@ -331,6 +342,7 @@
           <div class="night-end-actions">
             <button type="button" id="btnQuickGoShop" class="secondary-btn">🧰 挑選器具秘藥 →</button>
             <button type="button" id="btnNextNight" class="primary-btn">▶ 挑戰第 2 夜（目標 3 銀 50 銅）</button>
+            <button type="button" id="btnNewRunFromEnd" class="secondary-btn hidden">🔄 開啟下一輪新方針</button>
             <button type="button" id="btnBackToTitle" class="secondary-btn">回到標題</button>
           </div>
         </div>
@@ -379,6 +391,52 @@
           <h3 class="decode-title" id="evTitle">避雨的矮人行腳商</h3>
           <p class="decode-sub event-story" id="evStory"></p>
           <div id="evChoices" class="decode-choices"></div>
+        </div>
+      </aside>
+
+      <!-- Opening Policy Selection Modal (4-choice fresh run divergence) -->
+      <aside id="openingModal" class="decode-modal hidden" role="dialog" aria-label="選擇本輪開業方針">
+        <div class="decode-card opening-card">
+          <div class="decode-eyebrow event-eyebrow">NEW RUN // 本輪工坊開業方針</div>
+          <h3 class="decode-title">撥亮夜燈前，決定這四夜的起步方式</h3>
+          <p class="decode-sub">不同起步條件會直接改變你的第 1 夜資金、器具或牌庫節奏；名作錄、工坊結局與客史皆永久保留。</p>
+          <div id="openingGrid" class="opening-grid"></div>
+          <div class="opening-foot">
+            <button type="button" id="btnCancelOpening" class="secondary-btn">返回</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Counter Commission Board Modal (2-choice Standard vs Special Contract) -->
+      <aside id="commissionModal" class="decode-modal hidden" role="dialog" aria-label="櫃檯委託看板二選一">
+        <div class="decode-card commission-card">
+          <div class="comm-head">
+            <div>
+              <div class="decode-eyebrow event-eyebrow" id="commEyebrow">COUNTER BOARD // 櫃檯委託抉擇</div>
+              <h3 class="decode-title" id="commTitle">挑選下一筆要接下的委託</h3>
+            </div>
+            <div id="commStatusStrip" class="comm-status-strip"></div>
+          </div>
+          <p class="decode-sub" id="commSub">依手邊牌組、夜燈與魔力餘裕決定接穩健常規件，或接下高風險特約件換取額外報酬。</p>
+          <div id="commGrid" class="comm-grid"></div>
+        </div>
+      </aside>
+
+      <!-- Base Deck Forge & Trim Workshop Modal (1 action per night closing) -->
+      <aside id="deckRefineModal" class="decode-modal hidden" role="dialog" aria-label="工坊基礎牌庫整理台">
+        <div class="decode-card refine-card">
+          <div class="refine-head">
+            <div>
+              <div class="decode-eyebrow event-eyebrow">WORKBENCH REFINE // 牌庫鍛打與汰除（每夜限 1 次）</div>
+              <h3 class="decode-title">打磨基礎工法牌，或移出雜牌讓器具牌更常上手</h3>
+            </div>
+            <div class="refine-head-right">
+              <span id="refineVaultPill" class="rank-perk-badge">金庫：3 銀</span>
+              <button type="button" id="btnCloseDeckRefine" class="hud-btn">關閉</button>
+            </div>
+          </div>
+          <p id="refineHint" class="decode-sub">⚒️ 鍛打精煉（1 銀 20 銅）：將該張基礎牌升級為強化 + 版；🗑️ 汰除移出（1 銀）：永久移出本輪牌庫（基礎牌最少留 5 張）。</p>
+          <div id="deckRefineGrid" class="refine-grid"></div>
         </div>
       </aside>
 

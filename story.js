@@ -108,6 +108,145 @@ window.WORKSHOP_CONFIG = {
   storageKey: "frieren_richter_deck_v6"
 };
 
+// 工坊牌庫整理定價（每夜打烊限 1 次：鍛打精煉或汰除瘦身二選一）
+window.DECK_REFINE_CONFIG = {
+  forgeCost: 120,           // 1 銀 20 銅：鍛打 1 張基礎牌為精煉 + 版
+  trimCost: 100,            // 1 銀：永久汰除 1 張基礎牌，讓器具牌與核心牌更常上手
+  minBaseDeckSize: 5        // 基礎牌最少保留 5 張
+};
+
+// 開局「開業方針」（每次新開一輪 4 選 1，純白話起步條件，打破第 1 夜千篇一律）
+window.OPENING_POLICIES = [
+  {
+    id: "standard",
+    icon: "🕯️",
+    name: "街角白手起家",
+    tag: "標準起步",
+    summary: "金庫 60 銅・完整 10 張基礎工法牌",
+    desc: "最純粹的奧伊薩斯特起步：手邊只有基本工具與六十枚銅幣，一步一腳印打起招牌。"
+  },
+  {
+    id: "old_crate",
+    icon: "🧰",
+    name: "舊箱尋寶開業",
+    tag: "器具起步",
+    summary: "隨機 1 件 N 階器具直接上陣・金庫僅 10 銅",
+    desc: "開門前從後倉翻出一件還能用的老器具先擺上案頭，但手頭幾乎沒有現金週轉。"
+  },
+  {
+    id: "patron_advance",
+    icon: "📜",
+    name: "熟客預付週轉",
+    tag: "資金起步",
+    summary: "金庫 1 銀 50 銅・起手少 1 張「逆流洩壓」（9 張牌庫）",
+    desc: "老熟客先墊了一筆開業週轉金，但調壓備件還沒送到，前期控壓得更加留神。"
+  },
+  {
+    id: "alchemy_stash",
+    icon: "⚗️",
+    name: "壓箱消耗品開業",
+    tag: "規格外起步",
+    summary: "隨機 1 件規格外消耗品（2 銀～4 銀 80 銅）＋ 金庫 40 銅",
+    desc: "櫃底留著一瓶平時捨不得碰的昂貴魔導消耗品，留到關鍵夜或當水喝都隨你決定。"
+  }
+];
+
+// 櫃檯委託看板「特約條款」（每夜二選一時附於右側特約委託，高風險 × 明確高回報）
+window.COMMISSION_MODS = [
+  {
+    id: "rush_pressure",
+    icon: "🔥",
+    name: "高壓急件",
+    riskText: "初始魔壓 +14",
+    rewardText: "完修工資 +35%",
+    startPressureDelta: 14,
+    priceMult: 1.35
+  },
+  {
+    id: "tight_deadline",
+    icon: "⏳",
+    name: "緊迫工期",
+    riskText: "工期 -1 回合（最低 3 回）",
+    rewardText: "工資 +20% ＋ 完修贈 1 件消耗品",
+    turnDelta: -1,
+    priceMult: 1.2,
+    grantConsumable: true
+  },
+  {
+    id: "artisan_request",
+    icon: "💎",
+    name: "講究成色",
+    riskText: "修復目標 +12%",
+    rewardText: "達「✦ 逸品 (80+)」工資再 +30% 且額外匠譽 +1",
+    repairMult: 1.12,
+    masterworkBonusPct: 30,
+    masterworkExtraRenown: 1
+  },
+  {
+    id: "mana_surge_order",
+    icon: "⚡",
+    name: "魔力回饋",
+    riskText: "初始魔壓 +10・修復目標 +10%",
+    rewardText: "完修工資 +20% 且立刻回魔 +2 ◆",
+    startPressureDelta: 10,
+    repairMult: 1.1,
+    priceMult: 1.2,
+    grantMana: 2
+  }
+];
+
+// 第 4 夜特級評鑑突破後的「奧伊薩斯特工坊結局卡片」（6 種永久收藏，跨輪保留）
+window.WORKSHOP_ENDINGS = [
+  {
+    id: "ending_lone_lantern",
+    icon: "🔥",
+    title: "暴風雨夜的孤燈守約人",
+    badge: "ENDING // 背水一戰",
+    condition: "僅剩 1 盞門前夜燈的絕境下突破第 4 夜特級評鑑",
+    epilogue: "另一盞銅燈早已在風雨中熄滅，但利希塔還是咬著牙把最後一件古物準時交到了客人手裡。整條小巷的人都記住了那盞撐到天亮的孤燈。"
+  },
+  {
+    id: "ending_legendary",
+    icon: "✧",
+    title: "可遇不可求的傳世工坊",
+    badge: "ENDING // 奇蹟留名",
+    condition: "單輪內淬出至少 1 件「✧ 傳世」奇蹟並突破第 4 夜",
+    epilogue: "沒有招牌廣告，卻連宮廷法師都開始低聲打聽小巷深處那位能修出傳世光澤的土魔法師——可遇不可求的手藝，真的在這盞夜燈下誕生了。"
+  },
+  {
+    id: "ending_rich_artisan",
+    icon: "👑",
+    title: "銀幣與算盤的精算匠師",
+    badge: "ENDING // 富足銀庫",
+    condition: "突破第 4 夜時金庫結餘達 30 銀以上（或達成第一枚金幣）",
+    epilogue: "每一枚銅板與銀幣都算得滴水不漏。店租、燈油與商隊進貨全數結清後，木箱裡仍沉甸甸地疊滿了擦得發亮的奧伊薩斯特銀幣。"
+  },
+  {
+    id: "ending_sculpted_deck",
+    icon: "🔨",
+    title: "千錘百鍊的極簡工坊",
+    badge: "ENDING // 手感化境",
+    condition: "本輪整理基礎牌庫（鍛打／汰除）達 3 次以上並突破第 4 夜",
+    epilogue: "案頭上早已不見多餘的雜物與多餘的動作。歷經四夜反覆淬打與去蕪存菁，每一道手法都恰如其分地落在杖芯最準確的位置。"
+  },
+  {
+    id: "ending_steady_lantern",
+    icon: "🕯️",
+    title: "街角長明的安穩夜燈",
+    badge: "ENDING // 零失誤完修",
+    condition: "兩盞門前夜燈完好無損、全程零爆裂通關第 4 夜",
+    epilogue: "四個夜晚無一毀損、無一失約。對奧伊薩斯特往來的魔法使而言，這間從未熄燈的修繕工坊，就是最踏實的去處。"
+  },
+  {
+    id: "ending_contract_keeper",
+    icon: "⚒️",
+    title: "奧伊薩斯特的守約修繕師",
+    badge: "ENDING // 契約達陣",
+    condition: "順利突破第 4 夜協會特級評鑑夜",
+    epilogue: "「修魔導具不是什麼偉大的英雄事蹟，只是把答應客人的東西好好修回能用。」利希塔撥亮燈芯，準備迎接下一個雨夜。"
+  }
+];
+
 window.PROB_CONFIG = {
   haggleTenseRate: 80,
   haggleGambleRate: 45,
@@ -253,7 +392,7 @@ window.STARTER_DECK_IDS = [
 
 // 工坊工法牌庫（統一收斂為 3 大直覺分類：repair 🔧修補 / tune ✨調壓 / forge 🔥淬鍊）
 window.CRAFT_CARDS = {
-  // === 基礎工坊工法（5 種，張張雙面刃） ===
+  // === 基礎工坊工法（5 種，張張雙面刃；可於打烊時鍛打精煉為 + 版或汰除瘦身） ===
   resin_patch: {
     id: "resin_patch",
     icon: "🔧",
@@ -265,7 +404,22 @@ window.CRAFT_CARDS = {
     repair: 14,
     pressure: -10,
     purity: -6,
+    upgradeTo: "resin_patch_p",
     desc: "速補裂口並降壓，但粗糙補痕會損耗成色 -6。"
+  },
+  resin_patch_p: {
+    id: "resin_patch_p",
+    icon: "🔧",
+    name: "粗塗樹脂+",
+    forged: true,
+    energy: 1,
+    matUnits: 1,
+    type: "repair",
+    tag: "修補",
+    repair: 18,
+    pressure: -14,
+    purity: -2,
+    desc: "鍛打精煉：速補裂口提速至 +18、降壓 -14，成色損耗減至 -2。"
   },
   brass_band: {
     id: "brass_band",
@@ -278,7 +432,22 @@ window.CRAFT_CARDS = {
     repair: 16,
     pressure: 16,
     purity: 4,
+    upgradeTo: "brass_band_p",
     desc: "紮實固緊結構並推升魔壓 +16，順勢邁入高壓區。"
+  },
+  brass_band_p: {
+    id: "brass_band_p",
+    icon: "🔩",
+    name: "黃銅緊箍+",
+    forged: true,
+    energy: 1,
+    matUnits: 2,
+    type: "repair",
+    tag: "修補",
+    repair: 21,
+    pressure: 12,
+    purity: 8,
+    desc: "鍛打精煉：精準咬合接口，修復 +21、成色 +8，魔壓控於 +12。"
   },
   mana_tune: {
     id: "mana_tune",
@@ -291,7 +460,22 @@ window.CRAFT_CARDS = {
     repair: -4,
     pressure: -28,
     purity: 6,
+    upgradeTo: "mana_tune_p",
     desc: "大幅降壓 -28 並理順成色，但鬆開接口會倒退修復 -4。"
+  },
+  mana_tune_p: {
+    id: "mana_tune_p",
+    icon: "✨",
+    name: "逆流洩壓+",
+    forged: true,
+    energy: 1,
+    matUnits: 2,
+    type: "tune",
+    tag: "調壓",
+    repair: 0,
+    pressure: -34,
+    purity: 12,
+    desc: "鍛打精煉：俐落洩壓 -34 且不再倒退修復，同時理順成色 +12！"
   },
   heavy_forge: {
     id: "heavy_forge",
@@ -304,7 +488,22 @@ window.CRAFT_CARDS = {
     repair: 24,
     pressure: 22,
     purity: 14,
+    upgradeTo: "heavy_forge_p",
     desc: "耗費 2⚡ 全力重鍛：大幅推高修復與成色，魔壓劇增 +22。"
+  },
+  heavy_forge_p: {
+    id: "heavy_forge_p",
+    icon: "⚒️",
+    name: "岩脈重敲+",
+    forged: true,
+    energy: 2,
+    matUnits: 3,
+    type: "forge",
+    tag: "淬鍊",
+    repair: 32,
+    pressure: 18,
+    purity: 22,
+    desc: "鍛打精煉：千錘百鍊重鍛，修復 +32、成色 +22，魔壓壓低至 +18。"
   },
   pressure_spark: {
     id: "pressure_spark",
@@ -317,7 +516,22 @@ window.CRAFT_CARDS = {
     pressure: 18,
     purity: 10,
     draw: 1,
+    upgradeTo: "pressure_spark_p",
     desc: "0⚡ 強催魔壓 +18，換取成色 +10 並抽 1 牌。"
+  },
+  pressure_spark_p: {
+    id: "pressure_spark_p",
+    icon: "🔥",
+    name: "催壓淬光+",
+    forged: true,
+    energy: 0,
+    matUnits: 0,
+    type: "forge",
+    tag: "淬鍊",
+    pressure: 14,
+    purity: 16,
+    draw: 2,
+    desc: "鍛打精煉：0⚡ 順手推壓 +14、成色 +16 並一次抽 2 牌！"
   },
 
   // === 12 件器具專屬牌（裝備進案頭即注入牌庫） ===
