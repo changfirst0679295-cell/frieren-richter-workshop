@@ -113,7 +113,8 @@
   const wbItemName = document.getElementById("wbItemName");
   const wbItemLore = document.getElementById("wbItemLore");
   const wbTurnBadge = document.getElementById("wbTurnBadge");
-  const wbDeckBadge = document.getElementById("wbDeckBadge");
+  const btnWbDrawPile = document.getElementById("btnWbDrawPile");
+  const btnWbDiscardPile = document.getElementById("btnWbDiscardPile");
   const wbMatCostBadge = document.getElementById("wbMatCostBadge");
   const wbSynergyStrip = document.getElementById("wbSynergyStrip");
   const wbIntentBanner = document.getElementById("wbIntentBanner");
@@ -234,6 +235,18 @@
   const btnCloseDeckRefine = document.getElementById("btnCloseDeckRefine");
   const refineHint = document.getElementById("refineHint");
   const deckRefineGrid = document.getElementById("deckRefineGrid");
+
+  const deckViewModal = document.getElementById("deckViewModal");
+  const dvEyebrow = document.getElementById("dvEyebrow");
+  const dvTitle = document.getElementById("dvTitle");
+  const dvColorStats = document.getElementById("dvColorStats");
+  const btnCloseDeckView = document.getElementById("btnCloseDeckView");
+  const dvTabBar = document.getElementById("dvTabBar");
+  const dvTabDraw = document.getElementById("dvTabDraw");
+  const dvTabDiscard = document.getElementById("dvTabDiscard");
+  const dvTabFull = document.getElementById("dvTabFull");
+  const dvSubNote = document.getElementById("dvSubNote");
+  const dvCardGrid = document.getElementById("dvCardGrid");
 
   // Dialogue & Title & Log Elements
   const dialogueWrap = document.getElementById("dialogueWrap");
@@ -1449,6 +1462,22 @@
           osc.start(now + idx * 0.045);
           osc.stop(now + idx * 0.045 + 0.65);
         });
+      } else if (type === "shuffle") {
+        // 5 聲清脆快速的翻牌洗牌微響
+        for (let k = 0; k < 5; k++) {
+          const t = now + k * 0.032;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(520 + k * 75, t);
+          osc.frequency.exponentialRampToValueAtTime(240 + k * 40, t + 0.028);
+          g.gain.setValueAtTime(0.032, t);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
+          osc.connect(g);
+          g.connect(this.masterGain);
+          osc.start(t);
+          osc.stop(t + 0.035);
+        }
       } else if (type === "earth") {
         const osc = this.ctx.createOscillator();
         const g = this.ctx.createGain();
@@ -1849,7 +1878,23 @@
     return a;
   }
 
-  function buildOrderDeck() {
+  let lastReshuffledCount = 0;
+  let deckViewMode = "workbench"; // 'workbench' | 'prep'
+
+  function triggerDeckReshuffleFx(countMoved) {
+    if (countMoved <= 0) return;
+    SoundEngine.playSfx("shuffle");
+    if (btnWbDrawPile) {
+      btnWbDrawPile.classList.remove("reshuffled");
+      void btnWbDrawPile.offsetWidth;
+      btnWbDrawPile.classList.add("reshuffled");
+    }
+    if (phase === "workbench") {
+      showToast(`↻ 抽牌堆用盡，重洗 ${countMoved} 張棄牌回抽牌堆`, "");
+    }
+  }
+
+  function getActiveDeckIds() {
     const ids = [...getBaseDeck()];
     gameState.equippedUpgrades.forEach((upgId) => {
       const upg = getUpgradeById(upgId);
@@ -1857,18 +1902,26 @@
         ids.push(upg.grantCard);
       }
     });
+    return ids;
+  }
+
+  function buildOrderDeck() {
+    const ids = getActiveDeckIds();
     drawPile = shuffleArray(ids);
     handCards = [];
     discardPile = [];
+    lastReshuffledCount = 0;
   }
 
   function drawCards(count) {
     let drawn = 0;
+    let reshuffled = 0;
     const maxHand = 6;
     for (let i = 0; i < count; i++) {
       if (handCards.length >= maxHand) break;
       if (drawPile.length === 0) {
         if (discardPile.length === 0) break;
+        reshuffled += discardPile.length;
         drawPile = shuffleArray(discardPile);
         discardPile = [];
       }
@@ -1877,6 +1930,10 @@
         handCards.push({ cardId: nextId, frozen: false });
         drawn += 1;
       }
+    }
+    lastReshuffledCount = reshuffled;
+    if (reshuffled > 0) {
+      triggerDeckReshuffleFx(reshuffled);
     }
     return drawn;
   }
@@ -2216,7 +2273,13 @@
       ? `⏳ 末回（${turnNumber} / ${maxTurns}）`
       : `第 ${turnNumber} / ${maxTurns} 回合`;
     wbTurnBadge.classList.toggle("last-turn", isLastTurn);
-    wbDeckBadge.textContent = `牌庫 ${drawPile.length} / 棄 ${discardPile.length}`;
+    if (btnWbDrawPile) {
+      btnWbDrawPile.textContent = `📚 抽牌 ${drawPile.length}`;
+      btnWbDrawPile.classList.toggle("is-empty", drawPile.length === 0);
+    }
+    if (btnWbDiscardPile) {
+      btnWbDiscardPile.textContent = `🗂️ 棄牌 ${discardPile.length}`;
+    }
     wbMatCostBadge.textContent = `耗材：${formatMoneyShort(materialSpent)}`;
 
     // Intent banner
@@ -2630,6 +2693,7 @@
     gazeUsedThisTurn = false;
 
     drawCards(CONFIG.handSize || 5);
+    const reshuffleSuffix = lastReshuffledCount > 0 ? `｜↻ 重洗 ${lastReshuffledCount} 張棄牌` : "";
     if (pendingFreezeNextTurn > 0 && handCards.length > 0) {
       const fIdx = Math.floor(Math.random() * handCards.length);
       handCards[fIdx].frozen = true;
@@ -2638,14 +2702,17 @@
 
     if (waxLampRescuedNow) {
       waxLampRescuedNow = false;
-      setWorkbenchAlert("🕯️ 蜂蠟暖燈座護持：反動瞬間穩住爆裂徵兆，魔壓回落至 75（本單限 1 次）！", "synergy");
+      setWorkbenchAlert(`🕯️ 蜂蠟暖燈座護持：反動瞬間穩住爆裂徵兆，魔壓回落至 75（本單限 1 次）！${reshuffleSuffix}`, "synergy");
     } else if (turnNumber >= maxTurns) {
       setWorkbenchAlert(
-        `${endMsg ? `${endMsg}｜` : ""}⏳ 已進入最後第 ${turnNumber}/${maxTurns} 回合，務必收尾完修並敲定收銀！`,
+        `${endMsg ? `${endMsg}｜` : ""}⏳ 已進入最後第 ${turnNumber}/${maxTurns} 回合，務必收尾完修並敲定收銀！${reshuffleSuffix}`,
         "danger"
       );
     } else {
-      setWorkbenchAlert(endMsg || `第 ${turnNumber} / ${maxTurns} 回合開始，已補滿精力並抽取 ${handCards.length} 張手牌。`, endMode);
+      setWorkbenchAlert(
+        `${endMsg || `第 ${turnNumber} / ${maxTurns} 回合開始，已補滿精力並抽取 ${handCards.length} 張手牌。`}${reshuffleSuffix}`,
+        endMode
+      );
     }
     renderWorkbenchAll();
   }
@@ -3316,6 +3383,7 @@
     if (openingModal) openingModal.classList.add("hidden");
     if (commissionModal) commissionModal.classList.add("hidden");
     if (deckRefineModal) deckRefineModal.classList.add("hidden");
+    if (deckViewModal) deckViewModal.classList.add("hidden");
     hudBar.classList.remove("hidden");
     dialogueWrap.classList.remove("hidden");
 
@@ -4079,6 +4147,177 @@
     if (deckRefineModal) deckRefineModal.classList.add("hidden");
   }
 
+  function closeDeckViewModal() {
+    if (deckViewModal) deckViewModal.classList.add("hidden");
+  }
+
+  function describeCardStaticFull(card) {
+    if (!card) return "";
+    const parts = [];
+    if (card.ventPressureToRepairPct) {
+      parts.push(`清空魔壓 → 轉修復 (${Math.round(card.ventPressureToRepairPct * 100)}%)`);
+    } else if (card.repair) {
+      parts.push(`修 ${card.repair > 0 ? `+${card.repair}` : card.repair}`);
+    }
+    if (card.purityToRepairPct) {
+      parts.push(`成色轉修 (${Math.round(card.purityToRepairPct * 100)}%)`);
+    }
+    if (card.pressure) parts.push(`壓 ${card.pressure > 0 ? `+${card.pressure}` : card.pressure}`);
+    if (card.purity) parts.push(`成色 ${card.purity > 0 ? `+${card.purity}` : card.purity}`);
+    if (card.purityPerPlayed) parts.push(`連牌成色 +${card.purityPerPlayed}/張`);
+    if (card.forgeBonusPurity) parts.push(`高壓區再 +${card.forgeBonusPurity}`);
+    if (card.draw) parts.push(`抽 ${card.draw} 牌`);
+    if (card.energyGain) parts.push(`+${card.energyGain}⚡`);
+    if (card.freeNextMat) parts.push("下牌免耗材");
+    if (card.nextRepairMult) parts.push(`下修 ×${card.nextRepairMult}`);
+    if (card.lockPressureTurn) parts.push("本回鎖壓");
+    if (card.nullifyIntent) parts.push("抵消反動");
+    if (card.doubleNextCard) parts.push("下牌連發×2");
+    if (card.budgetBoostPct) parts.push(`預算 +${card.budgetBoostPct}%`);
+    return parts.join(" ‧ ");
+  }
+
+  function sortCardIdsForDisplay(ids) {
+    const typeRank = { repair: 0, tune: 1, forge: 2 };
+    return [...ids].sort((a, b) => {
+      const ca = getCardById(a);
+      const cb = getCardById(b);
+      const ta = ca ? (typeRank[ca.type] ?? 9) : 9;
+      const tb = cb ? (typeRank[cb.type] ?? 9) : 9;
+      if (ta !== tb) return ta - tb;
+      const ea = ca && ca.fromEquip ? 1 : 0;
+      const eb = cb && cb.fromEquip ? 1 : 0;
+      if (ea !== eb) return eb - ea; // 器具專屬牌置前方便辨識
+      const fa = ca && ca.forged ? 1 : 0;
+      const fb = cb && cb.forged ? 1 : 0;
+      if (fa !== fb) return fb - fa;
+      return String(a).localeCompare(String(b));
+    });
+  }
+
+  function renderDeckViewTab(tabId) {
+    if (!deckViewModal || !dvCardGrid) return;
+    const isWb = deckViewMode === "workbench";
+    const activeTab = isWb ? tabId || "draw" : "full";
+
+    const fullWbIds = isWb
+      ? [...drawPile, ...handCards.map((h) => h.cardId), ...discardPile]
+      : getActiveDeckIds();
+
+    if (dvTabBar) dvTabBar.classList.toggle("hidden", !isWb);
+    if (isWb) {
+      if (dvTabDraw) {
+        dvTabDraw.textContent = `📚 抽牌堆 (${drawPile.length})`;
+        dvTabDraw.classList.toggle("active", activeTab === "draw");
+      }
+      if (dvTabDiscard) {
+        dvTabDiscard.textContent = `🗂️ 棄牌堆 (${discardPile.length})`;
+        dvTabDiscard.classList.toggle("active", activeTab === "discard");
+      }
+      if (dvTabFull) {
+        dvTabFull.textContent = `🃏 本單牌庫 (${fullWbIds.length})`;
+        dvTabFull.classList.toggle("active", activeTab === "full");
+      }
+    }
+
+    let rawIds = [];
+    if (!isWb) {
+      if (dvEyebrow) dvEyebrow.textContent = "ACTIVE DECK // 本夜出戰牌庫";
+      if (dvTitle) dvTitle.textContent = `🃏 出戰牌庫（共 ${fullWbIds.length} 張）`;
+      if (dvSubNote) dvSubNote.textContent = "包含目前的基礎工法牌（含已鍛打精煉 + 版）與案頭已上陣器具注入的專屬牌。";
+      rawIds = sortCardIdsForDisplay(fullWbIds);
+    } else if (activeTab === "draw") {
+      if (dvEyebrow) dvEyebrow.textContent = "DRAW PILE // 抽牌堆檢視";
+      if (dvTitle) dvTitle.textContent = `📚 抽牌堆（剩餘 ${drawPile.length} 張）`;
+      if (dvSubNote) dvSubNote.textContent = "依牌類排序顯示（不顯示實際抽牌順序）；抽牌堆用盡時將自動把棄牌堆重洗回抽牌堆。";
+      rawIds = sortCardIdsForDisplay(drawPile);
+    } else if (activeTab === "discard") {
+      if (dvEyebrow) dvEyebrow.textContent = "DISCARD PILE // 棄牌堆檢視";
+      if (dvTitle) dvTitle.textContent = `🗂️ 棄牌堆（共 ${discardPile.length} 張）`;
+      if (dvSubNote) dvSubNote.textContent = "已打出或回合結束棄置的牌；待抽牌堆用盡後會整堆重洗回抽牌堆。";
+      rawIds = sortCardIdsForDisplay(discardPile);
+    } else {
+      if (dvEyebrow) dvEyebrow.textContent = "ORDER DECK // 本單完整牌庫";
+      if (dvTitle) dvTitle.textContent = `🃏 本單完整牌庫（共 ${fullWbIds.length} 張）`;
+      if (dvSubNote) dvSubNote.textContent = `抽牌堆 ${drawPile.length} 張 ＋ 手牌 ${handCards.length} 張 ＋ 棄牌堆 ${discardPile.length} 張。`;
+      rawIds = sortCardIdsForDisplay(fullWbIds);
+    }
+
+    // 3-color breakdown badge
+    let cRep = 0;
+    let cTune = 0;
+    let cForge = 0;
+    rawIds.forEach((id) => {
+      const c = getCardById(id);
+      if (!c) return;
+      if (c.type === "tune") cTune += 1;
+      else if (c.type === "forge") cForge += 1;
+      else cRep += 1;
+    });
+    if (dvColorStats) {
+      dvColorStats.textContent = `🔧 修補 ${cRep} ‧ ✨ 調壓 ${cTune} ‧ 🔥 淬鍊 ${cForge}`;
+    }
+
+    dvCardGrid.innerHTML = "";
+    if (rawIds.length === 0) {
+      dvCardGrid.innerHTML = `<div class="dv-empty">${activeTab === "draw" ? "抽牌堆目前已空，下次抽牌時將自動重洗棄牌堆！" : "目前沒有卡牌。"}</div>`;
+      return;
+    }
+
+    // Group identical cards with ×N count badge
+    const grouped = [];
+    const seen = new Map();
+    rawIds.forEach((id) => {
+      if (seen.has(id)) {
+        seen.get(id).count += 1;
+      } else {
+        const entry = { id, count: 1 };
+        seen.set(id, entry);
+        grouped.push(entry);
+      }
+    });
+
+    grouped.forEach(({ id, count }) => {
+      const card = getCardById(id);
+      if (!card) return;
+      const catMeta = CARD_TYPE_META[card.type] || CARD_TYPE_META.repair;
+      const srcUpg = card.fromEquip ? getUpgradeById(card.fromEquip) : null;
+      const srcLabel = srcUpg
+        ? `✦ 器具：${srcUpg.name}`
+        : card.forged
+          ? "⚒️ 基礎牌（精煉+）"
+          : "基礎工法牌";
+      const matText = !card.matUnits ? "耗材免費" : isWb ? `耗材 -${formatMoneyShort(getCardEffectiveMatCost(card))}` : `耗材 ${card.matUnits} 份`;
+
+      const item = document.createElement("div");
+      item.className =
+        `dv-card-item type-${card.type || "repair"}` +
+        (card.fromEquip ? " is-equip" : card.forged ? " is-forged" : "");
+      item.innerHTML = `
+        <div class="dv-card-top">
+          <span class="dv-card-name">${card.icon} ${card.name}<span class="refine-count-badge">×${count}</span></span>
+          <span class="dv-card-right">
+            <span class="dv-card-tag">${catMeta.icon} ${catMeta.label}</span>
+            <span class="dv-card-energy">${card.energy}⚡</span>
+          </span>
+        </div>
+        <div class="dv-card-eff">${describeCardStaticFull(card)}</div>
+        <div class="dv-card-foot">
+          <span>${matText}</span>
+          <span class="dv-card-src${card.forged ? " forged" : ""}">${srcLabel}</span>
+        </div>
+      `;
+      dvCardGrid.appendChild(item);
+    });
+  }
+
+  function openDeckViewModal(mode, initialTab) {
+    if (!deckViewModal) return;
+    deckViewMode = mode || "workbench";
+    renderDeckViewTab(initialTab || (deckViewMode === "workbench" ? "draw" : "full"));
+    deckViewModal.classList.remove("hidden");
+  }
+
   function refineBaseCard(deckIdx, action) {
     if (nightDeckRefineUsed) return;
     const base = getBaseDeck();
@@ -4225,8 +4464,8 @@
     if (nnDeckSummary) {
       nnDeckSummary.textContent =
         eqCards.length > 0
-          ? `🃏 出戰牌庫（${totalDeck} 張）：基礎 ${baseList.length} 張${forgeTag} ＋ 器具牌（${eqCards.join("、")}）`
-          : `🃏 出戰牌庫（${totalDeck} 張）：基礎 ${baseList.length} 張${forgeTag}（可整理瘦身或至商隊添購器具）`;
+          ? `🃏 出戰牌庫（${totalDeck} 張）：基礎 ${baseList.length} 張${forgeTag} ＋ 器具牌（${eqCards.join("、")}） ▸ 檢視`
+          : `🃏 出戰牌庫（${totalDeck} 張）：基礎 ${baseList.length} 張${forgeTag} ▸ 點擊檢視`;
     }
 
     if (btnOpenDeckRefine) {
@@ -4693,6 +4932,7 @@
     if (openingModal && !openingModal.classList.contains("hidden")) return;
     if (commissionModal && !commissionModal.classList.contains("hidden")) return;
     if (deckRefineModal && !deckRefineModal.classList.contains("hidden")) return;
+    if (deckViewModal && !deckViewModal.classList.contains("hidden")) return;
 
     if (isTyping) {
       finishTypingNow();
@@ -4862,6 +5102,7 @@
     if (openingModal) openingModal.classList.add("hidden");
     if (commissionModal) commissionModal.classList.add("hidden");
     if (deckRefineModal) deckRefineModal.classList.add("hidden");
+    if (deckViewModal) deckViewModal.classList.add("hidden");
     hudBar.classList.add("hidden");
     dialogueWrap.classList.add("hidden");
     epicBanner.classList.add("hidden");
@@ -4991,8 +5232,56 @@
     e.stopPropagation();
     closeItemCardModal();
     closeDeckRefineModal();
+    closeDeckViewModal();
     startNight(nextNightToPlay);
   });
+
+  if (btnWbDrawPile) {
+    btnWbDrawPile.addEventListener("click", (e) => {
+      e.stopPropagation();
+      SoundEngine.playSfx("tick");
+      openDeckViewModal("workbench", "draw");
+    });
+  }
+
+  if (btnWbDiscardPile) {
+    btnWbDiscardPile.addEventListener("click", (e) => {
+      e.stopPropagation();
+      SoundEngine.playSfx("tick");
+      openDeckViewModal("workbench", "discard");
+    });
+  }
+
+  if (nnDeckSummary) {
+    nnDeckSummary.addEventListener("click", (e) => {
+      e.stopPropagation();
+      SoundEngine.playSfx("tick");
+      openDeckViewModal("prep", "full");
+    });
+  }
+
+  [dvTabDraw, dvTabDiscard, dvTabFull].forEach((tabBtn) => {
+    if (!tabBtn) return;
+    tabBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      SoundEngine.playSfx("tick");
+      renderDeckViewTab(tabBtn.dataset.dvTab);
+    });
+  });
+
+  if (btnCloseDeckView) {
+    btnCloseDeckView.addEventListener("click", (e) => {
+      e.stopPropagation();
+      closeDeckViewModal();
+    });
+  }
+
+  if (deckViewModal) {
+    deckViewModal.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (e.target === deckViewModal) closeDeckViewModal();
+    });
+  }
 
   if (btnOpenDeckRefine) {
     btnOpenDeckRefine.addEventListener("click", (e) => {
@@ -5157,6 +5446,10 @@
   document.addEventListener("keydown", (e) => {
     if (!started) return;
     if (e.key === "Escape") {
+      if (deckViewModal && !deckViewModal.classList.contains("hidden")) {
+        closeDeckViewModal();
+        return;
+      }
       if (deckRefineModal && !deckRefineModal.classList.contains("hidden")) {
         closeDeckRefineModal();
         return;
@@ -5189,6 +5482,7 @@
         (!openingModal || openingModal.classList.contains("hidden")) &&
         (!commissionModal || commissionModal.classList.contains("hidden")) &&
         (!deckRefineModal || deckRefineModal.classList.contains("hidden")) &&
+        (!deckViewModal || deckViewModal.classList.contains("hidden")) &&
         workbenchOverlay.classList.contains("hidden") &&
         !nightEndOverlay.classList.contains("active")
       ) {

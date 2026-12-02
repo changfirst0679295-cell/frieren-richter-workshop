@@ -106,7 +106,8 @@
             </div>
             <div class="wb-header-right">
               <span class="wb-turn-badge" id="wbTurnBadge">第 1 回合</span>
-              <span class="wb-progress-badge" id="wbDeckBadge" title="目前牌庫剩餘張數與棄牌堆張數（抽乾自動重洗）">牌庫 4 / 棄 0</span>
+              <button type="button" class="wb-pile-btn draw" id="btnWbDrawPile" title="點擊檢視抽牌堆（依牌類排序，不顯示抽牌順序；用盡自動重洗棄牌堆）">📚 抽牌 5</button>
+              <button type="button" class="wb-pile-btn discard" id="btnWbDiscardPile" title="點擊檢視棄牌堆">🗂️ 棄牌 0</button>
               <span class="wb-budget-badge" id="wbMatCostBadge">耗材：0銅</span>
             </div>
           </div>
@@ -254,7 +255,7 @@
                 </div>
                 <p class="nn-sub" id="nnSubtitle">★★ 協會急件（銀幣過載件 1 銀 20 銅～2 銀・打烊店租 1 銀）</p>
                 <div class="nn-meta-row">
-                  <div id="nnDeckSummary" class="nn-deck-summary">🃏 出戰牌庫（10 張）：基礎工法 10 張 ＋ 案頭專屬牌 0 張</div>
+                  <button type="button" id="nnDeckSummary" class="nn-deck-summary-btn" title="點擊檢視完整出戰牌庫（基礎工法＋鍛打精煉＋已裝器具專屬牌）">🃏 出戰牌庫（10 張）：基礎 10 張 ＋ 器具牌 0 張</button>
                   <div class="nn-meta-actions">
                     <button type="button" id="btnOpenDeckRefine" class="deck-refine-trigger-btn" title="每夜打烊限 1 次：花銀幣鍛打強化 1 張基礎工法牌（+版），或汰除移出讓牌庫更順手">🔨 整理基礎牌庫（1 次）</button>
                     <div id="nnGoldGoalBadge" class="nn-gold-goal" title="1 金幣 = 100 銀幣：屬於奧伊薩斯特傳奇工坊的長線累積目標">👑 距第一枚金幣：0 / 100 銀</div>
@@ -437,6 +438,29 @@
           </div>
           <p id="refineHint" class="decode-sub">⚒️ 鍛打精煉（1 銀 20 銅）：將該張基礎牌升級為強化 + 版；🗑️ 汰除移出（1 銀）：永久移出本輪牌庫（基礎牌最少留 5 張）。</p>
           <div id="deckRefineGrid" class="refine-grid"></div>
+        </div>
+      </aside>
+
+      <!-- Deck / Draw Pile / Discard Pile Inspector Modal -->
+      <aside id="deckViewModal" class="decode-modal hidden" role="dialog" aria-label="工坊牌庫與牌堆檢視">
+        <div class="decode-card deck-view-card">
+          <div class="dv-head">
+            <div>
+              <div class="decode-eyebrow event-eyebrow" id="dvEyebrow">DECK INSPECTOR // 工坊牌堆檢視</div>
+              <h3 class="decode-title" id="dvTitle">📚 抽牌堆</h3>
+            </div>
+            <div class="dv-head-right">
+              <div id="dvColorStats" class="dv-color-stats"></div>
+              <button type="button" id="btnCloseDeckView" class="hud-btn">關閉</button>
+            </div>
+          </div>
+          <div id="dvTabBar" class="dv-tab-bar">
+            <button type="button" id="dvTabDraw" class="dv-tab-btn active" data-dv-tab="draw">📚 抽牌堆 (0)</button>
+            <button type="button" id="dvTabDiscard" class="dv-tab-btn" data-dv-tab="discard">🗂️ 棄牌堆 (0)</button>
+            <button type="button" id="dvTabFull" class="dv-tab-btn" data-dv-tab="full">🃏 本單牌庫 (0)</button>
+          </div>
+          <p id="dvSubNote" class="dv-sub-note">抽牌堆依牌類排序顯示（不顯示實際抽牌順序）；用盡時會將棄牌堆重洗回抽牌堆。</p>
+          <div id="dvCardGrid" class="dv-grid"></div>
         </div>
       </aside>
 
