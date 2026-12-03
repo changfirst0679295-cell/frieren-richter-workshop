@@ -4,10 +4,10 @@
   const ASSETS = window.STORY_ASSETS || {};
   const RARITY_META = window.RARITY_META || {};
   const RARITY_ECO = window.RARITY_ECONOMY || {
-    common: { priceStep: 10, matMult: 3, breakIndemnityRate: 0.50 },
-    rare: { priceStep: 20, matMult: 8, breakIndemnityRate: 0.65 },
-    epic: { priceStep: 30, matMult: 15, breakIndemnityRate: 0.75 },
-    legendary: { priceStep: 50, matMult: 25, breakIndemnityRate: 0.85 }
+    common: { priceStep: 10, breakIndemnityRate: 0.50 },
+    rare: { priceStep: 20, breakIndemnityRate: 0.65 },
+    epic: { priceStep: 30, breakIndemnityRate: 0.75 },
+    legendary: { priceStep: 50, breakIndemnityRate: 0.85 }
   };
   const NIGHT_SCALE = window.NIGHT_ECONOMY_SCALE || {
     prepByNextNight: { 1: 10, 2: 20, 3: 35, 4: 60, 5: 100 },
@@ -115,7 +115,6 @@
   const wbTurnBadge = document.getElementById("wbTurnBadge");
   const btnWbDrawPile = document.getElementById("btnWbDrawPile");
   const btnWbDiscardPile = document.getElementById("btnWbDiscardPile");
-  const wbMatCostBadge = document.getElementById("wbMatCostBadge");
   const wbSynergyStrip = document.getElementById("wbSynergyStrip");
   const wbIntentBanner = document.getElementById("wbIntentBanner");
   const wbIntentText = document.getElementById("wbIntentText");
@@ -320,7 +319,7 @@
   let nightBrokenCount = 0;
   let pendingClosure = false;
   let nightEventPending = false;
-  let nightEventBuff = null; // { label, startPurity, halfMat, haggleMod, budgetPct, serendipityBonus, orderBonusPct }
+  let nightEventBuff = null; // { label, startPurity, startPressureDelta, haggleMod, budgetPct, serendipityBonus, orderBonusPct }
   let nightShopOfferIds = [];
   let nightConsumableOffers = [];
   let shopRerollUsed = false;
@@ -355,7 +354,6 @@
   let activeMinPrice = 30;
   let activeMaxPrice = 160;
   let activePriceStep = 10;
-  let materialSpent = 0;
 
   let repairTarget = 34;
   let itemRepair = 0;
@@ -382,7 +380,6 @@
   let stardustTurnMult = false;
   let pressureLockedThisTurn = false;
   let intentNullified = false;
-  let freeNextMatCard = false;
   let doubleNextCard = false;
   let nextRepairMult = 1;
   let varnishThirdTriggeredThisTurn = false;
@@ -395,7 +392,6 @@
   let waxLampShieldUsed = false;
   let teaCardBudgetPct = 0;
 
-  let pineResinActive = false;
   let sealWaxActive = false;
   let anchorTurnsLeft = 0;
   let brandyActive = false;
@@ -1692,6 +1688,14 @@
     }, 1850);
   }
 
+  function hideToast() {
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+      toastTimer = null;
+    }
+    if (cashToast) cashToast.classList.remove("show");
+  }
+
   function hideEpicBanner() {
     if (epicTimer) {
       clearTimeout(epicTimer);
@@ -1788,16 +1792,6 @@
   // ==========================================================================
   // Engine 1: Turn-Based Deckbuilder × Pressure Crafting Workbench
   // ==========================================================================
-  function getCardEffectiveMatCost(card) {
-    if (!card || !card.matUnits) return 0;
-    if (pineResinActive || freeNextMatCard) return 0;
-    const eco = getRarityEco(activeCustomer ? activeCustomer.rarity : "common");
-    let cost = card.matUnits * (eco.matMult || 3);
-    if (hasEquipped("brass_abacus")) cost = Math.floor(cost / 2);
-    if (nightEventBuff && nightEventBuff.halfMat) cost = Math.floor(cost / 2);
-    return Math.max(0, cost);
-  }
-
   function getCardEffectiveEnergy(card, entry) {
     if (!card) return 0;
     return Math.max(0, (card.energy || 0) + (entry && entry.frozen ? 1 : 0));
@@ -1971,7 +1965,7 @@
           SoundEngine.playSfx("rune");
           showEpicBanner(
             "MASTERWORK // 鍛鍊成器・逸品誕生",
-            `✦ 逸品達成！（匠譽 +1・客人回禮）${refluxNote}`,
+            `✦ 逸品達成！（匠譽 +1・工資 ×1.25）${refluxNote}`,
             "storm"
           );
         }
@@ -2006,8 +2000,7 @@
     const eco = getRarityEco(brokenItem.rarity);
     const indRate = eco.breakIndemnityRate || 0.5;
     const indemnity = Math.max(10, Math.round((brokenItem.suggestPrice * indRate) / 10) * 10);
-    const totalLoss = materialSpent + indemnity;
-    const net = -totalLoss;
+    const net = -indemnity;
     gameState.vault += net; // 真實扣款（可陷入負債赤字！）
     nightNet += net;
     nightBrokenCount += 1;
@@ -2027,13 +2020,13 @@
     const lanternMsg = remLanterns <= 0 ? "｜最後一盞夜燈熄滅！" : `｜夜燈 -1（剩 ${remLanterns}/${CONFIG.maxLanterns || 2}）`;
     const debtMsg = gameState.vault < 0 ? `｜⚠️ 金庫赤字 ${formatMoney(gameState.vault)}` : "";
     showToast(
-      `💥 魔核爆裂！耗材 ${formatMoneyShort(materialSpent)} + 重賠 ${formatMoneyShort(indemnity)}${lanternMsg}${debtMsg}`,
+      `💥 魔核爆裂！重賠 ${formatMoneyShort(indemnity)}${lanternMsg}${debtMsg}`,
       "negative"
     );
     historyLog.push({
       type: "choice",
       speaker: `修繕爆裂｜${brokenItem.guestName}`,
-      text: `${brokenItem.itemName} 魔壓突破上限損毀（賠償 ${Math.round(indRate * 100)}%＋耗材，淨損 ${formatSignedMoney(net)}，金庫 ${formatVaultDisplay(gameState.vault)}，夜燈剩 ${remLanterns}）`
+      text: `${brokenItem.itemName} 魔壓突破上限損毀（賠償 ${Math.round(indRate * 100)}%，淨損 ${formatSignedMoney(net)}，金庫 ${formatVaultDisplay(gameState.vault)}，夜燈剩 ${remLanterns}）`
     });
     applyPortraits("richter_dim", brokenItem.guestKey);
     showDialogueLine(brokenItem.guestName, brokenItem.reactBroken);
@@ -2048,8 +2041,7 @@
     lastOrderSucceeded = false;
 
     const breachFee = Math.max(10, Math.round((timedOutItem.suggestPrice * 0.35) / 10) * 10);
-    const totalLoss = materialSpent + breachFee;
-    const net = -totalLoss;
+    const net = -breachFee;
     gameState.vault += net; // 真實扣款（可陷入負債赤字！）
     nightNet += net;
     nightBrokenCount += 1;
@@ -2069,13 +2061,13 @@
     const lanternMsg = remLanterns <= 0 ? "｜最後一盞夜燈熄滅！" : `｜夜燈 -1（剩 ${remLanterns}/${CONFIG.maxLanterns || 2}）`;
     const debtMsg = gameState.vault < 0 ? `｜⚠️ 金庫赤字 ${formatMoney(gameState.vault)}` : "";
     showToast(
-      `⌛ 工期逾時退單！耗材 ${formatMoneyShort(materialSpent)} + 誤工賠償 ${formatMoneyShort(breachFee)}${lanternMsg}${debtMsg}`,
+      `⌛ 工期逾時退單！誤工賠償 ${formatMoneyShort(breachFee)}${lanternMsg}${debtMsg}`,
       "negative"
     );
     historyLog.push({
       type: "choice",
       speaker: `逾時退單｜${timedOutItem.guestName}`,
-      text: `${timedOutItem.itemName} 未能在 ${maxTurns} 回合工期內完修遭退單（誤工賠 35%＋耗材，淨損 ${formatSignedMoney(net)}，金庫 ${formatVaultDisplay(gameState.vault)}，夜燈剩 ${remLanterns}）`
+      text: `${timedOutItem.itemName} 未能在 ${maxTurns} 回合工期內完修遭退單（誤工賠 35%，淨損 ${formatSignedMoney(net)}，金庫 ${formatVaultDisplay(gameState.vault)}，夜燈剩 ${remLanterns}）`
     });
     applyPortraits("richter_dim", timedOutItem.guestKey);
     showDialogueLine(
@@ -2143,8 +2135,9 @@
       msg = dealChance === 100 ? "手藝與誠意打動客人，爽快成交！" : "有點貴……有風險嫌貴棄單。";
     }
 
-    // 乾淨白話算式：報價 + 成色心意 (+ 舊識/餘料約/講究特約) - 耗材 = 淨利
+    // 乾淨白話算式：報價 + 成色心意 (+ 算盤 / 舊識 / 夜約 / 特約) = 淨利
     const qualityBonus = Math.round(currentPrice * Math.max(0, qTier.multiplier - 1));
+    const abacusBonus = hasEquipped("brass_abacus") ? calcPctValue(10, 5) : 0;
     const bondBonus = isOldFriend ? calcPctValue(10, 5) : 0;
     const eventPctBonus =
       nightEventBuff && nightEventBuff.orderBonusPct
@@ -2155,8 +2148,8 @@
         ? calcPctValue(activeCommissionMod.masterworkBonusPct, 5)
         : 0;
 
-    const totalBonus = qualityBonus + bondBonus + eventPctBonus + commArtisanBonus;
-    const estNet = currentPrice + totalBonus - materialSpent;
+    const totalBonus = qualityBonus + abacusBonus + bondBonus + eventPctBonus + commArtisanBonus;
+    const estNet = currentPrice + totalBonus;
     return {
       isRepaired,
       qTier,
@@ -2166,7 +2159,10 @@
       msg,
       dealChance,
       qualityBonus,
-      otherBonus: bondBonus + eventPctBonus + commArtisanBonus,
+      abacusBonus,
+      bondBonus,
+      eventBonus: eventPctBonus,
+      commBonus: commArtisanBonus,
       totalBonus,
       estNet
     };
@@ -2219,7 +2215,6 @@
     }
     if (card.draw) parts.push(`抽 ${card.draw} 牌`);
     if (card.energyGain) parts.push(`+${card.energyGain}⚡`);
-    if (card.freeNextMat) parts.push("下牌免耗材");
     if (card.nextRepairMult) parts.push(`下修 ×${card.nextRepairMult}`);
     if (card.lockPressureTurn) parts.push("本回鎖壓");
     if (card.nullifyIntent) parts.push("抵消反動");
@@ -2238,6 +2233,9 @@
     if (hasEquipped("oilstone")) {
       parts.push(`<span class="buff-pill" title="北境細磨油石：高壓區成色加成升至 +50%">🪨 高壓+50%</span>`);
     }
+    if (hasEquipped("brass_abacus")) {
+      parts.push(`<span class="buff-pill" title="商會黃銅算盤：每筆完修委託工資額外 +10%">🧮 工資+10%</span>`);
+    }
     if (hasEquipped("monocle")) {
       parts.push(`<span class="buff-pill" title="精密鑑定單片鏡：高壓機緣傳世感應率翻倍">🔍 機緣×2</span>`);
     }
@@ -2249,7 +2247,6 @@
     }
     if (pressureLockedThisTurn) parts.push(`<span class="buff-pill">🗜️ 本回魔壓鎖定</span>`);
     if (anchorTurnsLeft > 0) parts.push(`<span class="buff-pill">🪨 岩心免反動（剩 ${anchorTurnsLeft} 回）</span>`);
-    if (pineResinActive) parts.push(`<span class="buff-pill">🌲 本單免耗材</span>`);
     if (brandyActive) parts.push(`<span class="buff-pill">🥂 陳釀議價 +22%</span>`);
     if (sealWaxActive) parts.push(`<span class="buff-pill">🕯️ 封蠟 +15%預算</span>`);
     if (nightEventBuff && nightEventBuff.label) {
@@ -2280,7 +2277,6 @@
     if (btnWbDiscardPile) {
       btnWbDiscardPile.textContent = `🗂️ 棄牌 ${discardPile.length}`;
     }
-    wbMatCostBadge.textContent = `耗材：${formatMoneyShort(materialSpent)}`;
 
     // Intent banner
     const intent = INTENTS[currentIntentId] || INTENTS.overload_light;
@@ -2367,7 +2363,7 @@
         btnEndTurn.disabled = false;
         btnEndTurn.textContent = "⌛ 逾時放棄退單";
         btnEndTurn.classList.add("timeout-btn");
-        btnEndTurn.title = "無法於工期內修完：點擊將賠付已用耗材＋誤工賠並熄滅 1 盞夜燈。";
+        btnEndTurn.title = "無法於工期內修完：點擊將賠付誤工違約金並熄滅 1 盞夜燈。";
       }
     } else {
       btnEndTurn.disabled = false;
@@ -2392,7 +2388,6 @@
       const card = getCardById(entry.cardId);
       if (!card) return;
       const effEnergy = getCardEffectiveEnergy(card, entry);
-      const effMat = getCardEffectiveMatCost(card);
       const canPlay = turnEnergy >= effEnergy;
       if (canPlay) anyPlayable = true;
 
@@ -2417,9 +2412,10 @@
 
       const energyCls = entry.frozen ? "frozen" : effEnergy === 0 ? "free" : "";
       const energyLabel = entry.frozen ? `❄️ ${effEnergy}⚡` : `${effEnergy}⚡`;
-      const matLabel = effMat === 0 ? "免費" : `-${formatMoneyShort(effMat)}`;
       const liveDesc = describeCardLive(card, entry);
-      const equipNote = card.fromEquip ? "✦ 器具牌" : card.forged ? "⚒️ 精煉+" : "";
+      const srcCls = card.fromEquip ? "equip" : card.forged ? "forged" : "";
+      const srcNote = card.fromEquip ? "✦ 器具牌" : card.forged ? "⚒️ 精煉+" : "基礎工法";
+      const boostHint = isBoosted && canPlay ? (doubleNextCard ? "🔥 連發×2" : `🔍 修復×${nextRepairMult}`) : "";
 
       btn.innerHTML = `
         <div class="cc-top">
@@ -2431,8 +2427,8 @@
         </div>
         <div class="cc-effect">${liveDesc}</div>
         <div class="cc-foot">
-          <span class="cc-mat ${effMat === 0 ? "free" : ""}">耗材 ${matLabel}</span>
-          <span class="cc-boost-note">${equipNote}</span>
+          <span class="cc-src ${srcCls}">${srcNote}</span>
+          <span class="cc-boost-note">${boostHint}</span>
         </div>
       `;
       btn.addEventListener("click", (e) => {
@@ -2454,12 +2450,9 @@
 
     const effEnergy = getCardEffectiveEnergy(card, entry);
     if (turnEnergy < effEnergy) return;
-    const effMat = getCardEffectiveMatCost(card);
 
     // Commit cost & move card to discard
     turnEnergy -= effEnergy;
-    materialSpent += effMat;
-    if (freeNextMatCard && card.matUnits > 0) freeNextMatCard = false;
 
     handCards.splice(handIdx, 1);
     discardPile.push(card.id);
@@ -2576,7 +2569,6 @@
         turnEnergy += card.energyGain;
         logNotes.push(`+${card.energyGain}⚡`);
       }
-      if (card.freeNextMat) freeNextMatCard = true;
       if (card.nextRepairMult) nextRepairMult = Math.max(nextRepairMult, card.nextRepairMult);
       if (card.lockPressureTurn) pressureLockedThisTurn = true;
       if (card.doubleNextCard) doubleNextCard = true;
@@ -2685,7 +2677,6 @@
     stardustTurnMult = false;
     pressureLockedThisTurn = false;
     intentNullified = false;
-    freeNextMatCard = false;
     doubleNextCard = false;
     nextRepairMult = 1;
     varnishThirdTriggeredThisTurn = false;
@@ -2737,7 +2728,7 @@
           (cid === "stardust_powder" && stardustTurnMult) ||
           (cid === "earth_anchor" && isAnchorProtected()) ||
           (cid === "imperial_brandy" && brandyActive) ||
-          (cid === "pine_resin_pack" && pineResinActive) ||
+          (cid === "pine_resin_pack" && itemPressure === 0 && pressureLockedThisTurn) ||
           (cid === "guild_seal_wax" && sealWaxActive);
         btn.className = "wb-cons-btn";
         btn.dataset.consSlot = String(i);
@@ -2764,18 +2755,18 @@
     if (cid === "stardust_powder" && stardustTurnMult) return;
     if (cid === "earth_anchor" && isAnchorProtected()) return;
     if (cid === "imperial_brandy" && brandyActive) return;
-    if (cid === "pine_resin_pack" && pineResinActive) return;
+    if (cid === "pine_resin_pack" && itemPressure === 0 && pressureLockedThisTurn) return;
     if (cid === "guild_seal_wax" && sealWaxActive) return;
 
     gameState.consumables.splice(slotIdx, 1);
     saveState();
 
     if (cid === "pine_resin_pack") {
-      pineResinActive = true;
-      itemPressure = Math.max(0, itemPressure - 24);
+      itemPressure = Math.max(0, itemPressure - 32);
+      pressureLockedThisTurn = true;
       SoundEngine.playSfx("tap");
-      setWorkbenchAlert("🌲 塗抹北境精煉松脂：本單全牌免耗材，並立刻壓降魔壓 -24！", "synergy");
-      showToast("🌲 北境精煉松脂！免耗材・魔壓 -24", "synergy");
+      setWorkbenchAlert("🌲 塗抹北境精煉松脂：魔壓 -32，且本回合後續出牌與反動鎖定不升壓！", "synergy");
+      showToast("🌲 北境精煉松脂！魔壓 -32・本回鎖壓", "synergy");
     } else if (cid === "mint_snuff") {
       const mRes = gainRichterMana(1, "薄荷鼻煙");
       const drawn = drawCards(2);
@@ -2945,18 +2936,20 @@
 
     if (ev.dealChance === 0) {
       const walkoutPenalty = Math.max(10, Math.round((activeSuggestPrice * 0.25) / 10) * 10);
-      wbProfitLine.textContent = `必遭翻臉棄單！（損耗材 ${formatMoneyShort(materialSpent)}＋退賠 ${formatMoneyShort(walkoutPenalty)}＋夜燈 -1！）`;
+      wbProfitLine.textContent = `必遭翻臉棄單！（違約退賠 ${formatMoneyShort(walkoutPenalty)}＋夜燈 -1！）`;
       wbProfitLine.className = "wb-profit-line negative";
     } else {
       const parts = [];
       if (ev.qualityBonus > 0) parts.push(`${ev.qTier.short}心意 +${formatMoneyShort(ev.qualityBonus)}`);
-      if (ev.otherBonus > 0) parts.push(`舊識/餘料 +${formatMoneyShort(ev.otherBonus)}`);
-      if (materialSpent > 0) parts.push(`耗材 -${formatMoneyShort(materialSpent)}`);
+      if (ev.abacusBonus > 0) parts.push(`算盤 +${formatMoneyShort(ev.abacusBonus)}`);
+      if (ev.bondBonus > 0) parts.push(`舊識 +${formatMoneyShort(ev.bondBonus)}`);
+      if (ev.eventBonus > 0) parts.push(`夜約 +${formatMoneyShort(ev.eventBonus)}`);
+      if (ev.commBonus > 0) parts.push(`特約 +${formatMoneyShort(ev.commBonus)}`);
       const detailStr = parts.length ? `（${parts.join("、")}）` : "";
       const prefix = ev.dealChance < 100 ? "成交淨利：" : "預估淨利：";
       const failWarn =
         ev.dealChance < 100
-          ? `｜談崩賠 ${formatMoneyShort(materialSpent + Math.max(10, Math.round((activeSuggestPrice * 0.25) / 10) * 10))}`
+          ? `｜談崩賠 ${formatMoneyShort(Math.max(10, Math.round((activeSuggestPrice * 0.25) / 10) * 10))}`
           : "";
       wbProfitLine.textContent = `${prefix}${formatSignedMoney(ev.estNet)}${detailStr}${failWarn}`;
       wbProfitLine.className = "wb-profit-line" + (ev.estNet < 0 ? " negative" : "");
@@ -3004,13 +2997,14 @@
     updateChatButtonVisibility();
     SoundEngine.setBgmMood(gameState.night === 4 ? "ambient" : "workbench");
     activeCustomer = customer;
-    materialSpent = 0;
+    if (btnWbDrawPile) btnWbDrawPile.classList.remove("reshuffled");
 
     repairTarget = customer.repairTarget || 40;
     maxTurns = customer.maxTurns || 4;
     itemRepair = 0;
     maxPressure = (CONFIG.baseMaxPressure || 100) + (hasEquipped("grounding") ? 15 : 0);
-    itemPressure = Math.min(maxPressure - 20, customer.startPressure || 18);
+    const startPresMod = nightEventBuff && nightEventBuff.startPressureDelta ? nightEventBuff.startPressureDelta : 0;
+    itemPressure = Math.max(0, Math.min(maxPressure - 20, (customer.startPressure || 18) + startPresMod));
     itemPurity = 0;
     addItemPurity(nightEventBuff && nightEventBuff.startPurity ? nightEventBuff.startPurity : 0);
     reachedQualityId = getQualityTier(itemPurity).id;
@@ -3029,7 +3023,6 @@
     stardustTurnMult = false;
     pressureLockedThisTurn = false;
     intentNullified = false;
-    freeNextMatCard = false;
     doubleNextCard = false;
     nextRepairMult = 1;
     varnishThirdTriggeredThisTurn = false;
@@ -3041,7 +3034,6 @@
     engraverManaAwarded = false;
     waxLampShieldUsed = false;
     teaCardBudgetPct = 0;
-    pineResinActive = false;
     sealWaxActive = false;
     anchorTurnsLeft = 0;
     brandyActive = false;
@@ -3206,7 +3198,7 @@
 
     if (!dealSuccess) {
       const walkoutPenalty = Math.max(10, Math.round((activeSuggestPrice * 0.25) / 10) * 10);
-      net = -(materialSpent + walkoutPenalty);
+      net = -walkoutPenalty;
       reactionLine = activeCustomer.reactAngry;
       SoundEngine.playSfx("error");
       triggerShake();
@@ -3217,21 +3209,21 @@
       }
       showToast(
         ev.dealChance > 0
-          ? `🎲 議價失手（${ev.dealChance}% 未中）！損耗材 ${formatMoneyShort(materialSpent)} + 退賠 ${formatMoneyShort(walkoutPenalty)}`
-          : `😠 惡意黑心價棄單！賠 ${formatMoneyShort(materialSpent + walkoutPenalty)}${blackheartNote}`,
+          ? `🎲 議價失手（${ev.dealChance}% 未中）！退賠 ${formatMoneyShort(walkoutPenalty)}`
+          : `😠 惡意黑心價棄單！賠 ${formatMoneyShort(walkoutPenalty)}${blackheartNote}`,
         "negative"
       );
       historyLog.push({
         type: "choice",
         speaker: `交易破局｜${activeCustomer.guestName}`,
-        text: `開價 ${formatMoney(currentPrice)}（成交率 ${ev.dealChance}%）遭拒，損失耗材 ${formatMoneyShort(materialSpent)} 與退賠 ${formatMoneyShort(walkoutPenalty)}${blackheartNote}`
+        text: `開價 ${formatMoney(currentPrice)}（成交率 ${ev.dealChance}%）遭拒，違約退賠 ${formatMoneyShort(walkoutPenalty)}${blackheartNote}`
       });
     } else {
       const isHighPriceWin = ev.dealChance < 100;
       const isRoughContract = ev.qTier.id === "standard" && itemPurity <= (CONFIG.roughPurityMax || 24);
       net = ev.estNet;
 
-      // 契約底線 vs 品質浪漫：完修安心履約（過粗被碎念但照付），逸品／傳世帶來錢買不到的匠譽、回禮與名作錄！
+      // 契約底線 vs 品質浪漫：完修安心履約（過粗被碎念但照付），逸品帶動匠譽與工資 ×1.25，傳世奇蹟更獲珍藏回禮與刻入名作錄！
       let qualityGiftNote = "";
       const renownGain = ev.qTier.renownGain || 0;
       if (ev.qTier.id === "legendary") {
@@ -3251,7 +3243,7 @@
         const giftItem = getConsumableById(giftId);
         const giftRes = addConsumable(giftId, true);
         if (giftRes === true && giftItem) {
-          qualityGiftNote = `｜匠譽 +${renownGain}・回禮 ${giftItem.icon}${giftItem.name}・刻入名作錄！`;
+          qualityGiftNote = `｜匠譽 +${renownGain}・珍藏回禮 ${giftItem.icon}${giftItem.name}・刻入名作錄！`;
         } else if (giftRes && giftRes.overflowCash) {
           qualityGiftNote = `｜匠譽 +${renownGain}・腰帶已滿折禮 +${formatMoneyShort(giftRes.overflowCash)}・刻入名作錄！`;
         } else {
@@ -3268,16 +3260,7 @@
           origin: "鍛鍊精工",
           purity: itemPurity
         });
-        const giftId = pickRandomConsumableId();
-        const giftItem = getConsumableById(giftId);
-        const giftRes = addConsumable(giftId, true);
-        if (giftRes === true && giftItem) {
-          qualityGiftNote = `｜匠譽 +${renownGain}・客人回禮 ${giftItem.icon}${giftItem.name}`;
-        } else if (giftRes && giftRes.overflowCash) {
-          qualityGiftNote = `｜匠譽 +${renownGain}・腰帶已滿折禮 +${formatMoneyShort(giftRes.overflowCash)}`;
-        } else {
-          qualityGiftNote = `｜匠譽 +${renownGain}`;
-        }
+        qualityGiftNote = `｜匠譽 +${renownGain}・收入名作錄`;
         reactionLine =
           ev.mood === "happy"
             ? activeCustomer.reactMasterwork || activeCustomer.reactHappy
@@ -3323,7 +3306,7 @@
       historyLog.push({
         type: "choice",
         speaker: `收銀完成｜${activeCustomer.guestName}`,
-        text: `${activeCustomer.itemName}（${ev.qTier.label}${isRoughContract ? "・略粗" : ""} ‧ 報價 ${formatMoneyShort(currentPrice)}${ev.totalBonus > 0 ? ` + 心意 ${formatMoneyShort(ev.totalBonus)}` : ""} - 耗材 ${formatMoneyShort(materialSpent)} → 淨利 ${formatSignedMoney(net)}${qualityGiftNote}${commBonusNote}）`
+        text: `${activeCustomer.itemName}（${ev.qTier.label}${isRoughContract ? "・略粗" : ""} ‧ 報價 ${formatMoneyShort(currentPrice)}${ev.totalBonus > 0 ? ` + 加給 ${formatMoneyShort(ev.totalBonus)}` : ""} → 淨利 ${formatSignedMoney(net)}${qualityGiftNote}${commBonusNote}）`
       });
     }
 
@@ -3437,6 +3420,15 @@
       ? Math.max(10, Math.round((peddlerItem.cost * 0.6) / 10) * 10)
       : evMoney.bundle;
 
+    const collectorPool = ["bottled_lightning", "earth_anchor", "stardust_powder", "imperial_brandy"];
+    const collectorItem =
+      evObj.id === "blackmarket_collector"
+        ? getConsumableById(collectorPool[Math.floor(Math.random() * collectorPool.length)])
+        : null;
+    const collectorCost = collectorItem
+      ? Math.max(20, Math.round((collectorItem.cost * 0.6) / 10) * 10)
+      : evMoney.bundle;
+
     evBadge.textContent = evObj.badge || "ALLEY ENCOUNTER // 夜間機緣";
     evTitle.textContent = `${evObj.icon || "🌙"} ${evObj.title}`;
     evStory.textContent = evObj.story;
@@ -3463,28 +3455,41 @@
               hintText += "（目前金庫不足）";
             }
           } else {
-            labelText = `💰 ${formatMoney(evMoney.bundle)} 收購商隊秘藏組`;
-            hintText = `器具已全數收藏！花 ${formatMoney(evMoney.bundle)} 換 2 件隨機秘藥＋今夜開局成色 +12。`;
-            if (gameState.vault < evMoney.bundle) disabled = true;
+            labelText = `💰 ${formatMoney(evMoney.bundle)} 收購商隊秘藏盒`;
+            hintText = `器具已全數收藏！花 ${formatMoney(evMoney.bundle)} 換 1 件隨機消耗品＋今夜開局成色 +12。`;
+            if (gameState.vault < evMoney.bundle) {
+              disabled = true;
+              hintText += "（目前金庫不足）";
+            }
           }
         } else if (ch.id === "ask_news") {
-          hintText = `穩妥獲得 +${formatMoney(evMoney.small)} 茶資，並獲贈 1 份『🌿 薄荷醒神鼻煙』留待急用。`;
+          hintText = `穩妥獲得 +${formatMoney(evMoney.med)} 茶資，並摸清今晚相場令偏高價成交率 +10%。`;
         }
-      } else if (evObj.id === "association_notes" && ch.id === "study_gamble") {
-        hintText = `70% 領悟「今夜開局自帶成色 +12」並獲贈『🧪 星塵濃縮魔粉』；30% 遭殘壓震傷令今夜魔力 -1 ◆（仍得 +${formatMoney(evMoney.small)} 廢紙回收費）。`;
+      } else if (evObj.id === "association_notes") {
+        if (ch.id === "study_gamble") {
+          hintText = `70% 領悟「今夜開局成色 +16・高壓機緣 +6%」；30% 遭殘壓震傷令今夜魔力 -1 ◆（仍得 +${formatMoney(evMoney.small)} 廢紙回收費）。`;
+        } else {
+          hintText = `零風險獲得「今夜每單初始魔壓 -10」，並順手收下 +${formatMoney(evMoney.small)} 抄錄費。`;
+        }
       } else if (evObj.id === "nameless_chest") {
         if (ch.id === "force_open") {
-          hintText = `65% 直接免費開出 1 件未持有工坊器具（全滿則得 +${formatMoney(evMoney.jackpot)}＋⚡封雷瓶）；35% 震損工具虧 ${formatMoney(evMoney.penalty)}，仍撿出『🪨 矮人岩心定錨』。`;
+          hintText = `65% 直接免費開出 1 件未持有工坊器具（全滿則得 +${formatMoney(evMoney.jackpot)}）；35% 震損工具虧 ${formatMoney(evMoney.penalty)}，但仍撿出 1 份『🌲 北境精煉松脂』。`;
         } else {
-          hintText = `安全穩妥獲得 +${formatMoney(evMoney.med)}，並順手裝入 1 件隨機臨場秘藥。`;
+          hintText = `安全穩妥回收 +${formatMoney(evMoney.med)} 黃銅零件銀錢，並令今夜偏高價成交率 +10%。`;
         }
       } else if (evObj.id === "denken_gift" && ch.id === "display_window") {
         hintText = `直接獲贈 +${formatMoney(evMoney.med)} 茶資，並令今夜全體客人預算 +15%、偏高價成交率 +10%（無法恢復已熄滅夜燈）。`;
       } else if (evObj.id === "klug_scraps" && ch.id === "send_critique") {
         hintText = `贏得街頭敬意：獲得 +${formatMoney(evMoney.med)} 顧問費與「匠譽 +1」，且今夜偏高價成交率 +15%！`;
       } else if (evObj.id === "blackmarket_collector" && ch.id === "buy_bundle") {
-        labelText = `🧪 花 ${formatMoney(evMoney.bundle)} 收下兩件高階秘藥`;
-        hintText = `花費 ${formatMoney(evMoney.bundle)}（不足則免費賒拿 1 件）立刻入手『⚡ 北境封雷瓶』與『🧪 星塵濃縮魔粉』！`;
+        if (collectorItem) {
+          labelText = `🧪 6 折收購【${collectorItem.icon} ${collectorItem.name}】（${formatMoney(collectorCost)}）`;
+          hintText = `原價 ${formatMoney(collectorItem.cost)}！${collectorItem.short}`;
+          if (gameState.vault < collectorCost) {
+            disabled = true;
+            hintText += "（目前金庫不足）";
+          }
+        }
       }
 
       btn.disabled = disabled;
@@ -3497,7 +3502,7 @@
       `;
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
-        resolveRandomEvent(evObj, ch.id, peddlerItem, peddlerHalfCost, evMoney);
+        resolveRandomEvent(evObj, ch.id, peddlerItem, peddlerHalfCost, evMoney, collectorItem, collectorCost);
       });
       evChoices.appendChild(btn);
     });
@@ -3506,7 +3511,7 @@
     eventModal.classList.remove("hidden");
   }
 
-  function resolveRandomEvent(evObj, choiceId, peddlerItem, peddlerHalfCost, evMoney) {
+  function resolveRandomEvent(evObj, choiceId, peddlerItem, peddlerHalfCost, evMoney, collectorItem, collectorCost) {
     let summary = "";
     let toastMode = "synergy";
     const m = evMoney || { small: 40, med: 80, bundle: 160, penalty: 60, jackpot: 200 };
@@ -3532,32 +3537,29 @@
         } else if (gameState.vault >= m.bundle) {
           gameState.vault -= m.bundle;
           const c1 = addConsWithFeedback(pickRandomConsumableId());
-          const c2 = addConsWithFeedback(pickRandomConsumableId());
           nightEventBuff = { label: "行商秘訣：開局成色+12", startPurity: 12 };
           SoundEngine.playSfx("coin");
-          summary = `換得 ${c1}、${c2} 與今夜開局成色 +12！`;
+          summary = `換得 ${c1} 與今夜開局成色 +12！`;
         }
       } else if (choiceId === "trade_consumables") {
-        const id1 = pickRandomConsumableId();
-        const id2 = pickRandomConsumableId([id1]);
+        const basicPool = ["pine_resin_pack", "mint_snuff", "guild_seal_wax"];
+        const id1 = basicPool[Math.floor(Math.random() * basicPool.length)];
         const r1 = addConsWithFeedback(id1);
-        const r2 = addConsWithFeedback(id2);
         SoundEngine.playSfx("rune");
-        summary = `換得臨場秘藥：${r1}、${r2}！`;
+        summary = `打磨銅扣換得消耗品：${r1}！`;
       } else {
-        gameState.vault += m.small;
-        const r1 = addConsWithFeedback("mint_snuff");
+        gameState.vault += m.med;
+        nightEventBuff = { label: "北境相場：偏高價+10%", haggleMod: 10 };
         SoundEngine.playSfx("coin");
-        summary = `獲得 +${formatMoney(m.small)} 茶資與 ${r1}！`;
+        summary = `獲得 +${formatMoney(m.med)} 茶資，且今夜偏高價成交率 +10%！`;
       }
     } else if (evObj.id === "association_notes") {
       if (choiceId === "study_gamble") {
         if (Math.random() < 0.7) {
-          nightEventBuff = { label: "殘頁領悟：開局成色+12", startPurity: 12 };
-          const r1 = addConsWithFeedback("stardust_powder");
+          nightEventBuff = { label: "殘頁領悟：開局成色+16・機緣+6%", startPurity: 16, serendipityBonus: 0.06 };
           SoundEngine.playSfx("rune");
           flashRune();
-          summary = `解析成功！今夜每單開局成色 +12，並獲贈 ${r1}！`;
+          summary = "解析成功！今夜每單開局成色 +16、高壓機緣 +6%！";
         } else {
           richterMana = Math.max(0, richterMana - 1);
           gameState.vault += m.small;
@@ -3566,10 +3568,10 @@
           summary = `殘餘魔壓反震（今夜魔力 -1 ◆），但回收廢紙獲得 +${formatMoney(m.small)}。`;
         }
       } else {
-        nightEventBuff = { label: "省料圖樣：全牌耗材減半", halfMat: true };
-        const r1 = addConsWithFeedback("mana_vial");
+        gameState.vault += m.small;
+        nightEventBuff = { label: "穩壓陣圖：初始魔壓 -10", startPressureDelta: -10 };
         SoundEngine.playSfx("rune");
-        summary = `今夜全牌耗材減半，並獲贈 ${r1}！`;
+        summary = `拆解穩壓陣圖：今夜每單初始魔壓 -10，並得 +${formatMoney(m.small)} 抄錄費！`;
       }
     } else if (evObj.id === "nameless_chest") {
       if (choiceId === "force_open") {
@@ -3584,13 +3586,12 @@
             summary = `土系開鎖大成功！免費開出【${pick.name}】（市價 ${formatMoney(pick.cost)}）！`;
           } else {
             gameState.vault += m.jackpot;
-            const r1 = addConsWithFeedback("bottled_lightning");
             SoundEngine.playSfx("coin");
-            summary = `開出滿箱銀財 +${formatMoney(m.jackpot)} 與 ${r1}！`;
+            summary = `開出滿箱銀財 +${formatMoney(m.jackpot)}！`;
           }
         } else {
           gameState.vault -= m.penalty;
-          const r1 = addConsWithFeedback("earth_anchor");
+          const r1 = addConsWithFeedback("pine_resin_pack");
           SoundEngine.playSfx("error");
           triggerShake();
           toastMode = "negative";
@@ -3598,18 +3599,17 @@
         }
       } else {
         gameState.vault += m.med;
-        const r1 = addConsWithFeedback(pickRandomConsumableId());
+        nightEventBuff = { label: "黃銅商情：偏高價+10%", haggleMod: 10 };
         SoundEngine.playSfx("coin");
-        summary = `拆解黃銅零件獲得 +${formatMoney(m.med)} 與 ${r1}！`;
+        summary = `拆解黃銅零件獲得 +${formatMoney(m.med)}，且今夜偏高價成交率 +10%！`;
       }
     } else if (evObj.id === "denken_gift") {
       if (choiceId === "drink_tea") {
         nightBonusMaxMana += 1;
         richterMaxMana = getEffectiveMaxMana();
-        richterMana = Math.min(richterMaxMana, richterMana + 1);
-        const r1 = addConsWithFeedback("mana_vial");
+        richterMana = richterMaxMana;
         SoundEngine.playSfx("rune");
-        summary = `喝下老友醒神茶：今夜魔限 +1 ◆（${richterMana}/${richterMaxMana}），並收下 ${r1}！`;
+        summary = `喝下老友醒神茶：今夜魔限 +1 ◆ 並補滿魔力（${richterMana}/${richterMaxMana}）！`;
       } else {
         gameState.vault += m.med;
         nightEventBuff = { label: "故人茶香：預算+15%・議價+10%", budgetPct: 15, haggleMod: 10 };
@@ -3618,12 +3618,11 @@
       }
     } else if (evObj.id === "klug_scraps") {
       if (choiceId === "refine_cores") {
-        const r1 = addConsWithFeedback("bottled_lightning");
-        const r2 = addConsWithFeedback("mana_vial");
-        nightEventBuff = { label: "晶核解析：高壓機緣+10%", serendipityBonus: 0.10 };
+        const r1 = addConsWithFeedback("stardust_powder");
+        nightEventBuff = { label: "晶核解析：開局成色+10・機緣+10%", startPurity: 10, serendipityBonus: 0.10 };
         SoundEngine.playSfx("rune");
         flashRune("icefire");
-        summary = `煉出 ${r1}、${r2}，且今夜高壓機緣傳世率 +10%！`;
+        summary = `煉出 ${r1}，且今夜開局成色 +10、高壓機緣傳世率 +10%！`;
       } else {
         gameState.vault += m.med;
         gameState.renown = (gameState.renown || 0) + 1;
@@ -3633,21 +3632,16 @@
       }
     } else if (evObj.id === "blackmarket_collector") {
       if (choiceId === "buy_bundle") {
-        if (gameState.vault >= m.bundle) {
-          gameState.vault -= m.bundle;
-          const r1 = addConsWithFeedback("bottled_lightning");
-          const r2 = addConsWithFeedback("stardust_powder");
+        if (collectorItem && gameState.vault >= collectorCost) {
+          gameState.vault -= collectorCost;
+          const r1 = addConsWithFeedback(collectorItem.id);
           SoundEngine.playSfx("coin");
-          summary = `以 ${formatMoney(m.bundle)} 入手雙秘藥：${r1}、${r2}！`;
-        } else {
-          const r1 = addConsWithFeedback("stardust_powder");
-          SoundEngine.playSfx("rune");
-          summary = `金庫不足，收集家賒帳贈你 1 件 ${r1}！`;
+          summary = `以 6 折（${formatMoney(collectorCost)}）收購稀罕消耗品：${r1}！`;
         }
       } else {
-        nightEventBuff = { label: "餘料收購約：每單+15%", orderBonusPct: 15 };
+        nightEventBuff = { label: "夜巷客源約：每單+15%", orderBonusPct: 15 };
         SoundEngine.playSfx("coin");
-        summary = "簽下餘料收購約：今夜每完修 1 件委託額外 +15% 餘料補貼！";
+        summary = "簽下夜巷客源約：今夜每完修 1 件委託額外 +15% 引薦加給！";
       }
     }
 
@@ -4168,7 +4162,6 @@
     if (card.forgeBonusPurity) parts.push(`高壓區再 +${card.forgeBonusPurity}`);
     if (card.draw) parts.push(`抽 ${card.draw} 牌`);
     if (card.energyGain) parts.push(`+${card.energyGain}⚡`);
-    if (card.freeNextMat) parts.push("下牌免耗材");
     if (card.nextRepairMult) parts.push(`下修 ×${card.nextRepairMult}`);
     if (card.lockPressureTurn) parts.push("本回鎖壓");
     if (card.nullifyIntent) parts.push("抵消反動");
@@ -4287,7 +4280,7 @@
         : card.forged
           ? "⚒️ 基礎牌（精煉+）"
           : "基礎工法牌";
-      const matText = !card.matUnits ? "耗材免費" : isWb ? `耗材 -${formatMoneyShort(getCardEffectiveMatCost(card))}` : `耗材 ${card.matUnits} 份`;
+      const srcCls = srcUpg ? "" : card.forged ? " forged" : " base";
 
       const item = document.createElement("div");
       item.className =
@@ -4303,8 +4296,7 @@
         </div>
         <div class="dv-card-eff">${describeCardStaticFull(card)}</div>
         <div class="dv-card-foot">
-          <span>${matText}</span>
-          <span class="dv-card-src${card.forged ? " forged" : ""}">${srcLabel}</span>
+          <span class="dv-card-src${srcCls}">${srcLabel}</span>
         </div>
       `;
       dvCardGrid.appendChild(item);
@@ -4545,6 +4537,7 @@
   function openNightEndOverlay() {
     phase = "nightEnd";
     hideEpicBanner();
+    hideToast();
     updateChatButtonVisibility();
     hudBar.classList.add("hidden");
     dialogueWrap.classList.add("hidden");

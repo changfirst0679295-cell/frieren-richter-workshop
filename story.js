@@ -62,22 +62,18 @@ window.RARITY_ECONOMY = {
   // 第 1～4 夜全面停留在 銅幣 → 銀幣，杜絕跨夜通膨斷層；金幣保留為長線殿堂里程碑！
   common: {
     priceStep: 10,     // ±10 銅
-    matMult: 2,        // 基礎耗材：2 / 4 / 6 銅（約佔單價 18%～22%）
     breakIndemnityRate: 0.50
   },
   rare: {
     priceStep: 20,     // ±20 銅
-    matMult: 3,        // 精煉耗材：3 / 6 / 9 銅（約佔單價 20%～24%）
     breakIndemnityRate: 0.65
   },
   epic: {
     priceStep: 30,     // ±30 銅
-    matMult: 5,        // 高階秘銀耗材：5 / 10 / 15 銅（約佔單價 22%～26%）
     breakIndemnityRate: 0.75
   },
   legendary: {
     priceStep: 50,     // ±50 銅
-    matMult: 8,        // 宮廷珍材：8 / 16 / 24 銅（約佔單價 24%～28%）
     breakIndemnityRate: 0.85
   }
 };
@@ -398,7 +394,6 @@ window.CRAFT_CARDS = {
     icon: "🔧",
     name: "粗塗樹脂",
     energy: 1,
-    matUnits: 1,
     type: "repair",
     tag: "修補",
     repair: 14,
@@ -413,7 +408,6 @@ window.CRAFT_CARDS = {
     name: "粗塗樹脂+",
     forged: true,
     energy: 1,
-    matUnits: 1,
     type: "repair",
     tag: "修補",
     repair: 18,
@@ -426,7 +420,6 @@ window.CRAFT_CARDS = {
     icon: "🔩",
     name: "黃銅緊箍",
     energy: 1,
-    matUnits: 2,
     type: "repair",
     tag: "修補",
     repair: 16,
@@ -441,7 +434,6 @@ window.CRAFT_CARDS = {
     name: "黃銅緊箍+",
     forged: true,
     energy: 1,
-    matUnits: 2,
     type: "repair",
     tag: "修補",
     repair: 21,
@@ -454,7 +446,6 @@ window.CRAFT_CARDS = {
     icon: "✨",
     name: "逆流洩壓",
     energy: 1,
-    matUnits: 3,
     type: "tune",
     tag: "調壓",
     repair: -4,
@@ -469,7 +460,6 @@ window.CRAFT_CARDS = {
     name: "逆流洩壓+",
     forged: true,
     energy: 1,
-    matUnits: 2,
     type: "tune",
     tag: "調壓",
     repair: 0,
@@ -482,7 +472,6 @@ window.CRAFT_CARDS = {
     icon: "⚒️",
     name: "岩脈重敲",
     energy: 2,
-    matUnits: 3,
     type: "forge",
     tag: "淬鍊",
     repair: 24,
@@ -497,7 +486,6 @@ window.CRAFT_CARDS = {
     name: "岩脈重敲+",
     forged: true,
     energy: 2,
-    matUnits: 3,
     type: "forge",
     tag: "淬鍊",
     repair: 32,
@@ -510,7 +498,6 @@ window.CRAFT_CARDS = {
     icon: "🔥",
     name: "催壓淬光",
     energy: 0,
-    matUnits: 0,
     type: "forge",
     tag: "淬鍊",
     pressure: 18,
@@ -525,7 +512,6 @@ window.CRAFT_CARDS = {
     name: "催壓淬光+",
     forged: true,
     energy: 0,
-    matUnits: 0,
     type: "forge",
     tag: "淬鍊",
     pressure: 14,
@@ -541,7 +527,6 @@ window.CRAFT_CARDS = {
     name: "暖燈細修",
     fromEquip: "wax_lamp",
     energy: 0,
-    matUnits: 0,
     type: "repair",
     tag: "修補",
     repair: 8,
@@ -555,7 +540,6 @@ window.CRAFT_CARDS = {
     name: "細磨修口",
     fromEquip: "oilstone",
     energy: 1,
-    matUnits: 1,
     type: "forge",
     tag: "淬鍊",
     repair: 5,
@@ -567,17 +551,16 @@ window.CRAFT_CARDS = {
   card_brass_abacus: {
     id: "card_brass_abacus",
     icon: "🧮",
-    name: "精算工法",
+    name: "精算估價",
     fromEquip: "brass_abacus",
     energy: 0,
-    matUnits: 0,
     type: "tune",
     tag: "調壓",
-    pressure: 8,
+    pressure: 6,
+    purity: 6,
     draw: 1,
-    freeNextMat: true,
-    purity: 4,
-    desc: "承壓 +8 壓縮工料：下張牌免耗材並抽 1 牌。"
+    budgetBoostPct: 8,
+    desc: "0⚡ 承壓 +6 細算行情：抽 1 牌、成色 +6，並令本單客人預算 +8%。"
   },
   card_monocle: {
     id: "card_monocle",
@@ -585,7 +568,6 @@ window.CRAFT_CARDS = {
     name: "透視弱點",
     fromEquip: "monocle",
     energy: 0,
-    matUnits: 0,
     type: "forge",
     tag: "淬鍊",
     pressure: 10,
@@ -599,7 +581,6 @@ window.CRAFT_CARDS = {
     name: "備料補給",
     fromEquip: "wholesale",
     energy: 0,
-    matUnits: 0,
     type: "repair",
     tag: "修補",
     pressure: 12,
@@ -613,7 +594,6 @@ window.CRAFT_CARDS = {
     name: "虎鉗定型",
     fromEquip: "earth_clamp",
     energy: 1,
-    matUnits: 1,
     type: "tune",
     tag: "調壓",
     repair: 13,
@@ -627,7 +607,6 @@ window.CRAFT_CARDS = {
     name: "琥珀封光",
     fromEquip: "amber_varnish",
     energy: 1,
-    matUnits: 1,
     type: "forge",
     tag: "淬鍊",
     purity: 11,
@@ -640,7 +619,6 @@ window.CRAFT_CARDS = {
     name: "接地卸壓",
     fromEquip: "grounding",
     energy: 1,
-    matUnits: 2,
     type: "tune",
     tag: "調壓",
     ventPressureToRepairPct: 0.50,
@@ -653,7 +631,6 @@ window.CRAFT_CARDS = {
     name: "歇息品茗",
     fromEquip: "tea",
     energy: 1,
-    matUnits: 1,
     type: "tune",
     tag: "調壓",
     pressure: -18,
@@ -667,7 +644,6 @@ window.CRAFT_CARDS = {
     name: "諧波校頻",
     fromEquip: "tuning_fork",
     energy: 1,
-    matUnits: 2,
     type: "tune",
     tag: "調壓",
     purity: 12,
@@ -680,7 +656,6 @@ window.CRAFT_CARDS = {
     name: "炙風淬火",
     fromEquip: "bellows",
     energy: 2,
-    matUnits: 2,
     type: "forge",
     tag: "淬鍊",
     repair: 6,
@@ -694,7 +669,6 @@ window.CRAFT_CARDS = {
     name: "金墨落款",
     fromEquip: "engraver",
     energy: 2,
-    matUnits: 3,
     type: "forge",
     tag: "淬鍊",
     repair: 28,
@@ -747,11 +721,11 @@ window.SHOP_UPGRADES = [
     name: "商會黃銅算盤",
     cost: 120, // 1 銀 20 銅
     grantCard: "card_brass_abacus",
-    passiveShort: "全牌耗材減半、打烊換貨半價",
-    desc: "被動：所有工法牌耗材減半，且打烊換貨半價。牌庫加入「🧮 精算工法（0⚡）」。",
-    artisanNote: "開小店最怕耗材偷偷吃光淨利，一把好算盤能幫你省出擴建工坊的本錢。",
-    shortLore: "「利希塔用來算清每一枚銅板工料帳的響亮算盤。」",
-    lore: "中央商會帳房流出的胡桃木黃銅算盤，珠聲清脆。擺在櫃檯旁本身就是一種無聲宣示——在這間店裡，每一枚銅幣的耗損都會算得清清楚楚。"
+    passiveShort: "每單工資 +10%、打烊換貨半價",
+    desc: "被動：每筆完修委託工資額外 +10%，且打烊換貨半價。牌庫加入「🧮 精算估價（0⚡）」。",
+    artisanNote: "開小店不能只靠蠻幹，一把撥得清清楚楚的好算盤，能幫你多留出擴建工坊的本錢。",
+    shortLore: "「利希塔用來算清每一筆行情與帳目的響亮算盤。」",
+    lore: "中央商會帳房流出的胡桃木黃銅算盤，珠聲清脆。擺在櫃檯旁本身就是一種無聲宣示——在這間店裡，每一枚銅幣與銀幣的相場都會算得清清楚楚。"
   },
   // ===== R ‧ ★★ 精工（2銀40銅～3銀60銅，部分需匠譽 1，4 件） =====
   {
@@ -978,8 +952,8 @@ window.WORKSHOP_CONSUMABLES = [
     icon: "🌲",
     name: "北境精煉松脂",
     cost: 160,
-    short: "免精力｜本單免耗材・魔壓 -24",
-    desc: "免精力即時生效：本筆委託所有工法牌免耗材，並立刻降低魔壓 24。"
+    short: "免精力｜魔壓 -32・本回魔壓鎖定",
+    desc: "免精力即時生效：立刻降低魔壓 32，且本回合後續出牌與反動不再上升魔壓。"
   },
   {
     id: "mint_snuff",
@@ -1046,7 +1020,7 @@ window.RANDOM_EVENTS = [
     badge: "ALLEY ENCOUNTER // 夜間機緣",
     title: "避雨的矮人行腳商",
     story:
-      "開店前夕，一名背著厚重紅銅貨箱的矮人行商躲進屋簷避雨。他急著趕在宵禁前出城，壓低聲音問你要不要 6 折收下箱底的一件工坊器具，或是幫他順手打磨銅扣換兩樣急用秘藥。",
+      "開店前夕，一名背著厚重紅銅貨箱的矮人行商躲進屋簷避雨。他急著趕在宵禁前出城，壓低聲音問你要不要 6 折收下箱底的一件工坊器具，或是幫他順手打磨銅扣換一瓶行旅消耗品。",
     choices: [
       {
         id: "buy_half_equip",
@@ -1056,15 +1030,15 @@ window.RANDOM_EVENTS = [
       },
       {
         id: "trade_consumables",
-        label: "🔧 免費替他打磨銅扣換秘藥",
-        hint: "不花一分銅銀，直接獲得 2 件隨機臨場秘藥裝入腰帶！",
-        tag: "白拿秘藥"
+        label: "🔧 免費替他打磨銅扣換一瓶消耗品",
+        hint: "不花銅銀，換取 1 件隨身消耗品（松脂／鼻煙／封蠟隨機其一）裝入腰帶。",
+        tag: "以工換物"
       },
       {
         id: "ask_news",
         label: "☕ 泡杯熱茶閒聊北境行市",
-        hint: "穩妥收一筆小茶資，並獲贈 1 份『🌿 薄荷醒神鼻煙』留待急用。",
-        tag: "穩妥補給"
+        hint: "穩妥收下一筆茶資，並摸清今晚相場令偏高價成交率 +10%。",
+        tag: "茶資／相場"
       }
     ]
   },
@@ -1079,14 +1053,14 @@ window.RANDOM_EVENTS = [
       {
         id: "study_gamble",
         label: "👁️ 強行解析殘頁（70% 大成 / 30% 反震）",
-        hint: "70% 領悟「今夜開局自帶成色 +12」並獲贈『🧪 星塵濃縮魔粉』；30% 遭殘壓震傷令今夜魔力 -1 ◆。",
+        hint: "70% 領悟「今夜開局自帶成色 +16・高壓機緣 +6%」；30% 遭殘壓震傷令今夜魔力 -1 ◆。",
         tag: "風險博弈"
       },
       {
         id: "pragmatic_sort",
-        label: "📐 務實拆解實用的省料圖樣",
-        hint: "零風險獲得「今夜全牌耗材減半」，並獲贈『🔮 濃縮魔力晶瓶』×1。",
-        tag: "穩健增益"
+        label: "📐 務實拆解實用的穩壓陣圖",
+        hint: "零風險獲得「今夜每單初始魔壓 -10」，並順手收下一筆抄錄費。",
+        tag: "穩壓增益"
       }
     ]
   },
@@ -1101,13 +1075,13 @@ window.RANDOM_EVENTS = [
       {
         id: "force_open",
         label: "🪨 以土魔法強拆古鎖（65% 免費器具 / 35% 震損）",
-        hint: "65% 直接開出 1 件未持有工坊器具；35% 震損工具須付修繕費，但仍撿出『🪨 矮人岩心定錨』。",
+        hint: "65% 直接開出 1 件未持有工坊器具；35% 震損工具須付修繕費，但仍撿出 1 份『🌲 北境精煉松脂』。",
         tag: "孤注一擲"
       },
       {
         id: "salvage_safe",
         label: "🔩 務實拆下外殼黃銅零件",
-        hint: "安全回收一筆黃銅零件銀錢，並順手收下 1 件隨機臨場秘藥。",
+        hint: "安全回收一筆黃銅零件銀錢，並令今夜偏高價成交率 +10%。",
         tag: "零風險"
       }
     ]
@@ -1123,8 +1097,8 @@ window.RANDOM_EVENTS = [
       {
         id: "drink_tea",
         label: "🍵 獨自泡一壺濃郁醒神茶",
-        hint: "今夜魔力上限暫時 +1 ◆（滿魔開場），並獲贈『🔮 濃縮魔力晶瓶』×1。",
-        tag: "魔限＋晶瓶"
+        hint: "今夜魔力上限暫時 +1 ◆ 並立刻補滿今夜魔力，整夜法術餘裕更寬鬆。",
+        tag: "魔限補滿"
       },
       {
         id: "display_window",
@@ -1145,8 +1119,8 @@ window.RANDOM_EVENTS = [
       {
         id: "refine_cores",
         label: "✨ 連夜以老派土法精煉殘核",
-        hint: "直接煉出『⚡ 北境封雷瓶』＋『🔮 濃縮魔力晶瓶』，並讓今夜高壓機緣傳世率額外提升！",
-        tag: "雙秘藥＋機緣"
+        hint: "提煉 1 份『🧪 星塵濃縮魔粉』，並令今夜開局成色 +10、高壓機緣傳世率 +10%！",
+        tag: "精煉＋機緣"
       },
       {
         id: "send_critique",
@@ -1159,21 +1133,21 @@ window.RANDOM_EVENTS = [
   {
     id: "blackmarket_collector",
     icon: "🌙",
-    badge: "NIGHT BROKER // 夜巷收購客",
+    badge: "NIGHT BROKER // 夜巷掮客",
     title: "披著灰斗篷的魔導收集家",
     story:
-      "雨幕裡一位北境收集家輕敲後門，眼神銳利地打量著你架上的藥粉與工具。他願以優惠價讓出兩件稀罕秘藥，或者預訂你今晚每一件成品的魔粉餘料。",
+      "雨幕裡一位北境收集家輕敲後門，眼神銳利地打量著你案上的手藝。他願以 6 折讓出一件箱底稀罕消耗品，或者直接簽一紙今夜的夜巷客源約，替你引薦出手闊綽的熟門客。",
     choices: [
       {
         id: "buy_bundle",
-        label: "🧪 優惠價收下兩件高階秘藥",
-        hint: "以優惠銀錢（不足則免付賒拿 1 件）立刻入手『⚡ 北境封雷瓶』與『🧪 星塵濃縮魔粉』！",
-        tag: "戰力補給"
+        label: "🧪 6 折收購一件高階消耗品",
+        hint: "以 6 折優惠銀錢直接買下 1 件稀罕高階消耗品裝入腰帶（需付現銀）。",
+        tag: "折價稀品"
       },
       {
         id: "sell_reputation",
-        label: "💰 簽下今夜魔粉餘料收購約",
-        hint: "零花費獲得今夜增益「每完修 1 件委託額外 +15% 餘料補貼」！",
+        label: "💰 簽下今夜夜巷客源約",
+        hint: "零花費獲得今夜增益「每完修 1 件委託額外 +15% 引薦加給」！",
         tag: "今夜增收"
       }
     ]

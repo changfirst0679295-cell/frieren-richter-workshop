@@ -348,6 +348,8 @@ html, body {
 }
 
 .cash-toast.show { opacity: 1; transform: translate(-50%, -2px); }
+.hud-bar.hidden ~ .cash-toast { top: 8px; }
+.hud-bar.hidden ~ .cash-toast.show { transform: translate(-50%, 0); }
 .cash-toast.negative { background: rgba(34, 15, 19, 0.95); border-color: var(--bad); color: var(--bad); }
 .cash-toast.synergy { background: rgba(32, 18, 44, 0.95); border-color: var(--synergy); color: var(--synergy); }
 
@@ -3264,7 +3266,9 @@ html, body {
   color: var(--text-muted);
 }
 
-.cc-mat.free { color: var(--good); font-weight: 700; }
+.cc-src { color: #8da2b8; }
+.cc-src.forged { color: #ffe29e; font-weight: 700; }
+.cc-src.equip { color: #e4c7ff; font-weight: 700; }
 .cc-boost-note { color: #ffe08a; font-weight: 700; }
 
 .wb-hand-grid.many .craft-card-btn {
@@ -4376,6 +4380,7 @@ html, body {
   color: #9bb0c6;
 }
 .dv-card-src { color: #e4c7ff; font-weight: 700; }
+.dv-card-src.base { color: #8da2b8; font-weight: 600; }
 .dv-card-src.forged { color: #ffe29e; }
 .dv-empty {
   grid-column: 1 / -1;
