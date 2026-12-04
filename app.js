@@ -58,6 +58,8 @@
   const OPENING_POLICIES = window.OPENING_POLICIES || [];
   const COMMISSION_MODS = window.COMMISSION_MODS || [];
   const WORKSHOP_ENDINGS = window.WORKSHOP_ENDINGS || [];
+  const CLOSURE_ENDINGS = window.CLOSURE_ENDINGS || [];
+  const RICHTER_FAIL_LINES = window.RICHTER_FAIL_LINES || {};
   const CONSUMABLES = window.WORKSHOP_CONSUMABLES || [];
   const RANDOM_EVENTS = window.RANDOM_EVENTS || [];
   const RICHTER_ACTIONS = window.RICHTER_ACTIONS || [];
@@ -72,8 +74,11 @@
 
   // DOM Elements
   const stage = document.getElementById("stage");
+  const bgA = document.getElementById("bgA");
+  const bgB = document.getElementById("bgB");
   const fxCanvas = document.getElementById("fxCanvas");
   const runeOverlay = document.getElementById("runeOverlay");
+  const failureVignette = document.getElementById("failureVignette");
   const earthMagicFlash = document.getElementById("earthMagicFlash");
 
   const leftPortraitSlot = document.getElementById("leftPortraitSlot");
@@ -102,6 +107,15 @@
   const sectionBanner = document.getElementById("sectionBanner");
   const sectionBannerSub = document.getElementById("sectionBannerSub");
   const sectionBannerText = document.getElementById("sectionBannerText");
+
+  const incidentOverlay = document.getElementById("incidentOverlay");
+  const incidentCard = document.getElementById("incidentCard");
+  const incEyebrow = document.getElementById("incEyebrow");
+  const incTitle = document.getElementById("incTitle");
+  const incSub = document.getElementById("incSub");
+  const incLanternWrap = document.getElementById("incLanternWrap");
+  const incLanternRow = document.getElementById("incLanternRow");
+  const incLanternNote = document.getElementById("incLanternNote");
 
   // Workbench Elements (Engine 1 Deckbuilder × Pressure)
   const workbenchOverlay = document.getElementById("workbenchOverlay");
@@ -208,9 +222,29 @@
   const icLoreBox = document.getElementById("icLoreBox");
 
   const closureModal = document.getElementById("closureModal");
+  const closureCgImg = document.getElementById("closureCgImg");
+  const closureEyebrow = document.getElementById("closureEyebrow");
+  const closureRunPill = document.getElementById("closureRunPill");
+  const closureTitle = document.getElementById("closureTitle");
+  const closureCauseBar = document.getElementById("closureCauseBar");
   const closureSummary = document.getElementById("closureSummary");
+  const closureStatsGrid = document.getElementById("closureStatsGrid");
+  const closureToolsRow = document.getElementById("closureToolsRow");
+  const closureLegacyNote = document.getElementById("closureLegacyNote");
   const btnReopenShop = document.getElementById("btnReopenShop");
   const btnClosureTitle = document.getElementById("btnClosureTitle");
+
+  const victoryEndingModal = document.getElementById("victoryEndingModal");
+  const victoryCgImg = document.getElementById("victoryCgImg");
+  const victoryEyebrow = document.getElementById("victoryEyebrow");
+  const victoryRunPill = document.getElementById("victoryRunPill");
+  const victoryTitle = document.getElementById("victoryTitle");
+  const victoryEpilogue = document.getElementById("victoryEpilogue");
+  const victoryStatsGrid = document.getElementById("victoryStatsGrid");
+  const victoryToolsRow = document.getElementById("victoryToolsRow");
+  const victoryLegacyNote = document.getElementById("victoryLegacyNote");
+  const btnVictoryToPrep = document.getElementById("btnVictoryToPrep");
+  const btnVictoryNewRun = document.getElementById("btnVictoryNewRun");
 
   const eventModal = document.getElementById("eventModal");
   const evBadge = document.getElementById("evBadge");
@@ -280,10 +314,14 @@
     investments: [],
     masterpieces: [],
     unlockedEndings: [],
+    unlockedClosures: [],
     baseDeck: [...STARTER_DECK],
     runRefineCount: 0,
     runLegendCount: 0,
+    runMasterworkCount: 0,
+    runMaxPurity: 0,
     runBrokenCount: 0,
+    runClosureReason: null,
     runOpeningId: "standard",
     goldMilestoneReached: false,
     ownedUpgrades: [],
@@ -326,6 +364,15 @@
   let nightDeckRefineUsed = false;
   let pendingOpeningSound = true;
   let lastRunEndingId = null;
+  let lastNight4EndingRes = null;
+  let victoryModalShownThisNight = false;
+  let lastClosureResult = null;
+  let pendingRichterFailLine = null;
+  let workbenchActionLocked = false;
+  let workbenchFailTimer = null;
+  let incidentTimer = null;
+  let activeBgLayer = "A";
+  let currentBgSrc = ASSETS.shop || "assets/shop_interior.jpg";
   let nightDiscountId = null;
   let nightDiscountRate = PROB.caravanDiscountRate;
 
@@ -1002,6 +1049,33 @@
     return { ending: endingObj, isNew };
   }
 
+  function evaluateAndUnlockClosureEnding() {
+    if (!CLOSURE_ENDINGS.length) return null;
+    if (!Array.isArray(gameState.unlockedClosures)) gameState.unlockedClosures = [];
+    const reason = gameState.runClosureReason || null;
+    let chosenId = "closure_debt";
+    if (gameState.night >= 4) {
+      chosenId = "closure_night4_fall";
+    } else if (reason && reason.type === "shatter") {
+      chosenId = "closure_shatter";
+    } else if (reason && reason.type === "timeout") {
+      chosenId = "closure_timeout";
+    } else if (reason && reason.type === "reputation") {
+      chosenId = "closure_reputation";
+    } else if (reason && (reason.type === "debt" || reason.type === "quota")) {
+      chosenId = "closure_debt";
+    } else if ((gameState.runBrokenCount || 0) > 0) {
+      chosenId = "closure_shatter";
+    }
+    const isNew = !gameState.unlockedClosures.includes(chosenId);
+    if (isNew) {
+      gameState.unlockedClosures.push(chosenId);
+    }
+    const closureObj = CLOSURE_ENDINGS.find((c) => c.id === chosenId) || CLOSURE_ENDINGS[0];
+    saveState();
+    return { closure: closureObj, isNew };
+  }
+
   function pickDistinctGuestOrders(poolIds, count, lockedGuests) {
     const shuffled = [...poolIds].sort(() => Math.random() - 0.5);
     const picked = [];
@@ -1095,10 +1169,14 @@
       if (!Array.isArray(parsed.investments)) parsed.investments = [];
       if (!Array.isArray(parsed.masterpieces)) parsed.masterpieces = [];
       if (!Array.isArray(parsed.unlockedEndings)) parsed.unlockedEndings = [];
+      if (!Array.isArray(parsed.unlockedClosures)) parsed.unlockedClosures = [];
       if (!Array.isArray(parsed.baseDeck) || parsed.baseDeck.length === 0) parsed.baseDeck = [...STARTER_DECK];
       if (typeof parsed.runRefineCount !== "number") parsed.runRefineCount = 0;
       if (typeof parsed.runLegendCount !== "number") parsed.runLegendCount = 0;
+      if (typeof parsed.runMasterworkCount !== "number") parsed.runMasterworkCount = 0;
+      if (typeof parsed.runMaxPurity !== "number") parsed.runMaxPurity = 0;
       if (typeof parsed.runBrokenCount !== "number") parsed.runBrokenCount = 0;
+      if (!parsed.runClosureReason || typeof parsed.runClosureReason !== "object") parsed.runClosureReason = null;
       if (typeof parsed.runOpeningId !== "string") parsed.runOpeningId = "standard";
       if (!Array.isArray(parsed.seenMilestones)) parsed.seenMilestones = [];
       if (!Array.isArray(parsed.consumables)) parsed.consumables = [];
@@ -1474,6 +1552,75 @@
           osc.start(t);
           osc.stop(t + 0.035);
         }
+      } else if (type === "shatter") {
+        // 魔核爆裂：高頻碎晶爆裂＋低頻震響
+        const bufLen = Math.floor(this.ctx.sampleRate * 0.45);
+        const buf = this.ctx.createBuffer(1, bufLen, this.ctx.sampleRate);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < bufLen; i++) {
+          const env = Math.exp(-i / (this.ctx.sampleRate * 0.11));
+          ch[i] = (Math.random() * 2 - 1) * env;
+        }
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        const hp = this.ctx.createBiquadFilter();
+        hp.type = "highpass";
+        hp.frequency.setValueAtTime(1250, now);
+        const ng = this.ctx.createGain();
+        ng.gain.setValueAtTime(0.18, now);
+        ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+        src.connect(hp);
+        hp.connect(ng);
+        ng.connect(this.masterGain);
+        src.start(now);
+
+        const sub = this.ctx.createOscillator();
+        const sg = this.ctx.createGain();
+        sub.type = "sawtooth";
+        sub.frequency.setValueAtTime(132, now);
+        sub.frequency.exponentialRampToValueAtTime(38, now + 0.42);
+        sg.gain.setValueAtTime(0.16, now);
+        sg.gain.exponentialRampToValueAtTime(0.0001, now + 0.46);
+        sub.connect(sg);
+        sg.connect(this.masterGain);
+        sub.start(now);
+        sub.stop(now + 0.48);
+      } else if (type === "extinguish") {
+        // 夜燈熄滅：輕微嘶聲＋低沉幽暗銅鐘尾韻
+        const bufLen = Math.floor(this.ctx.sampleRate * 0.36);
+        const buf = this.ctx.createBuffer(1, bufLen, this.ctx.sampleRate);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < bufLen; i++) {
+          const env = Math.exp(-i / (this.ctx.sampleRate * 0.12));
+          ch[i] = (Math.random() * 2 - 1) * env;
+        }
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.setValueAtTime(1800, now);
+        bp.frequency.exponentialRampToValueAtTime(420, now + 0.32);
+        const ng = this.ctx.createGain();
+        ng.gain.setValueAtTime(0.09, now);
+        ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+        src.connect(bp);
+        bp.connect(ng);
+        ng.connect(this.masterGain);
+        src.start(now);
+
+        [220.0, 146.83].forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.12);
+          g.gain.setValueAtTime(0.0001, now + idx * 0.12);
+          g.gain.linearRampToValueAtTime(0.065, now + idx * 0.12 + 0.03);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.12 + 1.05);
+          osc.connect(g);
+          g.connect(this.masterGain);
+          osc.start(now + idx * 0.12);
+          osc.stop(now + idx * 0.12 + 1.1);
+        });
       } else if (type === "earth") {
         const osc = this.ctx.createOscillator();
         const g = this.ctx.createGain();
@@ -1677,6 +1824,94 @@
       renownHudPill.title = `奧伊薩斯特匠譽口碑（目前 ${r}）：修出逸品 +1、傳世 +2；達 2 開啟商隊 SR 名匠器具，達 4 開啟 SSR 傳承珍品`;
     }
     manaHudPill.textContent = formatManaPips(richterMana, richterMaxMana);
+    syncLanternAtmosphere();
+  }
+
+  function setStageBg(imgUrl) {
+    const target = imgUrl || ASSETS.shop || "assets/shop_interior.jpg";
+    if (!bgA || !bgB || currentBgSrc === target) return;
+    currentBgSrc = target;
+    if (activeBgLayer === "A") {
+      bgB.src = target;
+      bgB.classList.add("active");
+      bgA.classList.remove("active");
+      activeBgLayer = "B";
+    } else {
+      bgA.src = target;
+      bgA.classList.add("active");
+      bgB.classList.remove("active");
+      activeBgLayer = "A";
+    }
+  }
+
+  function syncLanternAtmosphere() {
+    if (!stage) return;
+    const maxL = CONFIG.maxLanterns || 2;
+    const curL = typeof gameState.lanterns === "number" ? gameState.lanterns : maxL;
+    stage.classList.toggle("lone-lantern", started && curL === 1);
+    stage.classList.toggle("lights-out", started && curL <= 0);
+  }
+
+  function triggerFailureVignette(mode) {
+    if (!failureVignette) return;
+    failureVignette.className = "failure-vignette";
+    void failureVignette.offsetWidth;
+    failureVignette.className = `failure-vignette ${mode || "shatter"}`;
+  }
+
+  function hideIncidentOverlay() {
+    if (incidentTimer) {
+      clearTimeout(incidentTimer);
+      incidentTimer = null;
+    }
+    if (incidentOverlay) incidentOverlay.classList.add("hidden");
+  }
+
+  function showIncidentOverlay(opts) {
+    if (!incidentOverlay || !incidentCard) return;
+    const o = opts || {};
+    if (incidentTimer) clearTimeout(incidentTimer);
+    incidentCard.className = "incident-card" + (o.variant ? ` variant-${o.variant}` : "");
+    if (incEyebrow) incEyebrow.textContent = o.eyebrow || "INCIDENT // 工坊事故";
+    if (incTitle) incTitle.textContent = o.title || "委託失敗";
+    if (incSub) incSub.textContent = o.sub || "";
+
+    const lostLantern = typeof o.lanternBefore === "number" && typeof o.lanternAfter === "number" && o.lanternAfter < o.lanternBefore;
+    if (incLanternWrap && incLanternRow && incLanternNote) {
+      if (lostLantern) {
+        const maxL = CONFIG.maxLanterns || 2;
+        incLanternRow.innerHTML = "";
+        for (let i = 0; i < maxL; i++) {
+          const orb = document.createElement("span");
+          if (i < o.lanternAfter) {
+            orb.className = "inc-lantern-orb lit";
+          } else if (i === o.lanternAfter) {
+            orb.className = "inc-lantern-orb snuffing";
+          } else {
+            orb.className = "inc-lantern-orb out";
+          }
+          incLanternRow.appendChild(orb);
+        }
+        incLanternNote.textContent =
+          o.lanternAfter <= 0
+            ? `🏮 門前夜燈 ${o.lanternBefore} → 0（最後一盞夜燈熄滅……）`
+            : `🏮 門前夜燈 ${o.lanternBefore} → ${o.lanternAfter}（僅餘最後一盞孤燈）`;
+        incLanternWrap.classList.remove("hidden");
+      } else {
+        incLanternWrap.classList.add("hidden");
+      }
+    }
+
+    incidentOverlay.classList.remove("hidden");
+    incidentTimer = setTimeout(() => {
+      incidentOverlay.classList.add("hidden");
+    }, o.durationMs || 2250);
+  }
+
+  function getRichterFailMurmur(kind, remainingLanterns) {
+    const entry = RICHTER_FAIL_LINES[kind] || RICHTER_FAIL_LINES.broken;
+    if (!entry) return null;
+    return remainingLanterns <= 1 ? entry.lone : entry.normal;
   }
 
   function showToast(text, mode) {
@@ -1991,10 +2226,18 @@
     return true;
   }
 
+  function clearWorkbenchFailTimer() {
+    if (workbenchFailTimer) {
+      clearTimeout(workbenchFailTimer);
+      workbenchFailTimer = null;
+    }
+    workbenchActionLocked = false;
+  }
+
   function handleItemBroken() {
     const brokenItem = activeCustomer;
-    workbenchOverlay.classList.add("hidden");
-    phase = "reaction";
+    if (!brokenItem || workbenchActionLocked) return;
+    workbenchActionLocked = true;
     lastOrderSucceeded = false;
 
     const eco = getRarityEco(brokenItem.rarity);
@@ -2005,39 +2248,61 @@
     nightNet += net;
     nightBrokenCount += 1;
     gameState.runBrokenCount = (gameState.runBrokenCount || 0) + 1;
+    gameState.runClosureReason = {
+      type: "shatter",
+      detail: `因「${brokenItem.itemName}」魔核過載爆裂損毀（重賠 ${formatMoneyShort(indemnity)}）`,
+      night: gameState.night
+    };
 
+    const lanternBefore = typeof gameState.lanterns === "number" ? gameState.lanterns : (CONFIG.maxLanterns || 2);
     const remLanterns = changeLanterns(-1, `魔壓爆裂損毀「${brokenItem.itemName}」`);
     saveState();
     refreshHud();
-    if (remLanterns <= 0 || gameState.night === 4) {
-      SoundEngine.setBgmMood("ambient");
-    } else {
-      SoundEngine.setBgmMood("daily");
-    }
+    renderWorkbenchMetersAndBlueprint();
+    if (wbSvgMount) wbSvgMount.classList.add("in-shatter");
+    setWorkbenchAlert(`💥 魔壓突破 ${maxPressure} 上限！魔導具當場爆裂損毀！`, "danger");
 
-    SoundEngine.playSfx("error");
+    SoundEngine.setBgmMood(remLanterns <= 0 || gameState.night === 4 ? "ambient" : "daily");
+    SoundEngine.playSfx("shatter");
+    setTimeout(() => SoundEngine.playSfx("extinguish"), 200);
+    triggerFailureVignette("shatter");
     triggerShake();
-    const lanternMsg = remLanterns <= 0 ? "｜最後一盞夜燈熄滅！" : `｜夜燈 -1（剩 ${remLanterns}/${CONFIG.maxLanterns || 2}）`;
-    const debtMsg = gameState.vault < 0 ? `｜⚠️ 金庫赤字 ${formatMoney(gameState.vault)}` : "";
-    showToast(
-      `💥 魔核爆裂！重賠 ${formatMoneyShort(indemnity)}${lanternMsg}${debtMsg}`,
-      "negative"
-    );
+
+    const debtNote = gameState.vault < 0 ? `｜⚠️ 欠款 ${formatMoneyShort(Math.abs(gameState.vault))}` : "";
+    showIncidentOverlay({
+      variant: "shatter",
+      eyebrow: "INCIDENT // 魔核過載爆裂",
+      title: `💥「${brokenItem.itemName}」當場爆裂損毀`,
+      sub: `重賠 ${formatMoneyShort(indemnity)}${debtNote}`,
+      lanternBefore,
+      lanternAfter: remLanterns
+    });
+
     historyLog.push({
       type: "choice",
       speaker: `修繕爆裂｜${brokenItem.guestName}`,
       text: `${brokenItem.itemName} 魔壓突破上限損毀（賠償 ${Math.round(indRate * 100)}%，淨損 ${formatSignedMoney(net)}，金庫 ${formatVaultDisplay(gameState.vault)}，夜燈剩 ${remLanterns}）`
     });
-    applyPortraits("richter_dim", brokenItem.guestKey);
-    showDialogueLine(brokenItem.guestName, brokenItem.reactBroken);
-    updateChatButtonVisibility();
+
+    pendingRichterFailLine = remLanterns > 0 ? getRichterFailMurmur("broken", remLanterns) : null;
+
+    workbenchFailTimer = setTimeout(() => {
+      workbenchFailTimer = null;
+      workbenchActionLocked = false;
+      if (!started) return;
+      workbenchOverlay.classList.add("hidden");
+      if (wbSvgMount) wbSvgMount.classList.remove("in-shatter");
+      phase = "reaction";
+      applyPortraits("richter_dim", brokenItem.guestKey);
+      showDialogueLine(brokenItem.guestName, brokenItem.reactBroken);
+      updateChatButtonVisibility();
+    }, 820);
   }
 
   function handleOrderTimeout() {
     const timedOutItem = activeCustomer;
-    if (!timedOutItem) return;
-    workbenchOverlay.classList.add("hidden");
-    phase = "reaction";
+    if (!timedOutItem || workbenchActionLocked) return;
+    workbenchActionLocked = true;
     lastOrderSucceeded = false;
 
     const breachFee = Math.max(10, Math.round((timedOutItem.suggestPrice * 0.35) / 10) * 10);
@@ -2046,35 +2311,56 @@
     nightNet += net;
     nightBrokenCount += 1;
     gameState.runBrokenCount = (gameState.runBrokenCount || 0) + 1;
+    gameState.runClosureReason = {
+      type: "timeout",
+      detail: `因「${timedOutItem.itemName}」工期逾時未能完修遭退單（誤工賠 ${formatMoneyShort(breachFee)}）`,
+      night: gameState.night
+    };
 
+    const lanternBefore = typeof gameState.lanterns === "number" ? gameState.lanterns : (CONFIG.maxLanterns || 2);
     const remLanterns = changeLanterns(-1, `工期逾時未能完修「${timedOutItem.itemName}」`);
     saveState();
     refreshHud();
-    if (remLanterns <= 0 || gameState.night === 4) {
-      SoundEngine.setBgmMood("ambient");
-    } else {
-      SoundEngine.setBgmMood("daily");
-    }
+    if (wbSvgMount) wbSvgMount.classList.add("in-timeout");
+    setWorkbenchAlert(`⌛ 已達 ${maxTurns} 回合工期上限仍未完修，遭客人強制退單！`, "danger");
 
-    SoundEngine.playSfx("error");
+    SoundEngine.setBgmMood(remLanterns <= 0 || gameState.night === 4 ? "ambient" : "daily");
+    SoundEngine.playSfx("extinguish");
+    triggerFailureVignette("timeout");
     triggerShake();
-    const lanternMsg = remLanterns <= 0 ? "｜最後一盞夜燈熄滅！" : `｜夜燈 -1（剩 ${remLanterns}/${CONFIG.maxLanterns || 2}）`;
-    const debtMsg = gameState.vault < 0 ? `｜⚠️ 金庫赤字 ${formatMoney(gameState.vault)}` : "";
-    showToast(
-      `⌛ 工期逾時退單！誤工賠償 ${formatMoneyShort(breachFee)}${lanternMsg}${debtMsg}`,
-      "negative"
-    );
+
+    const debtNote = gameState.vault < 0 ? `｜⚠️ 欠款 ${formatMoneyShort(Math.abs(gameState.vault))}` : "";
+    showIncidentOverlay({
+      variant: "timeout",
+      eyebrow: "TIMEOUT // 工期逾時失約",
+      title: `⌛「${timedOutItem.itemName}」未能按時履約`,
+      sub: `誤工賠償 ${formatMoneyShort(breachFee)}${debtNote}`,
+      lanternBefore,
+      lanternAfter: remLanterns
+    });
+
     historyLog.push({
       type: "choice",
       speaker: `逾時退單｜${timedOutItem.guestName}`,
       text: `${timedOutItem.itemName} 未能在 ${maxTurns} 回合工期內完修遭退單（誤工賠 35%，淨損 ${formatSignedMoney(net)}，金庫 ${formatVaultDisplay(gameState.vault)}，夜燈剩 ${remLanterns}）`
     });
-    applyPortraits("richter_dim", timedOutItem.guestKey);
-    showDialogueLine(
-      timedOutItem.guestName,
-      "「太慢了，利希塔……天都快亮了卻連基本結構都沒修好，誤工賠償我就直接扣下了！」"
-    );
-    updateChatButtonVisibility();
+
+    pendingRichterFailLine = remLanterns > 0 ? getRichterFailMurmur("timeout", remLanterns) : null;
+
+    workbenchFailTimer = setTimeout(() => {
+      workbenchFailTimer = null;
+      workbenchActionLocked = false;
+      if (!started) return;
+      workbenchOverlay.classList.add("hidden");
+      if (wbSvgMount) wbSvgMount.classList.remove("in-timeout");
+      phase = "reaction";
+      applyPortraits("richter_dim", timedOutItem.guestKey);
+      showDialogueLine(
+        timedOutItem.guestName,
+        "「太慢了，利希塔……天都快亮了卻連基本結構都沒修好，誤工賠償我就直接扣下了！」"
+      );
+      updateChatButtonVisibility();
+    }, 820);
   }
 
   function evaluateMoodAndProfit() {
@@ -2442,7 +2728,7 @@
   }
 
   function playHandCard(handIdx) {
-    if (!activeCustomer || phase !== "workbench") return;
+    if (!activeCustomer || phase !== "workbench" || workbenchActionLocked) return;
     const entry = handCards[handIdx];
     if (!entry) return;
     const card = getCardById(entry.cardId);
@@ -2618,7 +2904,7 @@
   }
 
   function endWorkbenchTurn() {
-    if (!activeCustomer || phase !== "workbench") return;
+    if (!activeCustomer || phase !== "workbench" || workbenchActionLocked) return;
     if (turnNumber >= maxTurns) {
       if (itemRepair >= repairTarget) {
         setWorkbenchAlert("⏳ 已達工期最後回合且已完修，請點擊下方「💰 敲定收銀」交件！", "synergy");
@@ -2746,7 +3032,7 @@
   }
 
   function useConsumable(slotIdx) {
-    if (!activeCustomer || phase !== "workbench") return;
+    if (!activeCustomer || phase !== "workbench" || workbenchActionLocked) return;
     if (!Array.isArray(gameState.consumables)) return;
     const cid = gameState.consumables[slotIdx];
     const item = getConsumableById(cid);
@@ -2867,7 +3153,7 @@
   }
 
   function useRichterAction(actionId) {
-    if (!activeCustomer || phase !== "workbench") return;
+    if (!activeCustomer || phase !== "workbench" || workbenchActionLocked) return;
     const act = RICHTER_ACTIONS.find((a) => a.id === actionId);
     if (!act) return;
 
@@ -2993,11 +3279,14 @@
 
   function openWorkbench(customer) {
     hideEpicBanner();
+    hideIncidentOverlay();
+    clearWorkbenchFailTimer();
     phase = "workbench";
     updateChatButtonVisibility();
     SoundEngine.setBgmMood(gameState.night === 4 ? "ambient" : "workbench");
     activeCustomer = customer;
     if (btnWbDrawPile) btnWbDrawPile.classList.remove("reshuffled");
+    if (wbSvgMount) wbSvgMount.classList.remove("in-shatter", "in-timeout");
 
     repairTarget = customer.repairTarget || 40;
     maxTurns = customer.maxTurns || 4;
@@ -3161,7 +3450,7 @@
 
   btnPriceDown.addEventListener("click", (e) => {
     e.stopPropagation();
-    if (!activeCustomer) return;
+    if (!activeCustomer || workbenchActionLocked) return;
     SoundEngine.playSfx("tick");
     currentPrice = Math.max(activeMinPrice, currentPrice - activePriceStep);
     refreshWorkbenchStatus();
@@ -3169,7 +3458,7 @@
 
   btnPriceUp.addEventListener("click", (e) => {
     e.stopPropagation();
-    if (!activeCustomer) return;
+    if (!activeCustomer || workbenchActionLocked) return;
     SoundEngine.playSfx("tick");
     const ev = evaluateMoodAndProfit();
     const dynamicMaxPrice = Math.max(activeMaxPrice, snapToStep(ev.effMax * 1.4, activePriceStep));
@@ -3179,15 +3468,9 @@
 
   btnConfirmWork.addEventListener("click", (e) => {
     e.stopPropagation();
-    if (!activeCustomer) return;
+    if (!activeCustomer || workbenchActionLocked) return;
     const ev = evaluateMoodAndProfit();
     if (!ev.isRepaired) return;
-
-    workbenchOverlay.classList.add("hidden");
-    phase = "reaction";
-
-    let net = 0;
-    let reactionLine = activeCustomer.reactHappy;
 
     const dealSuccess =
       ev.dealChance === 100
@@ -3197,125 +3480,178 @@
           : Math.random() * 100 < ev.dealChance;
 
     if (!dealSuccess) {
+      const cust = activeCustomer;
+      workbenchActionLocked = true;
+      lastOrderSucceeded = false;
+
       const walkoutPenalty = Math.max(10, Math.round((activeSuggestPrice * 0.25) / 10) * 10);
-      net = -walkoutPenalty;
-      reactionLine = activeCustomer.reactAngry;
-      SoundEngine.playSfx("error");
-      triggerShake();
+      const net = -walkoutPenalty;
+      gameState.vault += net;
+      nightNet += net;
+
+      const lanternBefore = typeof gameState.lanterns === "number" ? gameState.lanterns : (CONFIG.maxLanterns || 2);
+      let remL = lanternBefore;
       let blackheartNote = "";
       if (ev.dealChance === 0) {
-        const remL = changeLanterns(-1, `漫天黑心開價激怒「${activeCustomer.guestName}」`);
+        gameState.runClosureReason = {
+          type: "reputation",
+          detail: `因對「${cust.guestName}」漫天黑心開價（${formatMoney(currentPrice)}）激怒客人、敗壞口碑`,
+          night: gameState.night
+        };
+        remL = changeLanterns(-1, `漫天黑心開價激怒「${cust.guestName}」`);
         blackheartNote = remL <= 0 ? "｜最後一盞夜燈熄滅！" : `｜口碑受損夜燈 -1（剩 ${remL}）`;
+        SoundEngine.playSfx("error");
+        setTimeout(() => SoundEngine.playSfx("extinguish"), 180);
+        triggerFailureVignette("shatter");
+      } else {
+        SoundEngine.playSfx("error");
+        triggerFailureVignette("timeout");
       }
-      showToast(
-        ev.dealChance > 0
-          ? `🎲 議價失手（${ev.dealChance}% 未中）！退賠 ${formatMoneyShort(walkoutPenalty)}`
-          : `😠 惡意黑心價棄單！賠 ${formatMoneyShort(walkoutPenalty)}${blackheartNote}`,
-        "negative"
-      );
+
+      saveState();
+      refreshHud();
+      triggerShake();
+      SoundEngine.setBgmMood(remL <= 0 || gameState.night === 4 ? "ambient" : "daily");
+
+      showIncidentOverlay({
+        variant: "walkout",
+        eyebrow: ev.dealChance === 0 ? "WALKOUT // 黑心開價激怒客人" : "DEAL FAILED // 議價談判破局",
+        title: ev.dealChance === 0 ? "😠 客人翻臉拂袖而去" : "🎲 開價偏高・交易破局",
+        sub:
+          ev.dealChance === 0
+            ? `違約退賠 ${formatMoneyShort(walkoutPenalty)}`
+            : `成交率 ${ev.dealChance}% 未中｜退賠 ${formatMoneyShort(walkoutPenalty)}`,
+        lanternBefore,
+        lanternAfter: remL
+      });
+
       historyLog.push({
         type: "choice",
-        speaker: `交易破局｜${activeCustomer.guestName}`,
+        speaker: `交易破局｜${cust.guestName}`,
         text: `開價 ${formatMoney(currentPrice)}（成交率 ${ev.dealChance}%）遭拒，違約退賠 ${formatMoneyShort(walkoutPenalty)}${blackheartNote}`
       });
-    } else {
-      const isHighPriceWin = ev.dealChance < 100;
-      const isRoughContract = ev.qTier.id === "standard" && itemPurity <= (CONFIG.roughPurityMax || 24);
-      net = ev.estNet;
 
-      // 契約底線 vs 品質浪漫：完修安心履約（過粗被碎念但照付），逸品帶動匠譽與工資 ×1.25，傳世奇蹟更獲珍藏回禮與刻入名作錄！
-      let qualityGiftNote = "";
-      const renownGain = ev.qTier.renownGain || 0;
-      if (ev.qTier.id === "legendary") {
-        nightMasterworks += 1;
-        gameState.runLegendCount = (gameState.runLegendCount || 0) + 1;
-        gameState.renown = (gameState.renown || 0) + renownGain;
-        const originLabel = orderSerendipityLegend ? "高壓機緣" : "極致鍛鍊";
-        recordMasterpiece({
-          itemName: activeCustomer.itemName,
-          guestName: activeCustomer.guestName,
-          tierId: "legendary",
-          origin: originLabel,
-          purity: itemPurity
-        });
-        const highPool = ["stardust_powder", "mana_vial", "bottled_lightning", "earth_anchor"];
-        const giftId = highPool[Math.floor(Math.random() * highPool.length)];
-        const giftItem = getConsumableById(giftId);
-        const giftRes = addConsumable(giftId, true);
-        if (giftRes === true && giftItem) {
-          qualityGiftNote = `｜匠譽 +${renownGain}・珍藏回禮 ${giftItem.icon}${giftItem.name}・刻入名作錄！`;
-        } else if (giftRes && giftRes.overflowCash) {
-          qualityGiftNote = `｜匠譽 +${renownGain}・腰帶已滿折禮 +${formatMoneyShort(giftRes.overflowCash)}・刻入名作錄！`;
-        } else {
-          qualityGiftNote = `｜匠譽 +${renownGain}・刻入名作錄！`;
-        }
-        reactionLine = activeCustomer.reactLegend || activeCustomer.reactHappy;
-      } else if (ev.qTier.id === "masterwork") {
-        nightMasterworks += 1;
-        gameState.renown = (gameState.renown || 0) + renownGain;
-        recordMasterpiece({
-          itemName: activeCustomer.itemName,
-          guestName: activeCustomer.guestName,
-          tierId: "masterwork",
-          origin: "鍛鍊精工",
-          purity: itemPurity
-        });
-        qualityGiftNote = `｜匠譽 +${renownGain}・收入名作錄`;
-        reactionLine =
-          ev.mood === "happy"
-            ? activeCustomer.reactMasterwork || activeCustomer.reactHappy
-            : activeCustomer.reactTense;
-      } else if (isRoughContract && ev.mood === "happy") {
-        reactionLine = activeCustomer.reactRough || activeCustomer.reactHappy;
-      } else {
-        reactionLine = ev.mood === "happy" ? activeCustomer.reactHappy : activeCustomer.reactTense;
-      }
+      pendingRichterFailLine =
+        remL > 0 ? getRichterFailMurmur(ev.dealChance === 0 ? "walkout_blackheart" : "walkout_haggle", remL) : null;
 
-      // 特約委託額外結算回饋（緊迫贈耗品 / 講究額外匠譽 / 魔力回饋）
-      let commBonusNote = "";
-      if (activeCommissionMod) {
-        if (activeCommissionMod.grantConsumable) {
-          const cid = pickRandomConsumableId();
-          const cObj = getConsumableById(cid);
-          const cRes = addConsumable(cid, true);
-          if (cRes === true && cObj) {
-            commBonusNote += `｜特約贈禮 ${cObj.icon}${cObj.name}`;
-          } else if (cRes && cRes.overflowCash) {
-            commBonusNote += `｜特約折禮 +${formatMoneyShort(cRes.overflowCash)}`;
-          }
-        }
-        if (activeCommissionMod.masterworkExtraRenown && ev.qTier.id !== "standard") {
-          gameState.renown = (gameState.renown || 0) + activeCommissionMod.masterworkExtraRenown;
-          commBonusNote += `｜講究特約 匠譽 +${activeCommissionMod.masterworkExtraRenown}`;
-        }
-        if (activeCommissionMod.grantMana) {
-          const mRes = gainRichterMana(activeCommissionMod.grantMana, "特約魔力回饋", { silentToast: true });
-          if (mRes.gained > 0) {
-            commBonusNote += `｜特約回魔 +${mRes.gained} ◆`;
-          }
-        }
-      }
-
-      gameState.repairedCount += 1;
-      SoundEngine.playSfx("coin");
-      const tierStr = ev.qTier.id !== "standard" ? `｜${ev.qTier.label}` : isRoughContract ? "｜履約完修" : "";
-      const toastMsg = isHighPriceWin
-        ? `高價成交（${ev.dealChance}%）！${formatSignedMoney(net)}${tierStr}${qualityGiftNote}${commBonusNote}`
-        : `${formatSignedMoney(net)}${tierStr}${qualityGiftNote}${commBonusNote}`;
-      showToast(toastMsg, ev.qTier.id !== "standard" || isHighPriceWin || commBonusNote ? "synergy" : "");
-      historyLog.push({
-        type: "choice",
-        speaker: `收銀完成｜${activeCustomer.guestName}`,
-        text: `${activeCustomer.itemName}（${ev.qTier.label}${isRoughContract ? "・略粗" : ""} ‧ 報價 ${formatMoneyShort(currentPrice)}${ev.totalBonus > 0 ? ` + 加給 ${formatMoneyShort(ev.totalBonus)}` : ""} → 淨利 ${formatSignedMoney(net)}${qualityGiftNote}${commBonusNote}）`
-      });
+      workbenchFailTimer = setTimeout(() => {
+        workbenchFailTimer = null;
+        workbenchActionLocked = false;
+        if (!started) return;
+        workbenchOverlay.classList.add("hidden");
+        phase = "reaction";
+        const bondTag = isGuestEpicComplete(cust.guestKey) ? " ‧ ✦舊識" : "";
+        applyPortraits("richter_dim", cust.guestKey);
+        showDialogueLine(`${cust.guestName}${bondTag}`, cust.reactAngry);
+        updateChatButtonVisibility();
+      }, 820);
+      return;
     }
 
-    lastOrderSucceeded = dealSuccess;
-    gameState.vault += net; // 真實加減（棄單罰金可導致負債！）
+    workbenchOverlay.classList.add("hidden");
+    phase = "reaction";
+
+    let reactionLine = activeCustomer.reactHappy;
+    const isHighPriceWin = ev.dealChance < 100;
+    const isRoughContract = ev.qTier.id === "standard" && itemPurity <= (CONFIG.roughPurityMax || 24);
+    const net = ev.estNet;
+
+    // 契約底線 vs 品質浪漫：完修安心履約（過粗被碎念但照付），逸品帶動匠譽與工資 ×1.25，傳世奇蹟更獲珍藏回禮與刻入名作錄！
+    let qualityGiftNote = "";
+    const renownGain = ev.qTier.renownGain || 0;
+    gameState.runMaxPurity = Math.max(gameState.runMaxPurity || 0, itemPurity);
+    if (ev.qTier.id === "legendary") {
+      nightMasterworks += 1;
+      gameState.runMasterworkCount = (gameState.runMasterworkCount || 0) + 1;
+      gameState.runLegendCount = (gameState.runLegendCount || 0) + 1;
+      gameState.renown = (gameState.renown || 0) + renownGain;
+      const originLabel = orderSerendipityLegend ? "高壓機緣" : "極致鍛鍊";
+      recordMasterpiece({
+        itemName: activeCustomer.itemName,
+        guestName: activeCustomer.guestName,
+        tierId: "legendary",
+        origin: originLabel,
+        purity: itemPurity
+      });
+      const highPool = ["stardust_powder", "mana_vial", "bottled_lightning", "earth_anchor"];
+      const giftId = highPool[Math.floor(Math.random() * highPool.length)];
+      const giftItem = getConsumableById(giftId);
+      const giftRes = addConsumable(giftId, true);
+      if (giftRes === true && giftItem) {
+        qualityGiftNote = `｜匠譽 +${renownGain}・珍藏回禮 ${giftItem.icon}${giftItem.name}・刻入名作錄！`;
+      } else if (giftRes && giftRes.overflowCash) {
+        qualityGiftNote = `｜匠譽 +${renownGain}・腰帶已滿折禮 +${formatMoneyShort(giftRes.overflowCash)}・刻入名作錄！`;
+      } else {
+        qualityGiftNote = `｜匠譽 +${renownGain}・刻入名作錄！`;
+      }
+      reactionLine = activeCustomer.reactLegend || activeCustomer.reactHappy;
+    } else if (ev.qTier.id === "masterwork") {
+      nightMasterworks += 1;
+      gameState.runMasterworkCount = (gameState.runMasterworkCount || 0) + 1;
+      gameState.renown = (gameState.renown || 0) + renownGain;
+      recordMasterpiece({
+        itemName: activeCustomer.itemName,
+        guestName: activeCustomer.guestName,
+        tierId: "masterwork",
+        origin: "鍛鍊精工",
+        purity: itemPurity
+      });
+      qualityGiftNote = `｜匠譽 +${renownGain}・收入名作錄`;
+      reactionLine =
+        ev.mood === "happy"
+          ? activeCustomer.reactMasterwork || activeCustomer.reactHappy
+          : activeCustomer.reactTense;
+    } else if (isRoughContract && ev.mood === "happy") {
+      reactionLine = activeCustomer.reactRough || activeCustomer.reactHappy;
+    } else {
+      reactionLine = ev.mood === "happy" ? activeCustomer.reactHappy : activeCustomer.reactTense;
+    }
+
+    // 特約委託額外結算回饋（緊迫贈耗品 / 講究額外匠譽 / 魔力回饋）
+    let commBonusNote = "";
+    if (activeCommissionMod) {
+      if (activeCommissionMod.grantConsumable) {
+        const cid = pickRandomConsumableId();
+        const cObj = getConsumableById(cid);
+        const cRes = addConsumable(cid, true);
+        if (cRes === true && cObj) {
+          commBonusNote += `｜特約贈禮 ${cObj.icon}${cObj.name}`;
+        } else if (cRes && cRes.overflowCash) {
+          commBonusNote += `｜特約折禮 +${formatMoneyShort(cRes.overflowCash)}`;
+        }
+      }
+      if (activeCommissionMod.masterworkExtraRenown && ev.qTier.id !== "standard") {
+        gameState.renown = (gameState.renown || 0) + activeCommissionMod.masterworkExtraRenown;
+        commBonusNote += `｜講究特約 匠譽 +${activeCommissionMod.masterworkExtraRenown}`;
+      }
+      if (activeCommissionMod.grantMana) {
+        const mRes = gainRichterMana(activeCommissionMod.grantMana, "特約魔力回饋", { silentToast: true });
+        if (mRes.gained > 0) {
+          commBonusNote += `｜特約回魔 +${mRes.gained} ◆`;
+        }
+      }
+    }
+
+    gameState.repairedCount += 1;
+    SoundEngine.playSfx("coin");
+    const tierStr = ev.qTier.id !== "standard" ? `｜${ev.qTier.label}` : isRoughContract ? "｜履約完修" : "";
+    const toastMsg = isHighPriceWin
+      ? `高價成交（${ev.dealChance}%）！${formatSignedMoney(net)}${tierStr}${qualityGiftNote}${commBonusNote}`
+      : `${formatSignedMoney(net)}${tierStr}${qualityGiftNote}${commBonusNote}`;
+    showToast(toastMsg, ev.qTier.id !== "standard" || isHighPriceWin || commBonusNote ? "synergy" : "");
+    historyLog.push({
+      type: "choice",
+      speaker: `收銀完成｜${activeCustomer.guestName}`,
+      text: `${activeCustomer.itemName}（${ev.qTier.label}${isRoughContract ? "・略粗" : ""} ‧ 報價 ${formatMoneyShort(currentPrice)}${ev.totalBonus > 0 ? ` + 加給 ${formatMoneyShort(ev.totalBonus)}` : ""} → 淨利 ${formatSignedMoney(net)}${qualityGiftNote}${commBonusNote}）`
+    });
+
+    lastOrderSucceeded = true;
+    pendingRichterFailLine = null;
+    gameState.vault += net;
     nightNet += net;
     saveState();
     refreshHud();
-    if (dealSuccess) checkGoldMilestone();
+    checkGoldMilestone();
     if ((gameState.lanterns || 0) <= 0 || gameState.night === 4) {
       SoundEngine.setBgmMood("ambient");
     } else {
@@ -3343,8 +3679,14 @@
     nightMasterworks = 0;
     nightBrokenCount = 0;
     pendingClosure = false;
+    pendingRichterFailLine = null;
+    lastNight4EndingRes = null;
+    victoryModalShownThisNight = false;
     nightEventBuff = null;
     nightEventPending = nightNum >= 2 && RANDOM_EVENTS.length > 0;
+    hideIncidentOverlay();
+    clearWorkbenchFailTimer();
+    setStageBg(ASSETS.shop);
 
     nightBonusMaxMana = 0;
     richterMaxMana = getEffectiveMaxMana();
@@ -3362,6 +3704,7 @@
 
     nightEndOverlay.classList.remove("active");
     closureModal.classList.add("hidden");
+    if (victoryEndingModal) victoryEndingModal.classList.add("hidden");
     if (eventModal) eventModal.classList.add("hidden");
     if (openingModal) openingModal.classList.add("hidden");
     if (commissionModal) commissionModal.classList.add("hidden");
@@ -3855,8 +4198,24 @@
 
   function triggerShopClosure() {
     pendingClosure = true;
+    hideIncidentOverlay();
     SoundEngine.setBgmMood("ambient");
-    if (VIGNETTES.shopClosed) {
+    Particles.setMode("rain");
+    setStageBg(ASSETS.shopClosed);
+    syncLanternAtmosphere();
+
+    lastClosureResult = evaluateAndUnlockClosureEnding();
+    const cl = lastClosureResult && lastClosureResult.closure ? lastClosureResult.closure : null;
+    if (cl && Array.isArray(cl.preludeLines) && cl.preludeLines.length) {
+      const lines = cl.preludeLines.map((txt, idx) => ({
+        speaker: idx === 0 ? "奧伊薩斯特・深夜雨巷" : "利希塔",
+        left: "richter_dim",
+        right: "none",
+        sfx: idx === 0 ? "extinguish" : null,
+        text: txt
+      }));
+      startVignette(lines);
+    } else if (VIGNETTES.shopClosed) {
       startVignette(VIGNETTES.shopClosed);
     } else {
       openClosureModal();
@@ -3867,6 +4226,11 @@
     if (pendingClosure) {
       pendingClosure = false;
       openClosureModal();
+      return;
+    }
+    const passed = currentNightCfg ? nightNet >= currentNightCfg.quota : false;
+    if (passed && gameState.night === 4 && !victoryModalShownThisNight && victoryEndingModal) {
+      openVictoryEndingModal();
       return;
     }
     openNightEndOverlay();
@@ -3894,16 +4258,28 @@
     if (!passed) {
       // 未達標懲罰：熄滅 1 盞夜燈 ＋ 扣除滯納罰款（25% 目標額）
       const overdueFine = Math.max(20, Math.round((currentNightCfg.quota * 0.25) / 10) * 10);
+      const shortAmt = Math.max(0, currentNightCfg.quota - nightNet);
+      const lanternBefore = typeof gameState.lanterns === "number" ? gameState.lanterns : (CONFIG.maxLanterns || 2);
       gameState.vault -= overdueFine;
+      gameState.runClosureReason = {
+        type: "debt",
+        detail: `第 ${gameState.night} 夜淨利尚差 ${formatMoneyShort(shortAmt)} 未達目標（滯納罰金 ${formatMoneyShort(overdueFine)}）`,
+        night: gameState.night
+      };
       const remaining = changeLanterns(-1, `第 ${gameState.night} 夜未達目標（滯納罰金 ${formatMoneyShort(overdueFine)}）`);
       saveState();
       refreshHud();
-      showToast(
-        remaining <= 0
-          ? `🕯️ 未達標罰扣 ${formatMoneyShort(overdueFine)}，最後一盞夜燈熄滅……`
-          : `🕯️ 未達目標！繳店租 ${formatMoneyShort(upkeep)}＋滯納 ${formatMoneyShort(overdueFine)}，夜燈 -1（剩 ${remaining}）`,
-        "negative"
-      );
+      SoundEngine.playSfx("extinguish");
+      triggerFailureVignette("timeout");
+      showIncidentOverlay({
+        variant: "timeout",
+        eyebrow: "QUOTA MISSED // 今夜未達目標",
+        title: `🕯️ 第 ${gameState.night} 夜未能達標`,
+        sub: `店租 ${formatMoneyShort(upkeep)} ＋ 滯納 ${formatMoneyShort(overdueFine)}`,
+        lanternBefore,
+        lanternAfter: remaining,
+        durationMs: 2100
+      });
       if (remaining <= 0) {
         triggerShopClosure();
         return;
@@ -3913,13 +4289,26 @@
     // 破產結算：若扣完店租與罰金後金庫處於赤字負債（vault < 0），商會查封強制額外熄滅 1 盞夜燈！
     if (gameState.vault < 0) {
       const debtAmt = Math.abs(gameState.vault);
+      const lanternBefore = typeof gameState.lanterns === "number" ? gameState.lanterns : (CONFIG.maxLanterns || 2);
+      gameState.runClosureReason = {
+        type: "debt",
+        detail: `第 ${gameState.night} 夜打烊無力償清欠款 ${formatMoneyShort(debtAmt)}（遭商會查封熄燈）`,
+        night: gameState.night
+      };
       const remaining = changeLanterns(-1, `打烊無力償清欠款 ${formatMoneyShort(debtAmt)}（商會查封）`);
-      showToast(
-        remaining <= 0
-          ? `💸 金庫赤字 ${formatMoneyShort(debtAmt)} 破產查封！最後一盞夜燈熄滅……`
-          : `💸 金庫赤字 ${formatMoneyShort(debtAmt)} 違約！額外熄滅 1 盞夜燈（剩 ${remaining} 盞）`,
-        "negative"
-      );
+      saveState();
+      refreshHud();
+      SoundEngine.playSfx("extinguish");
+      triggerFailureVignette("shatter");
+      showIncidentOverlay({
+        variant: "shatter",
+        eyebrow: "INSOLVENCY // 金庫赤字查封",
+        title: `🧾 打烊欠款 ${formatMoneyShort(debtAmt)} 遭商會查封`,
+        sub: "餘額不足償付店租與賠償",
+        lanternBefore,
+        lanternAfter: remaining,
+        durationMs: 2100
+      });
       if (remaining <= 0) {
         triggerShopClosure();
         return;
@@ -3941,12 +4330,16 @@
       startVignette(VIGNETTES.night2Clear);
       return;
     }
-    if (passed && gameState.night === 4 && !gameState.seenMilestones.includes("bossClear") && VIGNETTES.bossClear) {
-      gameState.seenMilestones.push("bossClear");
-      saveState();
+    if (passed && gameState.night === 4) {
+      setStageBg(ASSETS.shopDawn);
+      Particles.setMode("fog");
       SoundEngine.setBgmMood("daily");
-      startVignette(VIGNETTES.bossClear);
-      return;
+      if (!gameState.seenMilestones.includes("bossClear") && VIGNETTES.bossClear) {
+        gameState.seenMilestones.push("bossClear");
+        saveState();
+        startVignette(VIGNETTES.bossClear);
+        return;
+      }
     }
     finishPostVignetteFlow();
   }
@@ -3979,24 +4372,175 @@
     showDialogueLine(item.speaker, item.text);
   }
 
+  function renderEndingToolsInto(targetEl) {
+    if (!targetEl) return;
+    const eqIds = Array.isArray(gameState.equippedUpgrades) ? gameState.equippedUpgrades : [];
+    if (eqIds.length === 0) {
+      targetEl.innerHTML = `<span>本輪案頭器具：</span><span class="ending-tool-chip">🕯️ 雙手與基礎工法牌</span>`;
+      return;
+    }
+    const chips = eqIds
+      .map((id) => {
+        const u = getUpgradeById(id);
+        if (!u) return "";
+        const imgHtml = u.art ? `<img src="${u.art}" alt="${u.name}" />` : "";
+        return `<span class="ending-tool-chip">${imgHtml}${u.name}</span>`;
+      })
+      .filter(Boolean)
+      .join("");
+    targetEl.innerHTML = `<span>陪你走過本輪的案頭器具：</span>${chips}`;
+  }
+
   function openClosureModal() {
     phase = "closure";
     hideEpicBanner();
+    hideIncidentOverlay();
+    hideToast();
     hudBar.classList.add("hidden");
     dialogueWrap.classList.add("hidden");
     nightEndOverlay.classList.remove("active");
+    if (victoryEndingModal) victoryEndingModal.classList.add("hidden");
     applyPortraits("none", "none");
+    setStageBg(ASSETS.shopClosed);
 
+    const res = lastClosureResult || evaluateAndUnlockClosureEnding();
+    const cl = res && res.closure ? res.closure : null;
+    if (closureCgImg) closureCgImg.src = ASSETS.shopClosed || "assets/cg_shop_closed.jpg";
+    if (closureEyebrow) {
+      closureEyebrow.textContent = cl ? `${cl.badge}${res.isNew ? " ‧ NEW!" : ""}` : "BAD END // 門前夜燈全熄";
+    }
+    if (closureRunPill) {
+      closureRunPill.textContent = `止步第 ${gameState.night} 夜 ‧ 第 ${gameState.legacyRuns || 1} 回開業`;
+    }
+    if (closureTitle) {
+      closureTitle.textContent = cl ? `${cl.icon} ${cl.title}` : "🕯️ 巷弄舊店暫別奧伊薩斯特街頭";
+    }
+    const reasonDetail =
+      gameState.runClosureReason && gameState.runClosureReason.detail
+        ? gameState.runClosureReason.detail
+        : "門前兩盞夜燈全數熄滅，小店無力支撐至明夜";
+    if (closureCauseBar) {
+      closureCauseBar.textContent = `熄燈原因：${reasonDetail}`;
+    }
+    closureSummary.textContent = cl
+      ? cl.epilogue
+      : `第 ${gameState.legacyRuns || 1} 回開業的兩盞夜燈全數熄滅。`;
+
+    if (closureStatsGrid) {
+      const vaultText = formatVaultDisplay(gameState.vault);
+      const vaultCls = gameState.vault < 0 ? " debt" : "";
+      const maxPur = gameState.runMaxPurity || 0;
+      const mwCnt = gameState.runMasterworkCount || 0;
+      closureStatsGrid.innerHTML = `
+        <div class="ending-stat-card">
+          <span class="ending-stat-label">本輪完修委託</span>
+          <span class="ending-stat-val">${gameState.repairedCount || 0} 件</span>
+        </div>
+        <div class="ending-stat-card">
+          <span class="ending-stat-label">最高成色 / 逸傳</span>
+          <span class="ending-stat-val">${maxPur} / ${mwCnt} 件</span>
+        </div>
+        <div class="ending-stat-card">
+          <span class="ending-stat-label">累積匠譽</span>
+          <span class="ending-stat-val">✦ ${gameState.renown || 0}</span>
+        </div>
+        <div class="ending-stat-card">
+          <span class="ending-stat-label">收攤金庫</span>
+          <span class="ending-stat-val${vaultCls}">${vaultText}</span>
+        </div>
+      `;
+    }
+    renderEndingToolsInto(closureToolsRow);
     const mpCount = (gameState.masterpieces || []).length;
+    const endCount = (gameState.unlockedEndings || []).length;
+    const clCount = (gameState.unlockedClosures || []).length;
     const chrCount = getTotalChronicleProgress().unlocked;
-    closureSummary.textContent = `第 ${gameState.legacyRuns || 1} 回開業的兩盞夜燈全數熄滅。金庫、器具與工坊擴建將歸零重來——但你親手留下的 ${mpCount} 件名作錄紀錄與 ${chrCount} 幕熟客情誼會永遠陪伴你換條街重新掛燈。`;
+    if (closureLegacyNote) {
+      closureLegacyNote.textContent = `金庫、器具與擴建將歸零重來；跨輪永久留存：🏆 名作錄 ${mpCount} 件 ‧ 🏅 通關結局 ${endCount}/${WORKSHOP_ENDINGS.length} ‧ 🌧️ 雨夜殘頁 ${clCount}/${CLOSURE_ENDINGS.length} ‧ 📖 熟客情誼 ${chrCount} 幕。`;
+    }
+
+    historyLog.push({
+      type: "choice",
+      speaker: "🌧️ 雨夜殘頁收錄",
+      text: `止步第 ${gameState.night} 夜【${cl ? `${cl.icon} ${cl.title}` : "歇業暫別"}】— ${reasonDetail}`
+    });
     closureModal.classList.remove("hidden");
+  }
+
+  function openVictoryEndingModal() {
+    if (!victoryEndingModal) {
+      openNightEndOverlay();
+      return;
+    }
+    victoryModalShownThisNight = true;
+    phase = "victoryEnding";
+    hideEpicBanner();
+    hideIncidentOverlay();
+    hideToast();
+    hudBar.classList.add("hidden");
+    dialogueWrap.classList.add("hidden");
+    nightEndOverlay.classList.remove("active");
+    closureModal.classList.add("hidden");
+    applyPortraits("none", "none");
+    setStageBg(ASSETS.shopDawn);
+
+    lastNight4EndingRes = evaluateAndUnlockRunEnding();
+    const endObj = lastNight4EndingRes && lastNight4EndingRes.ending ? lastNight4EndingRes.ending : null;
+    if (victoryCgImg) victoryCgImg.src = ASSETS.shopDawn || "assets/cg_shop_dawn.jpg";
+    if (victoryEyebrow) {
+      victoryEyebrow.textContent = endObj
+        ? `${endObj.badge}${lastNight4EndingRes.isNew ? " ‧ NEW!" : ""}`
+        : "ENDING // 契約達陣";
+    }
+    if (victoryRunPill) {
+      victoryRunPill.textContent = `突破第 4 夜特級評鑑 ‧ 第 ${gameState.legacyRuns || 1} 回開業`;
+    }
+    if (victoryTitle) {
+      victoryTitle.textContent = endObj ? `${endObj.icon} ${endObj.title}` : "⚒️ 奧伊薩斯特的守約修繕師";
+    }
+    if (victoryEpilogue) {
+      victoryEpilogue.textContent = endObj ? endObj.epilogue : "";
+    }
+    if (victoryStatsGrid) {
+      const maxPur = gameState.runMaxPurity || 0;
+      const mwCnt = gameState.runMasterworkCount || 0;
+      const legCnt = gameState.runLegendCount || 0;
+      const qualityTxt = legCnt > 0 ? `${mwCnt} 逸 / ${legCnt} 傳世` : `${maxPur} / ${mwCnt} 逸品`;
+      victoryStatsGrid.innerHTML = `
+        <div class="ending-stat-card">
+          <span class="ending-stat-label">4 夜總完修</span>
+          <span class="ending-stat-val">${gameState.repairedCount || 0} 件</span>
+        </div>
+        <div class="ending-stat-card">
+          <span class="ending-stat-label">品質紀錄</span>
+          <span class="ending-stat-val gold">${qualityTxt}</span>
+        </div>
+        <div class="ending-stat-card">
+          <span class="ending-stat-label">累積匠譽</span>
+          <span class="ending-stat-val gold">✦ ${gameState.renown || 0}</span>
+        </div>
+        <div class="ending-stat-card">
+          <span class="ending-stat-label">突破金庫</span>
+          <span class="ending-stat-val gold">${formatVaultDisplay(gameState.vault)}</span>
+        </div>
+      `;
+    }
+    renderEndingToolsInto(victoryToolsRow);
+    const mpCount = (gameState.masterpieces || []).length;
+    const endCount = (gameState.unlockedEndings || []).length;
+    const clCount = (gameState.unlockedClosures || []).length;
+    if (victoryLegacyNote) {
+      victoryLegacyNote.textContent = `本輪榮譽已永久刻入工坊史冊：🏅 通關結局 ${endCount}/${WORKSHOP_ENDINGS.length} ‧ 🏆 名作錄 ${mpCount} 件 ‧ 🌧️ 雨夜殘頁 ${clCount}/${CLOSURE_ENDINGS.length}。可續闖第 5 夜無盡營業，或帶著新開業方針展開下一輪！`;
+    }
+    SoundEngine.playSfx("bell");
+    victoryEndingModal.classList.remove("hidden");
   }
 
   function renderMasterpiecesInto(targetEl) {
     if (!targetEl) return;
     const list = Array.isArray(gameState.masterpieces) ? gameState.masterpieces : [];
     const unlockedEnds = Array.isArray(gameState.unlockedEndings) ? gameState.unlockedEndings : [];
+    const unlockedClos = Array.isArray(gameState.unlockedClosures) ? gameState.unlockedClosures : [];
     if (neMasterpieceCount) neMasterpieceCount.textContent = `${list.length} 件名作 ‧ ${unlockedEnds.length}/${WORKSHOP_ENDINGS.length} 結局`;
     if (tabLogMasterpieces) tabLogMasterpieces.textContent = `🏆 名作與結局（${list.length}）`;
     targetEl.innerHTML = "";
@@ -4026,6 +4570,33 @@
       });
       shelf.appendChild(row);
       targetEl.appendChild(shelf);
+    }
+
+    // 1b. Collectible Rainy Closure Fragments Shelf (5 Cause-Specific Bad Endings)
+    if (CLOSURE_ENDINGS.length > 0) {
+      const cShelf = document.createElement("div");
+      cShelf.className = "closures-shelf";
+      cShelf.innerHTML = `
+        <div class="closures-shelf-head">
+          <span>🌧️ 雨夜殘頁・歇業終局紀錄（兩盞夜燈全熄時依原因收錄）</span>
+          <span>${unlockedClos.length} / ${CLOSURE_ENDINGS.length}</span>
+        </div>
+      `;
+      const cRow = document.createElement("div");
+      cRow.className = "closures-chip-row";
+      CLOSURE_ENDINGS.forEach((clObj) => {
+        const isUnl = unlockedClos.includes(clObj.id);
+        const chip = document.createElement("div");
+        chip.className = "closure-end-chip" + (isUnl ? " unlocked" : "");
+        chip.title = isUnl ? `${clObj.epilogue}\n（${clObj.condition}）` : `觸發條件：${clObj.condition}`;
+        chip.innerHTML = `
+          <span class="end-chip-title">${isUnl ? `${clObj.icon} ${clObj.title}` : "🔒 未觸發"}</span>
+          <span>${clObj.badge.replace("BAD END // ", "")}</span>
+        `;
+        cRow.appendChild(chip);
+      });
+      cShelf.appendChild(cRow);
+      targetEl.appendChild(cShelf);
     }
 
     // 2. Permanent Masterpieces List
@@ -4537,11 +5108,13 @@
   function openNightEndOverlay() {
     phase = "nightEnd";
     hideEpicBanner();
+    hideIncidentOverlay();
     hideToast();
     updateChatButtonVisibility();
     hudBar.classList.add("hidden");
     dialogueWrap.classList.add("hidden");
     closureModal.classList.add("hidden");
+    if (victoryEndingModal) victoryEndingModal.classList.add("hidden");
     applyPortraits("none", "none");
 
     const passed = nightNet >= currentNightCfg.quota;
@@ -4572,7 +5145,8 @@
     // 第 4 夜突破：頒發奧伊薩斯特工坊結局卡片並顯示「開啟下一輪新方針」重玩鈕！
     lastRunEndingId = null;
     if (passed && gameState.night === 4) {
-      const endRes = evaluateAndUnlockRunEnding();
+      const endRes = lastNight4EndingRes || evaluateAndUnlockRunEnding();
+      lastNight4EndingRes = endRes;
       if (endRes && endRes.ending && neEndingBanner) {
         lastRunEndingId = endRes.ending.id;
         if (neEndingBadge) neEndingBadge.textContent = `${endRes.ending.badge}${endRes.isNew ? " ‧ NEW!" : ""}`;
@@ -4913,6 +5487,7 @@
       phase === "workbench" ||
       phase === "nightEnd" ||
       phase === "closure" ||
+      phase === "victoryEnding" ||
       phase === "event" ||
       phase === "commission"
     ) {
@@ -4921,6 +5496,7 @@
     if (!logModal.classList.contains("hidden")) return;
     if (!itemCardModal.classList.contains("hidden")) return;
     if (!closureModal.classList.contains("hidden")) return;
+    if (victoryEndingModal && !victoryEndingModal.classList.contains("hidden")) return;
     if (eventModal && !eventModal.classList.contains("hidden")) return;
     if (openingModal && !openingModal.classList.contains("hidden")) return;
     if (commissionModal && !commissionModal.classList.contains("hidden")) return;
@@ -4932,6 +5508,7 @@
       return;
     }
 
+    hideIncidentOverlay();
     SoundEngine.playSfx("tick");
     if (phase === "nightIntro") {
       if (nightEventPending) openNightEventModal();
@@ -4943,6 +5520,19 @@
         triggerShopClosure();
         return;
       }
+      if (pendingRichterFailLine) {
+        const murmur = pendingRichterFailLine;
+        pendingRichterFailLine = null;
+        phase = "failAftermath";
+        updateChatButtonVisibility();
+        applyPortraits("richter", "none");
+        showDialogueLine("利希塔", murmur);
+        return;
+      }
+      customerIdx += 1;
+      if (customerIdx < nightQueue.length) presentCurrentCustomer();
+      else checkEndOfNightVignette();
+    } else if (phase === "failAftermath") {
       customerIdx += 1;
       if (customerIdx < nightQueue.length) presentCurrentCustomer();
       else checkEndOfNightVignette();
@@ -4988,6 +5578,7 @@
       openingGrid.appendChild(btn);
     });
     closureModal.classList.add("hidden");
+    if (victoryEndingModal) victoryEndingModal.classList.add("hidden");
     nightEndOverlay.classList.remove("active");
     openingModal.classList.remove("hidden");
   }
@@ -4997,6 +5588,7 @@
     const carryMasterpieces = prevSaved && Array.isArray(prevSaved.masterpieces) ? prevSaved.masterpieces : [];
     const carryChronicles = prevSaved && prevSaved.guestChronicles ? prevSaved.guestChronicles : {};
     const carryEndings = prevSaved && Array.isArray(prevSaved.unlockedEndings) ? prevSaved.unlockedEndings : [];
+    const carryClosures = prevSaved && Array.isArray(prevSaved.unlockedClosures) ? prevSaved.unlockedClosures : [];
     const nextRun = prevSaved && typeof prevSaved.legacyRuns === "number" ? prevSaved.legacyRuns + 1 : 1;
 
     const freshBaseDeck = [...STARTER_DECK];
@@ -5042,10 +5634,14 @@
       investments: [],
       masterpieces: carryMasterpieces,
       unlockedEndings: carryEndings,
+      unlockedClosures: carryClosures,
       baseDeck: freshBaseDeck,
       runRefineCount: 0,
       runLegendCount: 0,
+      runMasterworkCount: 0,
+      runMaxPurity: 0,
       runBrokenCount: 0,
+      runClosureReason: null,
       runOpeningId: policyId || "standard",
       goldMilestoneReached: false,
       ownedUpgrades: startOwned,
@@ -5088,9 +5684,14 @@
     updateChatButtonVisibility();
     if (typeTimer) clearInterval(typeTimer);
     isTyping = false;
+    clearWorkbenchFailTimer();
+    hideIncidentOverlay();
+    hideToast();
+    pendingRichterFailLine = null;
     workbenchOverlay.classList.add("hidden");
     nightEndOverlay.classList.remove("active");
     closureModal.classList.add("hidden");
+    if (victoryEndingModal) victoryEndingModal.classList.add("hidden");
     if (eventModal) eventModal.classList.add("hidden");
     if (openingModal) openingModal.classList.add("hidden");
     if (commissionModal) commissionModal.classList.add("hidden");
@@ -5099,6 +5700,8 @@
     hudBar.classList.add("hidden");
     dialogueWrap.classList.add("hidden");
     epicBanner.classList.add("hidden");
+    setStageBg(ASSETS.shop);
+    syncLanternAtmosphere();
     Particles.setMode("rain");
     applyPortraits("none", "none");
     logModal.classList.add("hidden");
@@ -5301,8 +5904,30 @@
         nightEndOverlay.classList.add("active");
       } else if (phase === "closure") {
         closureModal.classList.remove("hidden");
+      } else if (phase === "victoryEnding" && victoryEndingModal) {
+        victoryEndingModal.classList.remove("hidden");
       }
     });
+  }
+
+  if (btnVictoryToPrep) {
+    btnVictoryToPrep.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (victoryEndingModal) victoryEndingModal.classList.add("hidden");
+      SoundEngine.playSfx("tick");
+      openNightEndOverlay();
+    });
+  }
+
+  if (btnVictoryNewRun) {
+    btnVictoryNewRun.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openOpeningModal(soundEnabled);
+    });
+  }
+
+  if (victoryEndingModal) {
+    victoryEndingModal.addEventListener("click", (e) => e.stopPropagation());
   }
 
   if (btnNewRunFromEnd) {
@@ -5471,6 +6096,7 @@
         itemCardModal.classList.contains("hidden") &&
         logModal.classList.contains("hidden") &&
         closureModal.classList.contains("hidden") &&
+        (!victoryEndingModal || victoryEndingModal.classList.contains("hidden")) &&
         (!eventModal || eventModal.classList.contains("hidden")) &&
         (!openingModal || openingModal.classList.contains("hidden")) &&
         (!commissionModal || commissionModal.classList.contains("hidden")) &&

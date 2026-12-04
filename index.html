@@ -21,6 +21,7 @@
 
       <!-- Magic Flash & Richter Earth Magic CG Vignette Overlay -->
       <div id="runeOverlay" class="rune-overlay" aria-hidden="true"></div>
+      <div id="failureVignette" class="failure-vignette hidden" aria-hidden="true"></div>
       <div id="earthMagicFlash" class="earth-magic-flash" aria-hidden="true">
         <img src="assets/cg_earth_magic.jpg" alt="" />
       </div>
@@ -84,6 +85,19 @@
       <div id="sectionBanner" class="section-banner hidden" aria-live="polite">
         <div class="section-banner-sub" id="sectionBannerSub">NIGHT 01 // 夜間營業</div>
         <div class="section-banner-title" id="sectionBannerText">第 1 夜開始</div>
+      </div>
+
+      <!-- Failure Incident & Lantern Extinguish Spectacle Banner -->
+      <div id="incidentOverlay" class="incident-overlay hidden" aria-live="assertive">
+        <div class="incident-card" id="incidentCard">
+          <div class="inc-eyebrow" id="incEyebrow">INCIDENT // 魔核過載爆裂</div>
+          <div class="inc-title" id="incTitle">💥 魔導具當場爆裂損毀</div>
+          <div class="inc-sub" id="incSub">重賠 1 銀 50 銅</div>
+          <div class="inc-lantern-wrap" id="incLanternWrap">
+            <div class="inc-lantern-row" id="incLanternRow"></div>
+            <div class="inc-lantern-note" id="incLanternNote">🏮 門前夜燈 2 → 1（僅餘最後一盞孤燈）</div>
+          </div>
+        </div>
       </div>
 
       <!-- Engine 1: Turn-Based Deckbuilder × Pressure Crafting Workbench -->
@@ -369,17 +383,63 @@
         </div>
       </aside>
 
-      <!-- Workshop Closure & Legacy Carry-Over Modal (When All 3 Shop Lanterns Extinguish) -->
-      <aside id="closureModal" class="decode-modal hidden" role="dialog" aria-label="工坊暫歇與重整掛燈">
-        <div class="decode-card closure-card">
-          <div class="decode-eyebrow closure-eyebrow">NIGHTS CLOSED // 門前夜燈全熄・工坊暫歇</div>
-          <h3 class="decode-title">巷弄舊店暫別奧伊薩斯特街頭</h3>
-          <p id="closureSummary" class="decode-sub">
-            連番挫折令門前最後一盞夜燈熄滅。店鋪金庫、器具與擴建將歸零重來——但名作錄裡銘刻過的奇蹟與熟客情誼，會陪你換條街重新掛燈。
-          </p>
-          <div class="closure-actions">
-            <button type="button" id="btnReopenShop" class="primary-btn">📦 收拾工具・換街重新掛燈</button>
-            <button type="button" id="btnClosureTitle" class="secondary-btn">回到標題</button>
+      <!-- Workshop Closure Cinematic Ending Modal (When All Shop Lanterns Extinguish) -->
+      <aside id="closureModal" class="decode-modal ending-modal hidden" role="dialog" aria-label="雨夜歇業終局與本輪回顧">
+        <div class="ending-showcase-card closure-theme">
+          <div class="ending-hero">
+            <img id="closureCgImg" class="ending-hero-img" src="assets/cg_shop_closed.jpg" alt="雨夜熄燈歇業的工坊" />
+            <div class="ending-hero-scrim"></div>
+            <div class="ending-hero-top">
+              <span id="closureEyebrow" class="ending-badge bad">BAD END // 過載爆裂</span>
+              <span id="closureRunPill" class="ending-run-pill">止步第 1 夜 ‧ 第 1 回開業</span>
+            </div>
+            <div class="ending-hero-bottom">
+              <h3 id="closureTitle" class="ending-title">💥 碎晶與焦木的雨夜</h3>
+            </div>
+          </div>
+          <div class="ending-body">
+            <div id="closureCauseBar" class="ending-cause-bar">致命失誤：門前最後一盞夜燈熄滅</div>
+            <p id="closureSummary" class="ending-epilogue">
+              連番挫折令門前最後一盞夜燈熄滅。店鋪金庫、器具與擴建將歸零重來——但名作錄裡銘刻過的奇蹟與熟客情誼，會陪你換條街重新掛燈。
+            </p>
+            <div id="closureStatsGrid" class="ending-stats-grid"></div>
+            <div class="ending-footer-strip">
+              <div id="closureToolsRow" class="ending-tools-row"></div>
+              <div id="closureLegacyNote" class="ending-legacy-note"></div>
+            </div>
+            <div class="closure-actions">
+              <button type="button" id="btnReopenShop" class="primary-btn">📦 收拾工具・換街重新掛燈</button>
+              <button type="button" id="btnClosureTitle" class="secondary-btn">回到標題</button>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Night 4 Dawn Victory Cinematic Ending Modal -->
+      <aside id="victoryEndingModal" class="decode-modal ending-modal hidden" role="dialog" aria-label="第 4 夜破曉通關終局">
+        <div class="ending-showcase-card victory-theme">
+          <div class="ending-hero">
+            <img id="victoryCgImg" class="ending-hero-img" src="assets/cg_shop_dawn.jpg" alt="破曉陽光照進奧伊薩斯特夜燈工坊" />
+            <div class="ending-hero-scrim dawn"></div>
+            <div class="ending-hero-top">
+              <span id="victoryEyebrow" class="ending-badge good">ENDING // 契約達陣</span>
+              <span id="victoryRunPill" class="ending-run-pill">突破第 4 夜特級評鑑 ‧ 第 1 回開業</span>
+            </div>
+            <div class="ending-hero-bottom">
+              <h3 id="victoryTitle" class="ending-title">⚒️ 奧伊薩斯特的守約修繕師</h3>
+            </div>
+          </div>
+          <div class="ending-body">
+            <p id="victoryEpilogue" class="ending-epilogue"></p>
+            <div id="victoryStatsGrid" class="ending-stats-grid"></div>
+            <div class="ending-footer-strip">
+              <div id="victoryToolsRow" class="ending-tools-row"></div>
+              <div id="victoryLegacyNote" class="ending-legacy-note"></div>
+            </div>
+            <div class="closure-actions">
+              <button type="button" id="btnVictoryToPrep" class="primary-btn">☀️ 進入打烊整備・開啟第 5 夜無盡營業</button>
+              <button type="button" id="btnVictoryNewRun" class="secondary-btn">🔄 開啟下一輪新方針</button>
+            </div>
           </div>
         </div>
       </aside>
