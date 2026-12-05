@@ -62,7 +62,10 @@
             <span class="lantern-label">夜燈</span>
             <span id="lanternDots" class="lantern-dots"></span>
           </span>
-          <span class="renown-hud-pill" id="renownHudPill" title="奧伊薩斯特匠譽口碑：修出「✦ 逸品」+1、「✧ 傳世」+2，用來開啟商隊壓箱器具與招牌翻新">✦ 匠譽 0</span>
+          <div class="rank-pill-wrap">
+            <button type="button" class="renown-hud-pill tier-0" id="renownHudPill" aria-describedby="hudRankTooltip">🕯️ 街角小店 ‧ ✦0/1</button>
+            <div id="hudRankTooltip" class="rank-hover-tip" role="tooltip"></div>
+          </div>
           <span class="mana-hud-pill" id="manaHudPill" title="利希塔今夜魔力餘裕（整夜 3 單共用、不會自動回復，可透過擴建魔力結晶座提升上限）">魔力 ◆◆◆ 3/3</span>
         </div>
         <div class="hud-actions">
@@ -237,7 +240,11 @@
             <div class="night-stats-compact">
               <div class="n-stat"><span>今夜淨利 / 目標</span><strong id="neNightQuota">+0銅 / 1銀50銅</strong></div>
               <div class="n-stat"><span>金庫（已扣店租）</span><strong id="neVaultTotal">60 銅</strong></div>
-              <div class="n-stat"><span>匠譽口碑</span><strong id="neRenownTotal">✦ 0</strong></div>
+              <div class="n-stat rank-stat-card" id="neRankStatCard" role="button" tabindex="0" aria-describedby="neRankTooltip">
+                <span>協會評級 ▾</span>
+                <strong id="neRenownTotal">🕯️ 街角小店 ✦0</strong>
+                <div id="neRankTooltip" class="rank-hover-tip align-right" role="tooltip"></div>
+              </div>
               <div class="n-stat"><span>門前夜燈</span><strong id="neLanternStatus" class="ne-lantern-wrap"></strong></div>
             </div>
           </div>
@@ -307,7 +314,7 @@
 
               <div class="upgrade-section">
                 <div class="upgrade-header">
-                  <span>🛒 今夜商隊貨架（每夜到貨最多 3 件・名匠 SR 需匠譽 ≥2、傳承 SSR 需匠譽 ≥4）</span>
+                  <span>🛒 今夜商隊貨架（三級 ✦1 開進階 R・二級 ✦2 開名匠 SR・一級 ✦4 開傳承 SSR）</span>
                   <div class="shop-header-right">
                     <span id="neSynergyHint">點縮圖看典藏卡</span>
                     <button type="button" id="btnRerollShop" class="reroll-btn" title="託熟人換一批商隊貨源（每夜限 1 次）">🔍 換貨 30銅</button>
@@ -376,7 +383,7 @@
           <div class="ic-art-wrap">
             <img id="icArtImg" src="assets/eq_engraver.jpg" alt="器具典藏示意圖" />
           </div>
-          <h3 id="icTitle" class="ic-title">二級匠師銘文組</h3>
+          <h3 id="icTitle" class="ic-title">協會特許銘文組</h3>
           <div id="icMeta" class="ic-meta">工坊器具 ｜ 售價 4 金 50 銀</div>
           <div id="icEffectBox" class="ic-effect-box"></div>
           <p id="icLoreBox" class="ic-lore-box"></p>
@@ -520,6 +527,24 @@
           </div>
           <p id="dvSubNote" class="dv-sub-note">抽牌堆依牌類排序顯示（不顯示實際抽牌順序）；用盡時會將棄牌堆重洗回抽牌堆。</p>
           <div id="dvCardGrid" class="dv-grid"></div>
+        </div>
+      </aside>
+
+      <!-- Continental Magic Association Rank & Privileges Modal -->
+      <aside id="rankInfoModal" class="decode-modal hidden" role="dialog" aria-label="大陸魔法協會工坊評級與特權">
+        <div class="decode-card rank-modal-card">
+          <div class="dv-head">
+            <div>
+              <div class="decode-eyebrow event-eyebrow">CONTINENTAL MAGIC ASSOCIATION // 大陸魔法協會評級</div>
+              <h3 class="decode-title" id="rankModalTitle">🕯️ 無評級・街角修繕小店</h3>
+            </div>
+            <div class="dv-head-right">
+              <span id="rankModalBadge" class="rank-perk-badge">目前匠譽：✦ 0</span>
+              <button type="button" id="btnCloseRankModal" class="hud-btn">關閉</button>
+            </div>
+          </div>
+          <p id="rankModalSub" class="dv-sub-note">修出「✦ 逸品 (+1)」或「✧ 傳世 (+2)」累積匠譽即可晉升協會評級，取得銀幣買不到的實戰特權與壓箱貨源。</p>
+          <div id="rankTierList" class="rank-tier-list"></div>
         </div>
       </aside>
 

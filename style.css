@@ -181,7 +181,7 @@ html, body {
   top: 0;
   left: 0;
   right: 0;
-  z-index: 8;
+  z-index: 14;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -3394,6 +3394,13 @@ html, body {
 /* ========================================================================== */
 /* v2.5 Streamlined HUD, Paid Workshop Investments & Masterpiece Archive      */
 /* ========================================================================== */
+.rank-pill-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  pointer-events: auto;
+}
+
 .renown-hud-pill {
   display: inline-flex;
   align-items: center;
@@ -3401,11 +3408,44 @@ html, body {
   padding: 4px 10px;
   border-radius: 999px;
   border: 1px solid rgba(244, 204, 114, 0.45);
-  background: rgba(34, 26, 14, 0.85);
+  background: rgba(34, 26, 14, 0.88);
   color: #f8de96;
-  font-size: 11.5px;
+  font-size: 11.2px;
   font-weight: 700;
   white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.renown-hud-pill:hover {
+  transform: translateY(-1px);
+  border-color: rgba(255, 224, 142, 0.85);
+  box-shadow: 0 0 12px rgba(244, 198, 98, 0.28);
+}
+
+.renown-hud-pill.tier-0 {
+  border-color: rgba(182, 168, 138, 0.42);
+  background: rgba(26, 24, 22, 0.88);
+  color: #ddd4c0;
+}
+
+.renown-hud-pill.tier-1 {
+  border-color: rgba(226, 158, 98, 0.62);
+  background: rgba(44, 26, 14, 0.9);
+  color: #ffd5a8;
+}
+
+.renown-hud-pill.tier-2 {
+  border-color: rgba(154, 198, 246, 0.68);
+  background: rgba(20, 32, 52, 0.92);
+  color: #dceeff;
+}
+
+.renown-hud-pill.tier-3 {
+  border-color: rgba(252, 214, 116, 0.86);
+  background: linear-gradient(135deg, rgba(66, 44, 12, 0.94), rgba(44, 26, 16, 0.94));
+  color: #fff1ba;
+  box-shadow: 0 0 12px rgba(248, 200, 86, 0.25);
 }
 
 .nn-meta-row {
@@ -4907,6 +4947,190 @@ html, body {
   display: block;
 }
 
+/* ============================================================================
+   Continental Magic Association Rank Hover Tooltip & Detail Modal
+   ============================================================================ */
+.rank-stat-card {
+  position: relative;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.rank-stat-card:hover {
+  border-color: rgba(246, 206, 118, 0.72);
+  background: rgba(46, 36, 20, 0.78);
+}
+
+.rank-hover-tip {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 0;
+  z-index: 46;
+  width: 288px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: linear-gradient(165deg, rgba(16, 20, 32, 0.98), rgba(10, 13, 22, 0.99));
+  border: 1px solid rgba(236, 198, 122, 0.52);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.78), 0 0 18px rgba(226, 182, 92, 0.14);
+  color: #dde6f2;
+  font-size: 11px;
+  line-height: 1.48;
+  text-align: left;
+  white-space: normal;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(4px);
+  transition: opacity 0.14s ease, transform 0.14s ease, visibility 0.14s ease;
+}
+
+.rank-hover-tip.align-right {
+  left: auto;
+  right: 0;
+}
+
+.rank-pill-wrap:hover .rank-hover-tip,
+.rank-pill-wrap:focus-within .rank-hover-tip,
+.rank-stat-card:hover .rank-hover-tip,
+.rank-stat-card:focus-within .rank-hover-tip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.rht-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-bottom: 5px;
+  margin-bottom: 5px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.rht-title {
+  font-size: 11.8px;
+  font-weight: 800;
+  color: #ffe8a8;
+}
+
+.rht-pts {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #b8cde6;
+}
+
+.rht-line {
+  display: block;
+  margin-bottom: 3px;
+  color: #d6e2f0;
+}
+
+.rht-line.active-perk {
+  color: #b7f0ca;
+  font-weight: 600;
+}
+
+.rht-next {
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.12);
+  color: #a9c6e8;
+  font-size: 10.4px;
+}
+
+.rht-foot {
+  margin-top: 4px;
+  font-size: 9.8px;
+  color: #8ea2ba;
+}
+
+/* Rank Info Modal */
+.rank-modal-card {
+  width: min(92%, 740px);
+  max-height: 92%;
+  overflow-y: auto;
+}
+
+.rank-tier-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.rank-tier-card {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(18, 22, 32, 0.76);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  text-align: left;
+}
+
+.rank-tier-card.is-unlocked {
+  border-color: rgba(130, 212, 164, 0.38);
+  background: rgba(20, 32, 28, 0.65);
+}
+
+.rank-tier-card.is-current {
+  border-color: rgba(248, 206, 114, 0.78);
+  background: linear-gradient(135deg, rgba(46, 36, 18, 0.78), rgba(22, 24, 34, 0.88));
+  box-shadow: 0 0 18px rgba(242, 196, 98, 0.16);
+}
+
+.rank-tier-card.is-locked {
+  opacity: 0.72;
+}
+
+.rtc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rtc-name {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #f4f7fb;
+}
+
+.rank-tier-card.is-current .rtc-name {
+  color: #ffe8a8;
+}
+
+.rtc-status {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #b7c8dd;
+}
+
+.rank-tier-card.is-current .rtc-status {
+  background: rgba(248, 206, 114, 0.2);
+  color: #ffe8a8;
+  border: 1px solid rgba(248, 206, 114, 0.52);
+}
+
+.rank-tier-card.is-unlocked .rtc-status {
+  background: rgba(114, 212, 152, 0.18);
+  color: #aef0c4;
+}
+
+.rtc-perks {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: #d4dfec;
+}
+
 /* Mobile Portrait Adjustments */
 @media (max-width: 760px) {
   .app-shell { padding: 0; }
@@ -4916,6 +5140,7 @@ html, body {
   .hud-actions { gap: 4px; flex-wrap: nowrap; flex-shrink: 0; }
   .chapter-pill, .rank-pill, .weather-hud-pill, .mana-hud-pill { display: none; }
   .renown-hud-pill { padding: 3px 6px; font-size: 10px; }
+  .rank-hover-tip { display: none; }
   .invest-card-grid, .mp-archive-grid, .opening-grid, .comm-grid, .refine-grid, .dv-grid { grid-template-columns: 1fr; }
   .endings-chip-row, .closures-chip-row { grid-template-columns: repeat(2, 1fr); }
   .ending-hero { height: 146px; }
