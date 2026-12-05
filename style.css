@@ -5345,6 +5345,229 @@ html[data-lang="en"] .ending-chip {
   font-size: 9.8px;
 }
 
+/* ==========================================================================
+   High-Resolution & Large Desktop Scaling (1080p / 1440p / Ultrawide / 4K)
+   Keeps vector text & SVG razor-sharp while filling large screens comfortably
+   ========================================================================== */
+@media (min-width: 1560px) and (min-height: 820px) {
+  .hud-bar {
+    padding: 14px max(24px, calc(50% - 750px));
+    gap: 10px;
+  }
+  .hud-left, .hud-actions { gap: 8px; }
+  .chapter-pill,
+  .weather-hud-pill,
+  .quota-pill,
+  .vault-pill,
+  .lantern-hud-pill,
+  .renown-hud-pill,
+  .mana-hud-pill {
+    font-size: 13px;
+    padding: 5px 11px;
+  }
+  .quota-pill { min-width: 170px; }
+  .quota-row { font-size: 12.5px; }
+  .hud-btn { font-size: 13px; padding: 6px 12px; }
+  .cash-toast { top: 58px; font-size: 13.5px; padding: 5px 16px; }
+
+  .title-card {
+    width: min(92%, 940px);
+    padding: 36px 46px;
+  }
+  .title-eyebrow { font-size: 13px; }
+  .title-main { font-size: 46px; }
+  .title-sub { font-size: 16px; }
+  .title-meta { font-size: 15px; line-height: 1.82; margin-bottom: 22px; }
+  .title-buttons .primary-btn,
+  .title-buttons .ghost-btn { font-size: 15px; padding: 12px 24px; }
+
+  .dialogue-wrap {
+    width: min(92%, 1440px);
+    bottom: clamp(22px, 3.2vh, 40px);
+  }
+  .speaker-tag { font-size: 16.5px; padding: 6px 22px; }
+  .chat-guest-btn { font-size: 13.5px; padding: 6px 15px; }
+  .dialogue-box {
+    min-height: clamp(134px, 16vh, 174px);
+    padding: 20px 42px 26px 26px;
+  }
+  .dialogue-text { font-size: clamp(17.5px, 1.3vw, 20px); }
+  .portrait-slot {
+    width: clamp(210px, 16vw, 300px);
+    bottom: clamp(192px, 21.5vh, 248px);
+  }
+  .portrait-slot.left { left: max(28px, calc(50% - 706px)); }
+  .portrait-slot.right { right: max(28px, calc(50% - 706px)); }
+
+  /* Workbench High-Res Scaling */
+  .workbench-overlay { inset: 64px 24px 22px 24px; }
+  .workbench-panel {
+    width: min(94%, 1440px);
+    border-radius: 13px;
+  }
+  .workbench-header { padding: 14px 22px; gap: 14px; }
+  .item-thumb-frame { width: 68px; height: 68px; }
+  .wb-item-name { font-size: 22px; }
+  .wb-item-lore { font-size: 13px; max-width: 760px; }
+  .wb-turn-badge, .wb-pile-btn { font-size: 13px; padding: 5px 13px; }
+  .wb-synergy-strip { padding: 6px 20px; gap: 8px; }
+  .wb-synergy-strip > span { font-size: 12px; padding: 3px 10px; }
+
+  .wb-main-grid.deck-grid {
+    gap: 18px;
+    padding: 14px 22px;
+  }
+  .deck-item-col { gap: 10px; padding: 12px 16px; }
+  .wb-intent-banner { padding: 8px 13px; font-size: 13.5px; }
+  .wb-intent-banner strong { font-size: 13.5px; }
+  .intent-tag { font-size: 11.5px; padding: 2px 9px; }
+  .deck-svg-mount { min-height: 184px; max-height: 228px; }
+  .deck-svg-mount svg { max-height: 208px; }
+  .wb-meters-box { padding: 11px 14px; gap: 10px; }
+  .wb-meter-head { font-size: 13.5px; }
+  .meter-track { height: 11px; }
+  .forge-zone-tag, .quality-tier-tag { font-size: 11.5px; padding: 1px 7px; }
+  .wb-alert-line { font-size: 13px; min-height: 20px; }
+  .wb-cons-label { font-size: 12.5px; }
+  .wb-cons-btn,
+  html[data-lang="en"] .wb-cons-btn { font-size: 12.5px; padding: 7px 10px; }
+
+  .deck-controls-col { gap: 10px; }
+  .wb-section-head { font-size: 13.5px; }
+  .richter-act-btn,
+  html[data-lang="en"] .richter-act-btn { padding: 9px 10px; gap: 4px; }
+  .ra-top,
+  html[data-lang="en"] .ra-top { font-size: 13.5px; }
+  .ra-sub,
+  html[data-lang="en"] .ra-sub { font-size: 11.5px; }
+  .ra-cost,
+  html[data-lang="en"] .ra-cost { font-size: 11.5px; }
+  .energy-pill { font-size: 13px; padding: 4px 12px; }
+  .end-turn-btn { font-size: 13px; padding: 5px 14px; }
+
+  .wb-hand-grid { gap: 10px; min-height: 206px; }
+  .wb-hand-grid.many { gap: 9px; }
+  .craft-card-btn,
+  html[data-lang="en"] .craft-card-btn {
+    padding: 10px 13px;
+    min-height: 92px;
+    gap: 6px;
+    border-radius: 10px;
+  }
+  .wb-hand-grid.many .craft-card-btn,
+  html[data-lang="en"] .wb-hand-grid.many .craft-card-btn {
+    padding: 9px 11px;
+    min-height: 88px;
+  }
+  .cc-name,
+  .wb-hand-grid.many .cc-name,
+  html[data-lang="en"] .wb-hand-grid.many .cc-name { font-size: 14.5px; }
+  .cc-effect,
+  .wb-hand-grid.many .cc-effect,
+  html[data-lang="en"] .wb-hand-grid.many .cc-effect { font-size: 12.8px; line-height: 1.4; }
+  .cc-tag { font-size: 11px; padding: 1px 6px; }
+  .cc-energy,
+  html[data-lang="en"] .wb-hand-grid.many .cc-energy { font-size: 12px; padding: 1px 8px; }
+  .cc-foot { font-size: 11.5px; }
+
+  .deck-price-card { padding: 12px 16px; gap: 8px; }
+  .deck-price-card .step-btn { height: 40px; min-width: 76px; font-size: 14.5px; }
+  .price-sub { font-size: 12px; }
+  .price-readout strong { font-size: 23px; }
+  .workbench-footer { padding: 13px 22px; }
+  .wb-summary { font-size: 14.5px; }
+  .workbench-footer .primary-btn { font-size: 15px; padding: 10px 24px; }
+
+  /* Night End & Modals High-Res Scaling */
+  .night-end-card {
+    width: min(94%, 1420px);
+    height: min(90%, 860px);
+    padding: 18px 26px 16px;
+  }
+  .decode-card { width: min(92%, 1020px); padding: 26px 32px; }
+  .deck-view-card, .refine-card, .rank-modal-card { width: min(92%, 1120px); }
+}
+
+@media (min-width: 2150px) and (min-height: 1080px) {
+  .hud-bar { padding: 18px max(32px, calc(50% - 880px)); }
+  .chapter-pill,
+  .weather-hud-pill,
+  .quota-pill,
+  .vault-pill,
+  .lantern-hud-pill,
+  .renown-hud-pill,
+  .mana-hud-pill,
+  .hud-btn { font-size: 15px; padding: 7px 14px; }
+
+  .title-card { width: min(90%, 1120px); padding: 44px 56px; }
+  .title-main { font-size: 56px; }
+  .title-meta { font-size: 17px; }
+  .title-buttons .primary-btn,
+  .title-buttons .ghost-btn { font-size: 17px; padding: 14px 28px; }
+
+  .dialogue-wrap { width: min(90%, 1680px); }
+  .dialogue-text { font-size: 22px; }
+  .portrait-slot { width: 340px; bottom: clamp(220px, 22vh, 290px); }
+  .portrait-slot.left { left: max(36px, calc(50% - 824px)); }
+  .portrait-slot.right { right: max(36px, calc(50% - 824px)); }
+
+  .workbench-overlay { inset: 78px 32px 28px 32px; }
+  .workbench-panel { width: min(92%, 1920px); }
+  .workbench-header { padding: 18px 28px; }
+  .item-thumb-frame { width: 82px; height: 82px; }
+  .wb-item-name { font-size: 27px; }
+  .wb-item-lore { font-size: 15.5px; max-width: 1060px; }
+  .wb-turn-badge, .wb-pile-btn { font-size: 15px; padding: 6px 16px; }
+  .wb-main-grid.deck-grid { gap: 24px; padding: 18px 28px; }
+  .deck-item-col { gap: 13px; padding: 16px 20px; }
+  .wb-intent-banner, .wb-intent-banner strong { font-size: 15.5px; }
+  .intent-tag { font-size: 13px; padding: 3px 11px; }
+  .deck-svg-mount { min-height: 260px; max-height: 310px; }
+  .deck-svg-mount svg { max-height: 286px; }
+  .wb-meters-box { padding: 15px 18px; gap: 13px; }
+  .wb-meter-head,
+  html[data-lang="en"] .wb-meter-head { font-size: 16px; }
+  .meter-track { height: 14px; }
+  .wb-alert-line { font-size: 15px; }
+  .wb-cons-label,
+  .wb-cons-btn,
+  html[data-lang="en"] .wb-cons-btn { font-size: 14.5px; padding: 9px 13px; }
+  .wb-section-head { font-size: 15.5px; }
+  .richter-act-btn,
+  html[data-lang="en"] .richter-act-btn { padding: 12px 13px; gap: 5px; }
+  .ra-top,
+  html[data-lang="en"] .ra-top { font-size: 16px; }
+  .ra-sub,
+  .ra-cost,
+  html[data-lang="en"] .ra-sub,
+  html[data-lang="en"] .ra-cost { font-size: 13.5px; }
+  .energy-pill, .end-turn-btn { font-size: 15px; padding: 6px 16px; }
+  .wb-hand-grid { min-height: 268px; gap: 14px; }
+  .craft-card-btn,
+  html[data-lang="en"] .craft-card-btn { padding: 15px 18px; min-height: 120px; gap: 8px; }
+  .wb-hand-grid.many .craft-card-btn,
+  html[data-lang="en"] .wb-hand-grid.many .craft-card-btn { padding: 13px 16px; min-height: 114px; }
+  .cc-name,
+  .wb-hand-grid.many .cc-name,
+  html[data-lang="en"] .wb-hand-grid.many .cc-name { font-size: 17.5px; }
+  .cc-effect,
+  .wb-hand-grid.many .cc-effect,
+  html[data-lang="en"] .wb-hand-grid.many .cc-effect { font-size: 15.2px; }
+  .cc-tag { font-size: 12.5px; padding: 2px 8px; }
+  .cc-energy,
+  html[data-lang="en"] .wb-hand-grid.many .cc-energy { font-size: 14px; padding: 2px 10px; }
+  .cc-foot { font-size: 13px; }
+  .deck-price-card { padding: 16px 22px; gap: 10px; }
+  .price-sub { font-size: 14px; }
+  .price-readout strong { font-size: 28px; }
+  .deck-price-card .step-btn { height: 48px; min-width: 88px; font-size: 17px; }
+  .workbench-footer { padding: 16px 28px; }
+  .wb-summary, .workbench-footer .primary-btn { font-size: 17px; }
+
+  .night-end-card { width: min(90%, 1780px); height: min(88%, 1020px); }
+  .decode-card { width: min(90%, 1260px); }
+}
+
 /* Mobile Portrait Adjustments */
 @media (max-width: 760px) {
   .title-lang-switch { position: static; margin: 0 auto 8px; }

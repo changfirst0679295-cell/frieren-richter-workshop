@@ -7419,6 +7419,13 @@
         btnPriceUp.textContent = `＋${stepStr}`;
         btnPriceDown.setAttribute("aria-label", L(`降價 ${formatMoney(activePriceStep)}`, `Lower quote ${formatMoney(activePriceStep)}`));
         btnPriceUp.setAttribute("aria-label", L(`漲價 ${formatMoney(activePriceStep)}`, `Raise quote ${formatMoney(activePriceStep)}`));
+        setWorkbenchAlert(
+          L(
+            `第 ${turnNumber}/${maxTurns} 回合（手牌 ${handCards.length} 張）｜修滿即履約；控壓進 65～99 享成色 +40%！`,
+            `Turn ${turnNumber}/${maxTurns} (${handCards.length} cards) | Fill Repair to complete; Pressure 65–99 gives +40% Quality!`
+          ),
+          ""
+        );
         renderWorkbenchAll();
       } else if (phase === "nightEnd") {
         refreshNightEndHeader();
