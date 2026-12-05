@@ -3951,6 +3951,7 @@
     clearWorkbenchFailTimer();
     phase = "workbench";
     if (dialogueWrap) dialogueWrap.classList.add("hidden");
+    applyPortraits("none", "none");
     updateChatButtonVisibility();
     SoundEngine.setBgmMood(gameState.night === 4 ? "ambient" : "workbench");
     activeCustomer = customer;

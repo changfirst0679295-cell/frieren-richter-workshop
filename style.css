@@ -502,7 +502,7 @@ html, body {
 
 .workbench-panel {
   position: relative;
-  width: min(100%, 1080px);
+  width: min(96%, 1180px);
   max-height: 100%;
   display: flex;
   flex-direction: column;
@@ -5346,15 +5346,15 @@ html[data-lang="en"] .ending-chip {
 }
 
 /* ==========================================================================
-   High-Resolution & Large Desktop Scaling (1080p / 1440p / Ultrawide / 4K)
+   High-Resolution & Large Desktop Scaling (1366+/1536+/1080p / 2K / 4K)
    Keeps vector text & SVG razor-sharp while filling large screens comfortably
    ========================================================================== */
-@media (min-width: 1560px) and (min-height: 820px) {
+@media (min-width: 1360px) and (min-height: 700px) {
   .hud-bar {
-    padding: 14px max(24px, calc(50% - 750px));
+    padding: 12px max(22px, calc(50% - 760px));
     gap: 10px;
   }
-  .hud-left, .hud-actions { gap: 8px; }
+  .hud-left, .hud-actions { gap: 7px; }
   .chapter-pill,
   .weather-hud-pill,
   .quota-pill,
@@ -5362,134 +5362,135 @@ html[data-lang="en"] .ending-chip {
   .lantern-hud-pill,
   .renown-hud-pill,
   .mana-hud-pill {
-    font-size: 13px;
+    font-size: clamp(12px, 0.72vw, 13.5px);
     padding: 5px 11px;
   }
-  .quota-pill { min-width: 170px; }
-  .quota-row { font-size: 12.5px; }
-  .hud-btn { font-size: 13px; padding: 6px 12px; }
-  .cash-toast { top: 58px; font-size: 13.5px; padding: 5px 16px; }
+  .quota-pill { min-width: 168px; }
+  .quota-row { font-size: clamp(11.5px, 0.7vw, 13px); }
+  .hud-btn { font-size: clamp(12px, 0.72vw, 13.5px); padding: 5px 12px; }
+  .cash-toast { top: 56px; font-size: 13px; padding: 5px 16px; }
 
   .title-card {
-    width: min(92%, 940px);
-    padding: 36px 46px;
+    width: min(90%, 940px);
+    padding: clamp(26px, 3.2vh, 38px) clamp(32px, 3vw, 48px);
   }
   .title-eyebrow { font-size: 13px; }
-  .title-main { font-size: 46px; }
-  .title-sub { font-size: 16px; }
-  .title-meta { font-size: 15px; line-height: 1.82; margin-bottom: 22px; }
+  .title-main { font-size: clamp(36px, 2.5vw, 48px); }
+  .title-sub { font-size: clamp(14.5px, 0.95vw, 16.5px); }
+  .title-meta { font-size: clamp(13.8px, 0.85vw, 15.5px); line-height: 1.8; margin-bottom: 20px; }
   .title-buttons .primary-btn,
-  .title-buttons .ghost-btn { font-size: 15px; padding: 12px 24px; }
+  .title-buttons .ghost-btn { font-size: 14.5px; padding: 11px 24px; }
 
   .dialogue-wrap {
-    width: min(92%, 1440px);
-    bottom: clamp(22px, 3.2vh, 40px);
+    width: min(92%, 1460px);
+    bottom: clamp(18px, 3vh, 38px);
   }
-  .speaker-tag { font-size: 16.5px; padding: 6px 22px; }
-  .chat-guest-btn { font-size: 13.5px; padding: 6px 15px; }
+  .speaker-tag { font-size: 16px; padding: 6px 22px; }
+  .chat-guest-btn { font-size: 13px; padding: 6px 14px; }
   .dialogue-box {
-    min-height: clamp(134px, 16vh, 174px);
-    padding: 20px 42px 26px 26px;
+    min-height: clamp(124px, 15.5vh, 170px);
+    padding: 18px 40px 24px 24px;
   }
-  .dialogue-text { font-size: clamp(17.5px, 1.3vw, 20px); }
+  .dialogue-text { font-size: clamp(16.5px, 1.15vw, 20px); }
   .portrait-slot {
-    width: clamp(210px, 16vw, 300px);
-    bottom: clamp(192px, 21.5vh, 248px);
+    width: clamp(190px, 15.5vw, 300px);
+    bottom: clamp(182px, 21vh, 246px);
   }
-  .portrait-slot.left { left: max(28px, calc(50% - 706px)); }
-  .portrait-slot.right { right: max(28px, calc(50% - 706px)); }
+  .portrait-slot.left { left: max(24px, calc(50% - 716px)); }
+  .portrait-slot.right { right: max(24px, calc(50% - 716px)); }
 
-  /* Workbench High-Res Scaling */
-  .workbench-overlay { inset: 64px 24px 22px 24px; }
+  /* Workbench Fluid High-Res Scaling */
+  .workbench-overlay { inset: 58px 22px 18px 22px; }
   .workbench-panel {
-    width: min(94%, 1440px);
+    width: min(92%, 1520px);
     border-radius: 13px;
   }
-  .workbench-header { padding: 14px 22px; gap: 14px; }
-  .item-thumb-frame { width: 68px; height: 68px; }
-  .wb-item-name { font-size: 22px; }
-  .wb-item-lore { font-size: 13px; max-width: 760px; }
-  .wb-turn-badge, .wb-pile-btn { font-size: 13px; padding: 5px 13px; }
-  .wb-synergy-strip { padding: 6px 20px; gap: 8px; }
-  .wb-synergy-strip > span { font-size: 12px; padding: 3px 10px; }
+  .workbench-header { padding: clamp(10px, 1.3vh, 15px) 22px; gap: 14px; }
+  .item-thumb-frame { width: clamp(58px, 4vw, 70px); height: clamp(58px, 4vw, 70px); }
+  .wb-item-name { font-size: clamp(19px, 1.25vw, 23px); }
+  .wb-item-lore { font-size: clamp(12px, 0.72vw, 13.5px); max-width: 820px; }
+  .wb-turn-badge, .wb-pile-btn { font-size: clamp(12px, 0.72vw, 13.5px); padding: 4px 12px; }
+  .wb-synergy-strip { padding: 5px 20px; gap: 8px; }
+  .wb-synergy-strip > span { font-size: 11.8px; padding: 2px 10px; }
 
   .wb-main-grid.deck-grid {
-    gap: 18px;
-    padding: 14px 22px;
+    gap: clamp(14px, 1.1vw, 20px);
+    padding: clamp(10px, 1.3vh, 15px) 22px;
   }
-  .deck-item-col { gap: 10px; padding: 12px 16px; }
-  .wb-intent-banner { padding: 8px 13px; font-size: 13.5px; }
-  .wb-intent-banner strong { font-size: 13.5px; }
-  .intent-tag { font-size: 11.5px; padding: 2px 9px; }
-  .deck-svg-mount { min-height: 184px; max-height: 228px; }
-  .deck-svg-mount svg { max-height: 208px; }
-  .wb-meters-box { padding: 11px 14px; gap: 10px; }
-  .wb-meter-head { font-size: 13.5px; }
-  .meter-track { height: 11px; }
-  .forge-zone-tag, .quality-tier-tag { font-size: 11.5px; padding: 1px 7px; }
-  .wb-alert-line { font-size: 13px; min-height: 20px; }
-  .wb-cons-label { font-size: 12.5px; }
+  .deck-item-col { gap: clamp(7px, 0.9vh, 11px); padding: clamp(9px, 1.1vh, 13px) 16px; }
+  .wb-intent-banner { padding: 7px 13px; font-size: clamp(12px, 0.75vw, 13.8px); }
+  .wb-intent-banner strong { font-size: clamp(12px, 0.75vw, 13.8px); }
+  .intent-tag { font-size: 11px; padding: 2px 9px; }
+  .deck-svg-mount { min-height: clamp(136px, 19vh, 224px); max-height: clamp(158px, 23vh, 250px); }
+  .deck-svg-mount svg { max-height: clamp(142px, 21vh, 224px); }
+  .wb-meters-box { padding: clamp(8px, 1vh, 12px) 14px; gap: clamp(7px, 0.9vh, 11px); }
+  .wb-meter-head,
+  html[data-lang="en"] .wb-meter-head { font-size: clamp(12.2px, 0.76vw, 14px); }
+  .meter-track { height: clamp(9px, 1.1vh, 12px); }
+  .forge-zone-tag, .quality-tier-tag { font-size: 11px; padding: 1px 7px; }
+  .wb-alert-line { font-size: clamp(12px, 0.72vw, 13.5px); min-height: 19px; }
+  .wb-cons-label { font-size: 12px; }
   .wb-cons-btn,
-  html[data-lang="en"] .wb-cons-btn { font-size: 12.5px; padding: 7px 10px; }
+  html[data-lang="en"] .wb-cons-btn { font-size: clamp(11.5px, 0.7vw, 13px); padding: 6px 10px; }
 
-  .deck-controls-col { gap: 10px; }
-  .wb-section-head { font-size: 13.5px; }
+  .deck-controls-col { gap: clamp(7px, 0.95vh, 11px); }
+  .wb-section-head { font-size: clamp(12.2px, 0.76vw, 14px); }
   .richter-act-btn,
-  html[data-lang="en"] .richter-act-btn { padding: 9px 10px; gap: 4px; }
+  html[data-lang="en"] .richter-act-btn { padding: clamp(6px, 0.85vh, 10px) 10px; gap: 3px; }
   .ra-top,
-  html[data-lang="en"] .ra-top { font-size: 13.5px; }
+  html[data-lang="en"] .ra-top { font-size: clamp(12.2px, 0.76vw, 14px); }
   .ra-sub,
-  html[data-lang="en"] .ra-sub { font-size: 11.5px; }
+  html[data-lang="en"] .ra-sub { font-size: clamp(10.8px, 0.65vw, 12px); }
   .ra-cost,
-  html[data-lang="en"] .ra-cost { font-size: 11.5px; }
-  .energy-pill { font-size: 13px; padding: 4px 12px; }
-  .end-turn-btn { font-size: 13px; padding: 5px 14px; }
+  html[data-lang="en"] .ra-cost { font-size: clamp(10.8px, 0.65vw, 12px); }
+  .energy-pill { font-size: clamp(12px, 0.72vw, 13.5px); padding: 3px 12px; }
+  .end-turn-btn { font-size: clamp(12px, 0.72vw, 13.5px); padding: 5px 14px; }
 
-  .wb-hand-grid { gap: 10px; min-height: 206px; }
-  .wb-hand-grid.many { gap: 9px; }
+  .wb-hand-grid { gap: clamp(8px, 0.7vw, 11px); min-height: clamp(164px, 21vh, 224px); }
+  .wb-hand-grid.many { gap: clamp(7px, 0.6vw, 10px); }
   .craft-card-btn,
   html[data-lang="en"] .craft-card-btn {
-    padding: 10px 13px;
-    min-height: 92px;
-    gap: 6px;
+    padding: clamp(8px, 1vh, 12px) clamp(10px, 0.8vw, 14px);
+    min-height: clamp(76px, 9.5vh, 100px);
+    gap: 5px;
     border-radius: 10px;
   }
   .wb-hand-grid.many .craft-card-btn,
   html[data-lang="en"] .wb-hand-grid.many .craft-card-btn {
-    padding: 9px 11px;
-    min-height: 88px;
+    padding: clamp(7px, 0.9vh, 10px) clamp(9px, 0.7vw, 12px);
+    min-height: clamp(72px, 9vh, 94px);
   }
   .cc-name,
   .wb-hand-grid.many .cc-name,
-  html[data-lang="en"] .wb-hand-grid.many .cc-name { font-size: 14.5px; }
+  html[data-lang="en"] .wb-hand-grid.many .cc-name { font-size: clamp(12.8px, 0.8vw, 15px); }
   .cc-effect,
   .wb-hand-grid.many .cc-effect,
-  html[data-lang="en"] .wb-hand-grid.many .cc-effect { font-size: 12.8px; line-height: 1.4; }
-  .cc-tag { font-size: 11px; padding: 1px 6px; }
+  html[data-lang="en"] .wb-hand-grid.many .cc-effect { font-size: clamp(11.4px, 0.72vw, 13.2px); line-height: 1.38; }
+  .cc-tag { font-size: clamp(10px, 0.62vw, 11.5px); padding: 1px 6px; }
   .cc-energy,
-  html[data-lang="en"] .wb-hand-grid.many .cc-energy { font-size: 12px; padding: 1px 8px; }
-  .cc-foot { font-size: 11.5px; }
+  html[data-lang="en"] .wb-hand-grid.many .cc-energy { font-size: clamp(11px, 0.68vw, 12.5px); padding: 1px 8px; }
+  .cc-foot { font-size: clamp(10.5px, 0.64vw, 12px); }
 
-  .deck-price-card { padding: 12px 16px; gap: 8px; }
-  .deck-price-card .step-btn { height: 40px; min-width: 76px; font-size: 14.5px; }
-  .price-sub { font-size: 12px; }
-  .price-readout strong { font-size: 23px; }
-  .workbench-footer { padding: 13px 22px; }
-  .wb-summary { font-size: 14.5px; }
-  .workbench-footer .primary-btn { font-size: 15px; padding: 10px 24px; }
+  .deck-price-card { padding: clamp(9px, 1.1vh, 14px) 16px; gap: 6px; }
+  .deck-price-card .step-btn { height: clamp(34px, 4vh, 42px); min-width: 76px; font-size: 14px; }
+  .price-sub { font-size: 11.8px; }
+  .price-readout strong { font-size: clamp(20px, 1.3vw, 24px); }
+  .workbench-footer { padding: clamp(10px, 1.2vh, 14px) 22px; }
+  .wb-summary { font-size: clamp(13px, 0.8vw, 15px); }
+  .workbench-footer .primary-btn { font-size: clamp(13.5px, 0.82vw, 15.5px); padding: 9px 24px; }
 
   /* Night End & Modals High-Res Scaling */
   .night-end-card {
-    width: min(94%, 1420px);
+    width: min(92%, 1460px);
     height: min(90%, 860px);
-    padding: 18px 26px 16px;
+    padding: 16px 24px 14px;
   }
-  .decode-card { width: min(92%, 1020px); padding: 26px 32px; }
-  .deck-view-card, .refine-card, .rank-modal-card { width: min(92%, 1120px); }
+  .decode-card { width: min(92%, 1040px); padding: 24px 30px; }
+  .deck-view-card, .refine-card, .rank-modal-card { width: min(92%, 1160px); }
 }
 
-@media (min-width: 2150px) and (min-height: 1080px) {
-  .hud-bar { padding: 18px max(32px, calc(50% - 880px)); }
+@media (min-width: 2150px) and (min-height: 1020px) {
+  .hud-bar { padding: 18px max(32px, calc(50% - 970px)); }
   .chapter-pill,
   .weather-hud-pill,
   .quota-pill,

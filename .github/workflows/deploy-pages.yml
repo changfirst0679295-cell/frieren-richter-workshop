@@ -37,6 +37,14 @@ jobs:
           mkdir -p _site
           cp index.html en.html style.css app.js story.js story_en.js i18n.js _site/
           cp -r assets _site/assets
+          VER="${GITHUB_SHA::7}"
+          sed -i \
+            -e "s|href=\"style.css\"|href=\"style.css?v=${VER}\"|g" \
+            -e "s|src=\"story.js\"|src=\"story.js?v=${VER}\"|g" \
+            -e "s|src=\"story_en.js\"|src=\"story_en.js?v=${VER}\"|g" \
+            -e "s|src=\"i18n.js\"|src=\"i18n.js?v=${VER}\"|g" \
+            -e "s|src=\"app.js\"|src=\"app.js?v=${VER}\"|g" \
+            _site/index.html
           touch _site/.nojekyll
           ls -lh _site
 
