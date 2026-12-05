@@ -2383,6 +2383,7 @@
 
   function showDialogueLine(speaker, text) {
     if (typeTimer) clearInterval(typeTimer);
+    if (dialogueWrap) dialogueWrap.classList.remove("hidden");
     const spk = speaker || L("旁白", "Narrator");
     speakerTag.textContent = spk;
     fullText = text || "";
@@ -3949,6 +3950,7 @@
     hideIncidentOverlay();
     clearWorkbenchFailTimer();
     phase = "workbench";
+    if (dialogueWrap) dialogueWrap.classList.add("hidden");
     updateChatButtonVisibility();
     SoundEngine.setBgmMood(gameState.night === 4 ? "ambient" : "workbench");
     activeCustomer = customer;
