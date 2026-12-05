@@ -1566,13 +1566,14 @@
   }
 
   // ==========================================================================
-  // Web Audio API + Adaptive Daily BGM Sound Engine
+  // Web Audio API + Adaptive Dual-Track BGM Sound Engine (Daily + Bad Ending)
   // ==========================================================================
   const BGM_MOOD_CONFIG = {
-    daily: { vol: 0.36, rain: 0.022 },
-    workbench: { vol: 0.22, rain: 0.03 },
-    title: { vol: 0.18, rain: 0.032 },
-    ambient: { vol: 0, rain: 0.048 }
+    daily:     { vol: 0.36, badVol: 0,    rain: 0.022 },
+    workbench: { vol: 0.22, badVol: 0,    rain: 0.03 },
+    title:     { vol: 0.18, badVol: 0,    rain: 0.032 },
+    ambient:   { vol: 0,    badVol: 0,    rain: 0.048 },
+    badEnding: { vol: 0,    badVol: 0.42, rain: 0.034 }
   };
 
   const SoundEngine = {
@@ -1582,23 +1583,39 @@
     bgmTimer: null,
     noteStep: 0,
     dailyAudio: document.getElementById("bgmDailyAudio"),
+    badEndAudio: document.getElementById("bgmBadEndAudio"),
     dailyBound: false,
+    badEndBound: false,
     dailyFailed: false,
+    badEndFailed: false,
     bgmMood: "title",
-    fadeTimer: null,
+    fadeTimers: { daily: null, badEnd: null },
 
     bindDailyAudio() {
-      if (this.dailyBound) return;
-      this.dailyBound = true;
-      if (!this.dailyAudio) {
-        this.dailyAudio = new Audio("assets/bgm_daily_workshop.mp3");
-        this.dailyAudio.loop = true;
-        this.dailyAudio.preload = "auto";
+      if (!this.dailyBound) {
+        this.dailyBound = true;
+        if (!this.dailyAudio) {
+          this.dailyAudio = new Audio("assets/bgm_daily_workshop.mp3");
+          this.dailyAudio.loop = true;
+          this.dailyAudio.preload = "auto";
+        }
+        this.dailyAudio.volume = 0;
+        this.dailyAudio.addEventListener("error", () => {
+          this.dailyFailed = true;
+        });
       }
-      this.dailyAudio.volume = 0;
-      this.dailyAudio.addEventListener("error", () => {
-        this.dailyFailed = true;
-      });
+      if (!this.badEndBound) {
+        this.badEndBound = true;
+        if (!this.badEndAudio) {
+          this.badEndAudio = new Audio("assets/bgm_bad_ending.mp3");
+          this.badEndAudio.loop = true;
+          this.badEndAudio.preload = "auto";
+        }
+        this.badEndAudio.volume = 0;
+        this.badEndAudio.addEventListener("error", () => {
+          this.badEndFailed = true;
+        });
+      }
     },
 
     init() {
@@ -1615,50 +1632,78 @@
     },
 
     shouldPlayAmbientChime() {
+      if (this.bgmMood === "badEnding") {
+        return this.badEndFailed || !this.badEndAudio;
+      }
       return this.bgmMood === "ambient" || this.dailyFailed || !this.dailyAudio;
     },
 
-    fadeDailyVolume(targetVol, durationMs = 550, pauseAtZero = false) {
-      if (!this.dailyAudio) return;
-      if (this.fadeTimer) {
-        clearInterval(this.fadeTimer);
-        this.fadeTimer = null;
+    fadeTrackVolume(trackKey, audioEl, targetVol, durationMs = 550, pauseAtZero = false) {
+      if (!audioEl) return;
+      if (this.fadeTimers[trackKey]) {
+        clearInterval(this.fadeTimers[trackKey]);
+        this.fadeTimers[trackKey] = null;
       }
       const clamped = Math.max(0, Math.min(1, targetVol));
-      const startVol = Number.isFinite(this.dailyAudio.volume) ? this.dailyAudio.volume : 0;
+      const startVol = Number.isFinite(audioEl.volume) ? audioEl.volume : 0;
       if (durationMs <= 0 || Math.abs(clamped - startVol) < 0.004) {
-        this.dailyAudio.volume = clamped;
-        if (pauseAtZero && clamped <= 0.001 && !this.dailyAudio.paused) {
-          this.dailyAudio.pause();
+        audioEl.volume = clamped;
+        if (pauseAtZero && clamped <= 0.001 && !audioEl.paused) {
+          audioEl.pause();
         }
         return;
       }
       const stepMs = 30;
       const totalSteps = Math.max(1, Math.round(durationMs / stepMs));
       let step = 0;
-      this.fadeTimer = setInterval(() => {
+      this.fadeTimers[trackKey] = setInterval(() => {
         step += 1;
         const t = Math.min(1, step / totalSteps);
         const nextVol = Math.max(0, Math.min(1, startVol + (clamped - startVol) * t));
-        this.dailyAudio.volume = nextVol;
+        audioEl.volume = nextVol;
         if (t >= 1) {
-          clearInterval(this.fadeTimer);
-          this.fadeTimer = null;
-          this.dailyAudio.volume = clamped;
-          if (pauseAtZero && clamped <= 0.001 && !this.dailyAudio.paused) {
-            this.dailyAudio.pause();
+          clearInterval(this.fadeTimers[trackKey]);
+          this.fadeTimers[trackKey] = null;
+          audioEl.volume = clamped;
+          if (pauseAtZero && clamped <= 0.001 && !audioEl.paused) {
+            audioEl.pause();
           }
         }
       }, stepMs);
     },
 
+    syncTrack(trackKey, audioEl, failed, targetVol, { restart = false, fast = false, fadeInMs = 580 } = {}) {
+      if (!audioEl) return;
+      audioEl.dataset.mood = this.bgmMood;
+      audioEl.dataset.targetVol = String(soundEnabled ? targetVol : 0);
+      if (failed) return;
+
+      if (!soundEnabled || targetVol <= 0) {
+        this.fadeTrackVolume(trackKey, audioEl, 0, fast ? 160 : 520, true);
+        return;
+      }
+
+      if (restart) {
+        try {
+          audioEl.currentTime = 0;
+        } catch {
+          // Ignore seek errors before audio metadata is ready
+        }
+      }
+
+      if (audioEl.paused) {
+        audioEl.volume = Math.min(audioEl.volume || 0, 0.01);
+        const playPromise = audioEl.play();
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch(() => {});
+        }
+      }
+      this.fadeTrackVolume(trackKey, audioEl, targetVol, fast ? 220 : fadeInMs, false);
+    },
+
     applyBgmState({ restart = false, fast = false } = {}) {
       this.bindDailyAudio();
       const cfg = BGM_MOOD_CONFIG[this.bgmMood] || BGM_MOOD_CONFIG.ambient;
-      if (this.dailyAudio) {
-        this.dailyAudio.dataset.mood = this.bgmMood;
-        this.dailyAudio.dataset.targetVol = String(soundEnabled ? cfg.vol : 0);
-      }
 
       if (this.rainGain && this.ctx) {
         const now = this.ctx.currentTime;
@@ -1666,29 +1711,16 @@
         this.rainGain.gain.linearRampToValueAtTime(cfg.rain, now + (fast ? 0.18 : 0.45));
       }
 
-      if (!this.dailyAudio || this.dailyFailed) return;
-
-      if (!soundEnabled || cfg.vol <= 0) {
-        this.fadeDailyVolume(0, fast ? 160 : 520, true);
-        return;
-      }
-
-      if (restart) {
-        try {
-          this.dailyAudio.currentTime = 0;
-        } catch {
-          // Ignore seek errors before audio metadata is ready
-        }
-      }
-
-      if (this.dailyAudio.paused) {
-        this.dailyAudio.volume = Math.min(this.dailyAudio.volume || 0, 0.01);
-        const playPromise = this.dailyAudio.play();
-        if (playPromise && typeof playPromise.catch === "function") {
-          playPromise.catch(() => {});
-        }
-      }
-      this.fadeDailyVolume(cfg.vol, fast ? 220 : 580, false);
+      this.syncTrack("daily", this.dailyAudio, this.dailyFailed, cfg.vol || 0, {
+        restart: restart && (cfg.vol || 0) > 0,
+        fast,
+        fadeInMs: 580
+      });
+      this.syncTrack("badEnd", this.badEndAudio, this.badEndFailed, cfg.badVol || 0, {
+        restart: restart && (cfg.badVol || 0) > 0,
+        fast,
+        fadeInMs: 760
+      });
     },
 
     setBgmMood(mood, opts = {}) {
@@ -5047,7 +5079,7 @@
   function triggerShopClosure() {
     pendingClosure = true;
     hideIncidentOverlay();
-    SoundEngine.setBgmMood("ambient");
+    SoundEngine.setBgmMood("badEnding", { restart: true });
     Particles.setMode("rain");
     setStageBg(ASSETS.shopClosed);
     syncLanternAtmosphere();
@@ -5267,6 +5299,9 @@
 
   function openClosureModal() {
     phase = "closure";
+    if (SoundEngine.bgmMood !== "badEnding") {
+      SoundEngine.setBgmMood("badEnding", { restart: true });
+    }
     hideEpicBanner();
     hideIncidentOverlay();
     hideToast();
