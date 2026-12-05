@@ -57,6 +57,7 @@
     "RANDOM_EVENTS",
     "NIGHT_CONFIGS",
     "CUSTOMERS_DB",
+    "ORDER_LINKS",
     "MILESTONE_VIGNETTES",
     "GUEST_CHRONICLES"
   ];
@@ -184,6 +185,18 @@
             }
           });
         }
+      });
+    }
+
+    // 7. ORDER_LINKS (targetCustomerId -> array of rules matched by rule.id)
+    if (P.ORDER_LINKS && window.ORDER_LINKS) {
+      Object.entries(P.ORDER_LINKS).forEach(([targetId, rulePatchMap]) => {
+        const rules = window.ORDER_LINKS[targetId];
+        if (!Array.isArray(rules) || !rulePatchMap) return;
+        rules.forEach((rule) => {
+          const rp = rulePatchMap[rule.id];
+          if (rp) Object.assign(rule, deepClone(rp));
+        });
       });
     }
   }

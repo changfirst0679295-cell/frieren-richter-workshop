@@ -977,6 +977,116 @@ window.STORY_EN_PATCH = {
       reactTense: "\"Heh, not even an old friend gets a discount, eh? Still, hands like yours are worth every silver.\"",
       reactAngry: "\"Easy now—even an Imperial Court purse has limits against a quote that wild.\"",
       reactBroken: "\"A shame... a century's mana load is truly unforgiving. Court indemnity stands—regroup and try another night.\""
+    },
+    marcus_charm_n1: {
+      guestName: "Caravan Guard · Marcus",
+      itemName: "Old Brass Caravan Warming Clasp",
+      itemLore: "\"A faint caravan serial sits inside the pin—its warming stone barely big enough for one pair of cold apprentice hands.\"",
+      itemCodexLore: "An old-issue bronze cloak clasp handed to greenhorn caravan guards. The front crest is worn smooth by pass gravel, yet the pin was filed dull so it wouldn't snag a thin novice robe.",
+      introLine: "\"Boss, coax a little warmth back into this old clasp... Don't ask who it's for. Got a greenhorn on his first run north whose fingers shake before dawn.\"",
+      reactHappy: "\"Just warm enough—won't scald his fingers or snag a collar. Steady craft, boss. Keep the coppers!\"",
+      reactTense: "\"Tch, fixing a hand-me-down clasp for the kid cost more than I figured... fair enough, take it.\"",
+      reactAngry: "\"That much for an old bronze pin from the bottom of a crate? I'll sort it back at camp!\"",
+      reactBroken: "\"Hey now, the warming stone burst right in two!? What am I supposed to toss the kid tomorrow...\""
+    },
+    clara_quill_n1: {
+      guestName: "Apprentice Mage · Clara",
+      itemName: "Borrowed Silver-Inlaid Quill",
+      itemLore: "\"Snow-owl plume banded in tarnished silver, carrying the sharp scent of rare Prussian-blue exam ink.\"",
+      itemCodexLore: "Originally a noble scholar's drafting quill from the Äußerst academy. The crest on the butt looks deliberately filed down, leaving only crisp traces of expensive Prussian-blue ink in the channel.",
+      introLine: "\"Master Richter, this quill turned up on my study desk this morning with no note—it writes like a dream, and I went and bent the nib! Please help me fix it before I return it!\"",
+      reactHappy: "\"Even finer ink flow than when I found it! Now I can set it right back on the desk in good conscience!\"",
+      reactTense: "\"Ooh, a little steep... but it's someone's precious quill, so I can't cut corners!\"",
+      reactAngry: "\"I really can't scrape that together... guess I'll have to find the owner and apologize in person...\"",
+      reactBroken: "\"Eek!? The silver nib snapped clean off... This belongs to some senior I don't even know...\""
+    },
+    lukas_lantern_n2: {
+      guestName: "Northern Apprentice · Lukas",
+      itemName: "Captain's Spare Watch Lantern",
+      itemLore: "\"A heavy brass watch lantern with hemp-wrapped bail and a captain's double-riveted baffle.\"",
+      itemCodexLore: "Once Marcus's personal spare storm lamp, now pressed into an apprentice's hands. The base still smells of mountain pine resin, though its crystal hums hot after months locked in a wagon chest.",
+      introLine: "\"Master Richter! Captain Marcus grumbled all week that I'm clumsy, then shoved his spare watch lantern at me for my first night shift—and the crystal surged the moment I lit it!\"",
+      reactHappy: "\"Steady as daylight! I won't let the captain down on my watch tonight!\"",
+      reactTense: "\"Oof, ate most of my silver... still better than ruining the captain's spare lamp!\"",
+      reactAngry: "\"I honestly can't pay that much—Captain Marcus is going to chew my ear off...\"",
+      reactBroken: "\"Whoa—Captain Marcus's spare core exploded!? Caravan rules say I have to tally the damages...\""
+    },
+    albrecht_wand_n2: {
+      guestName: "Academy Mage · Albrecht",
+      itemName: "\"Unclaimed\" Academy Reading Wand",
+      itemLore: "\"A slim ice-blue reading wand smelling faintly of lavender oil, smudged with Prussian-blue ink.\"",
+      itemCodexLore: "An ordinary student prism wand pushed into overload by an ambitious analysis array. Half a wrap of fine linen around the grip betrays a younger mage's smaller hands.",
+      introLine: "\"Ahem... I picked up some clumsy underclassman's reading wand in the academy hall. Left surging like this it's a hazard—stabilize it on my tab and keep quiet about it.\"",
+      reactHappy: "\"Hmph—passably regulated. Take the silver, and don't breathe a word about who brought it in.\"",
+      reactTense: "\"Charging that much for a plain student wand... fine, take it!\"",
+      reactAngry: "\"You want that much silver for a wand I picked off the floor? Serves me right for bothering!\"",
+      reactBroken: "\"You shattered the prism!? How am I supposed to set this back on her desk now... pay the indemnity!\""
+    },
+    klug_watch_n2: {
+      guestName: "White Tower Artisan · Klug",
+      itemName: "White Tower's Rejected Regulator Watch",
+      itemLore: "\"An antique regulator watch flagged 'non-standard, uncalibratable' by White Tower's modern jig.\"",
+      itemCodexLore: "Brought across the lane after White Tower's standardized tuning array failed to read its hand-cut tolerances. Every tooth carries an older watchmaker's deliberate quirks.",
+      introLine: "\"Don't misunderstand, Senior Richter. This old regulator's gear tolerances are entirely hand-cut—hardly worth re-indexing White Tower's rigs. If old-school feel is your pride, the silver is yours.\"",
+      reactHappy: "\"...You actually steadied an off-spec hairspring entirely by hand. Fair silver—your bench earns a measure of respect.\"",
+      reactTense: "\"Old-school pricing hits steeper than White Tower's, I see. Still, the beat is true—take your silver.\"",
+      reactAngry: "\"That fee drastically overvalues nostalgia. I'll reclaim the piece and settle it elsewhere.\"",
+      reactBroken: "\"So even a veteran's touch couldn't tame the off-spec surge. By street custom, I'll log the damage indemnity.\""
+    },
+    laufen_watchlid_n2: {
+      guestName: "High-Speed Mage · Laufen",
+      itemName: "Borrowed Old Silver Watch Casing",
+      itemLore: "\"A spare silver watch shell engraved inside with a worn Weise crest, humming with faint Court pressure.\"",
+      itemCodexLore: "Kept deep in Denken's desk drawer, its rim worn glossy by decades of thumbprints. Whenever the north wind turns cold, the old man sits staring silently at its engraving.",
+      introLine: "\"Shh—keep your voice down! I swiped Grandpa's spare silver watch case while he napped. He's been staring north all week and he'd never bother fixing a crack himself—please mend it quick!\"",
+      reactHappy: "\"Clicks shut like magic! I'll Jilwer it right back into his drawer before he wakes up—thanks, Uncle!\"",
+      reactTense: "\"Aww, there goes my secret pastry stash... totally worth it if Grandpa never notices!\"",
+      reactAngry: "\"Whaaat—my secret savings don't stretch that far! Better slip it back before he wakes!\"",
+      reactBroken: "\"Waaah—the silver shell split wide open!? Grandpa's definitely going to notice now... dock the damages...\""
+    },
+    marcus_alder_n3: {
+      guestName: "Northern Captain · Marcus",
+      itemName: "Rescued Frost-Split Alder Staff",
+      itemLore: "\"A twine-wrapped alder staff split deep by valley hoarfrost, an old brass clasp still knotted to its grip.\"",
+      itemCodexLore: "The apprentice who owns this staff is currently laid up at the infirmary after blocking a winter beast's strike to save a supply wagon. Marcus rode straight through the gale to save the wood before dawn.",
+      introLine: "\"Forget the snow on my coat, boss—Lukas took a frost-blast guarding the rear axle and keeps muttering about his stupid wooden staff from his cot. Name your silver; don't let it die tonight!\"",
+      reactHappy: "\"Tougher than before! I'll set it by his cot before sunup—keep every silver, don't argue!\"",
+      reactTense: "\"Whew, steep silver... still worth it if the kid wakes up grinning.\"",
+      reactAngry: "\"Gouging me over a wounded kid's alder stick in a snowstorm? Low blow, boss!\"",
+      reactBroken: "\"Frozen too deep to save after all... Fine, take the damages by custom. I'll figure out what to tell him at dawn.\""
+    },
+    klug_grimoire_n3: {
+      guestName: "White Tower Artisan · Klug",
+      itemName: "White Tower's Jammed Dual-Band Codex",
+      itemLore: "\"An Imperial dual-band codex whose frost-locked clasp only jammed tighter under White Tower's modern rigs.\"",
+      itemCodexLore: "White Tower boasted it could clear any high-tier order overnight—until this northern blizzard proved otherwise. Past midnight, Klug crossed the empty snowy lane alone with a heavy pouch of silver.",
+      introLine: "\"...Nobody saw me cross the lane. Three standardized White Tower arrays only locked this dual-band codex tighter. It's due at the Association by dawn—the extra silver pays for your silence.\"",
+      reactHappy: "\"...Not even a hair's dent on the antique vellum. Every silver is yours, Senior Richter—I owe you tonight.\"",
+      reactTense: "\"Steep enough to earn your silence, alright. The codex survived—here's every coin.\"",
+      reactAngry: "\"Swallowing my pride doesn't mean paying ransom. Good night!\"",
+      reactBroken: "\"...Even this old oak bench couldn't tame a dual-band backlash. We settle by Association indemnity terms.\""
+    },
+    denken_compass_n3: {
+      guestName: "Imperial Court Mage · Denken",
+      itemName: "Northern Weise-Road Arcane Compass",
+      itemLore: "\"An old Imperial bearing compass calibrated not to true north, but straight toward the golden-sealed city of Weise.\"",
+      itemCodexLore: "Cast by the same Imperial watchmaker who built Denken's silver astrolabe. After decades asleep in a trunk, its frost-seized bearings are being awakened for one long journey north.",
+      introLine: "\"Snow's getting deeper, Richter. This old compass tuned to the Weise road sat too long in my trunk—frosted spindle, surging core. True its needle for an old man before I head north.\"",
+      reactHappy: "\"Heh, locks straight toward my old home up north again. Gladly paid silver.\"",
+      reactTense: "\"Not even a parting discount for an old compass, eh? Still, accuracy like that earns its silver.\"",
+      reactAngry: "\"Come now—even an old man preparing for the north won't swallow a quote that wild.\"",
+      reactBroken: "\"A pity—even brass grows brittle in a northern gale... Court damages stand by custom.\""
+    },
+    klug_boss: {
+      guestName: "White Tower Artisan · Klug",
+      itemName: "[Audit] Imperial Twin-Ring Resonator",
+      itemLore: "\"An Imperial twin-ring resonator assigned to White Tower, counter-wound wind crystals locked against century frost.\"",
+      itemCodexLore: "Listed on White Tower's own Grand Audit roster—yet Klug carried it straight across the lane in full lamplight, trusting the scarred earth-mage bench that preserves old grain instead of wiping it clean.",
+      introLine: "\"Came through the front door this time, Senior Richter. The Association assigned this twin-ring Imperial relic to White Tower—but we both know whose bench on this lane can stabilize it without erasing its original grain.\"",
+      reactHappy: "\"...Both harmonic rings sit calm as still water. I'm not keeping a single copper of the guild bounty—every silver belongs to this night-lantern shop!\"",
+      reactTense: "\"Not even a neighbor's discount for a fellow craftsman... Fair enough—those hands earned an audit fee.\"",
+      reactAngry: "\"Much as I respect your bench, that quote shoots well past the Association audit cap.\"",
+      reactBroken: "\"The twin resonance shattered anyway... Some Imperial relics refuse to bend. By Association rule, we tally damages.\""
     }
   },
 
@@ -987,7 +1097,8 @@ window.STORY_EN_PATCH = {
       marcus: "\"Hah, bold patch job, boss—a bit coarse to the touch, but tough enough for the road. Coin as agreed!\"",
       albrecht: "\"Tch... what an eyesore of a rough seam. Still, it functions per contract—I won't short you a copper.\"",
       laufen: "\"Hmm, looks a tiny bit rushed, though the mana flows fine~ Contract kept, here's your pay!\"",
-      denken: "\"Heh, hurried hands today, Richter—a shade rough around the edges. Yet the contract holds, and so does my silver.\""
+      denken: "\"Heh, hurried hands today, Richter—a shade rough around the edges. Yet the contract holds, and so does my silver.\"",
+      klug: "\"...The seam tolerances are nowhere near White Tower's gauges, Senior. Still, the core holds per contract—I won't short you a single copper.\""
     },
     masterwork: {
       lukas: "\"Whoa... the balance and sheen feel even better than brand new! Please take this keepsake from my pack!\"",
@@ -995,7 +1106,8 @@ window.STORY_EN_PATCH = {
       marcus: "\"Well I'll be! That steady mana hum screams master craft! Rare sight on any road—keep this for a tight spot!\"",
       albrecht: "\"...Such warm Fine luster from an alley bench? I misjudged you. You've earned your name in Äußerst.\"",
       laufen: "\"Amazing! Feels warm and silky smooth—Grandpa's going to be shocked! Here's a little extra thank-you~\"",
-      denken: "\"Oh? Fine craftsmanship with real temper... Richter, your hands carry the weight of a true veteran now.\""
+      denken: "\"Oh? Fine craftsmanship with real temper... Richter, your hands carry the weight of a true veteran now.\"",
+      klug: "\"Wait... without erasing a single original rune, you pulled Fine-grade resonance purely by earth-regulation and hand chamfering? Senior, tonight is yours.\""
     },
     legend: {
       lukas: "\"Good heavens... it's humming like the staff came alive!? I've never seen a true Masterwork in my life—let me tell the whole road!\"",
@@ -1003,7 +1115,244 @@ window.STORY_EN_PATCH = {
       marcus: "\"Mercy... thirty winters on the northern roads and this is the first Masterwork I've seen born in front of my eyes! Worthy of city legend!\"",
       albrecht: "\"...Speechless. This goes far beyond a repair contract—it's a true Masterwork rarely glimpsed in our era. I'll record tonight in the Association minutes.\"",
       laufen: "\"Whoa—was that spark just now real!? Felt like time froze for a heartbeat! Uncle, you just forged a Masterwork!!\"",
-      denken: "\"...A glow I haven't seen in years. To witness an unrepeatable Masterwork born in a rainy Äußerst alley—Richter, this piece deserves to be remembered.\""
+      denken: "\"...A glow I haven't seen in years. To witness an unrepeatable Masterwork born in a rainy Äußerst alley—Richter, this piece deserves to be remembered.\"",
+      klug: "\"...Impossible... Three White Tower rigs missed that hidden harmonic, and it came alive on a scarred oak bench? So a true Masterwork can't be calculated from a manual after all...\""
+    }
+  },
+
+  ORDER_LINKS: {
+    marcus_charm_n1: {
+      from_lukas_fine: {
+        introLine: "\"Boss, a greenhorn in my convoy walked back to camp grinning like a fool over how smooth his patched gear feels... Save the questions—coax some warmth into this old clasp for me.\"",
+        richterNote: "\"...'A greenhorn in the convoy,' huh. Pin filed dull so it won't tear a thin robe—looks like that alder staff's owner has someone quietly watching his back.\""
+      },
+      from_lukas_bad: {
+        introLine: "\"Boss, a greenhorn from our squad came back from this alley pale as chalk earlier... Don't botch this old warming clasp too—keep your hands steady.\"",
+        richterNote: "\"...Botched the rookie's gear, yet the captain still brings an old clasp to test my hands. Best keep them steady.\""
+      },
+      from_lukas_any: {
+        introLine: "\"Boss, coax a little warmth back into this old brass clasp... Don't ask who it's for. Got a greenhorn on his first run north whose fingers shake before dawn.\"",
+        richterNote: "\"...'Fingers shake before dawn,' huh. That alder practice staff earlier still had nervous cold sweat on the grip.\""
+      }
+    },
+    lukas_1: {
+      from_marcus_charm: {
+        introLine: "\"Master Richter! Captain Marcus just tossed me this toasty old bronze clasp calling it 'wagon clutter'... Oh, and my alder practice staff cracked—could you patch it up too?\"",
+        richterNote: "\"...The pine resin on that collar clasp isn't even dry yet. Loudest grumbler in the caravan, quickest hands to help.\""
+      }
+    },
+    lukas_lantern_n2: {
+      from_marcus_fine: {
+        introLine: "\"Master Richter! Captain Marcus actually muttered by the campfire that your brass work is 'rock-solid'—then shoved his spare watch lantern at me for my first night shift, and the core surged!\"",
+        richterNote: "\"...Same double-riveted baffle marks as Marcus's storm lantern. Guess the kid made the squad after all.\""
+      },
+      from_marcus_bad: {
+        introLine: "\"Um... Master Richter, Captain Marcus gave me his spare watch lantern, though he told me to stand right at the counter so the crystal doesn't blow like last time... Please hold it steady!\""
+      },
+      from_n1_any: {
+        introLine: "\"Master Richter! The gear you patched held up so well past the pass that Captain Marcus handed me his spare watch lantern for night shift—except it started humming hot right away!\"",
+        richterNote: "\"...Base still smells of northern pass resin. A caravan veteran doesn't lend his spare lamp to anyone he hasn't accepted.\""
+      }
+    },
+    marcus_2: {
+      from_lukas_fine: {
+        introLine: "\"Hah, boss! The kid wouldn't shut up about your bench all down the ridge, and handled his first night watch without flinching. My watch lantern's spitting sparks—work your same magic!\""
+      },
+      from_lukas_bad: {
+        introLine: "\"Boss, Lukas trudged back to camp pale and empty-handed last night, so I had to loan him spare kit... My watch lantern's sparking—hoping your hands are steadier tonight.\""
+      },
+      from_lukas_any: {
+        introLine: "\"Boss, the kid's patched alder gear didn't even creak through last night's hail—now my own watch lantern's spitting sparks. Settle her down the usual way!\""
+      }
+    },
+    lukas_compass2: {
+      from_marcus_compass_fine: {
+        introLine: "\"Master Richter! Captain Marcus said his old pass compass swings truer than brand new now, so the moment our threat compass went haywire he sent me straight here—the guild's paying silver!\""
+      },
+      from_marcus_n1: {
+        introLine: "\"Master Richter! Captain Marcus warned me never to let flashy avenue shops touch a caravan compass—bring it straight under the two night lanterns. This threat needle's spinning wild!\""
+      }
+    },
+    marcus_alder_n3: {
+      from_lukas_fine: {
+        introLine: "\"Forget the snow on my coat, boss—Lukas blocked a winter beast's frost-strike for the wagon, and that brass hoop you hammered tight kept it from splintering in his face! He's in the infirmary asking for his stick—save it before dawn!\"",
+        richterNote: "\"...Plain alder shouldn't survive a plateau beast, and it wasn't just my brass hoop that held. The kid didn't let go in the snow—this staff doesn't die tonight.\""
+      },
+      from_lukas_any: {
+        introLine: "\"Forget the snow on my coat, boss—Lukas took a frost-blast guarding the rear axle and the first thing he asked on his cot was whether the alder staff you mended survived. Name your silver—keep it whole!\"",
+        richterNote: "\"...That worn-smooth warming clasp is still knotted to the grip, faintly warm. Come morning, this stick has more northern miles to walk.\""
+      }
+    },
+    lukas_3: {
+      from_marcus_rescue: {
+        introLine: "\"Master Richter! I woke up in the infirmary and found my alder staff propped right beside my cot while Captain Marcus pretended he knew nothing... Then the blizzard frosted it twice over on the walk back—please help one more time!\"",
+        richterNote: "\"...Same alder stick back on my bench twice in one week, feeling heavier in the hand each time. That old guard captain won't have much left to teach him soon.\""
+      },
+      from_marcus_lamps: {
+        introLine: "\"Master Richter! Thanks to the storm lamps and brazier you fixed, our whole convoy made it through the snow squall—Captain Marcus handed me silver to get my frosted warstaff sorted right here!\""
+      }
+    },
+    clara_quill_n1: {
+      from_albrecht_ink: {
+        introLine: "\"Master Richter, this silver-banded quill showed up quietly on my study desk—the ink flows fine as a senior's noble stock, and I went and bent the nib! Please help me fix it fast!\"",
+        richterNote: "\"...Exact same rare Prussian-blue ink in the channel, and the crest on the barrel filed smooth. Looks like this city has one more sharp-tongued noble with a soft streak.\""
+      }
+    },
+    albrecht_inkpen: {
+      from_clara_quill: {
+        introLine: "\"Ahem... no questions! My usual silver-banded quill 'mysteriously went missing,' forcing me to dig out this leaking spare for my manuscript—fix it quick before anyone sees me here.\"",
+        richterNote: "\"...'Mysteriously went missing,' right. Just fixed a crest-filed Prussian-blue quill for a frantic novice ten minutes ago. Better kept to myself.\""
+      }
+    },
+    albrecht_wand_n2: {
+      from_clara_fine: {
+        introLine: "\"Ahem... Word reached me a clumsy underclassman got her prism stabilized smoother than new here. I 'happened to find' her overloaded reading wand in the hall—put it on my tab and say nothing.\"",
+        richterNote: "\"...Lavender hand oil on the shaft, plus the exact fine twine wrap I knotted for that novice two nights ago. Even he doesn't believe he 'found it in the hall.'\""
+      },
+      from_clara_bad: {
+        introLine: "\"Hmph... Heard an academy junior ran back to the dorm in tears from this alley. I picked up this overloaded reading wand in the corridor—mind your pressure this time and don't repeat that blunder.\""
+      },
+      from_clara_any: {
+        introLine: "\"Ahem... I picked up some careless underclassman's reading wand in the academy corridor, analysis array surging wild. Stabilize it on my tab—no questions asked.\"",
+        richterNote: "\"...Fine linen wrap and lavender oil on the grip—plainly that apprentice girl's wand. Sharp tongue, remarkably prompt with silver.\""
+      }
+    },
+    clara_2: {
+      from_albrecht_wand: {
+        introLine: "\"Master Richter! My lost reading wand mysteriously appeared back on my desk this morning—already fixed, and smelling faintly of your pine resin! So when my mentor's lab wand surged, I ran straight here!\"",
+        richterNote: "\"...Recognized my workbench resin, still has no clue who paid the silver. Some kindnesses travel farther left unnamed.\""
+      },
+      from_albrecht_staff_fine: {
+        introLine: "\"Master Richter! Even Senior Albrecht—who never praises anyone—was muttering in the corridor that his gilded staff never felt steadier! My mentor's lab wand just surged—please save it!\""
+      }
+    },
+    albrecht_1: {
+      from_inkpen_fine: {
+        introLine: "\"Hmph—that drafting quill hasn't skipped a line since leaving your bench. Since an alley shop has some actual merit, let's see how you handle my scalding family crest staff before tomorrow's symposium!\""
+      },
+      from_clara_exam_fine: {
+        introLine: "\"Hey! That academy novice hasn't stopped singing this dingy shop's praises since passing her exam—my gilded staff's crown is overcharged for tomorrow's symposium. Show me if the hype is real!\""
+      }
+    },
+    klug_watch_n2: {
+      from_academy_fine: {
+        introLine: "\"Several academy mages walked straight past White Tower's window into your lane tonight, Senior Richter. Here's an off-spec hand-cut regulator not worth re-indexing our rigs for—let's see what earned the talk.\"",
+        richterNote: "\"...Claims White Tower's queue was busy, yet the balance staff carries three fresh jam marks from a modern resonance tester. Young pride runs thin.\""
+      },
+      from_n1_academy: {
+        introLine: "\"Don't misunderstand, Senior Richter. I hear academy quills and wands have been drifting down this alley—this antique regulator's tolerances are entirely hand-cut, hardly worth White Tower's time. Care to try?\"",
+        richterNote: "\"...Hand-cut gear teeth never fit standardized dies. White Tower moves fast, sure—but this city is full of stubborn fifty-year quirks.\""
+      }
+    },
+    klug_grimoire_n3: {
+      from_watch_fine: {
+        introLine: "\"...Nobody saw me cross the lane. I inspected that regulator watch under White Tower's highest lens—not a single tool scar. My arrays only locked this Imperial dual-band codex tighter; double silver if you save it by dawn.\"",
+        richterNote: "\"...White Tower's cold signboard still glares through the snow, while its owner slips alone through my back door. Fair enough—silver taken, nothing seen.\""
+      },
+      from_watch_bad: {
+        introLine: "\"...Forget the regulator watch. This Imperial dual-band codex is due at the Association by dawn and three White Tower rigs jammed it solid—yours is the last lamp burning on this street. Keep steady.\""
+      },
+      from_watch_any: {
+        introLine: "\"...Nobody saw me cross the lane. After seeing how you tamed that old regulator watch, I knew only one bench could crack this frost-locked dual-band codex before dawn. The extra silver buys your silence.\"",
+        richterNote: "\"...Willing to swallow his pride in a blizzard just to keep a client's antique codex whole—maybe the kid across the street isn't purely a merchant after all.\""
+      }
+    },
+    albrecht_3: {
+      from_klug_grimoire: {
+        introLine: "\"Richter... The Association's other dual-band codex came back from White Tower this morning smelling unmistakably of your northern pine resin. Spare the act—save my frosted family mithril case too!\"",
+        richterNote: "\"...Guess the pine resin on this bench carries farther than I thought. Still, if the noble boy didn't expose him, neither will I.\""
+      },
+      from_clara_survey: {
+        introLine: "\"Richter! Clara returned from northern barrier mapping with her star-quill gleaming like new—my ancestral mithril grimoire case picked up double frost in the same gale. Save the pages and name your silver!\""
+      }
+    },
+    clara_3: {
+      from_albrecht_help: {
+        introLine: "\"Master Richter! Before I left for the northern survey, Senior Albrecht unexpectedly tucked a warm scarf and your workshop's address card into my pack—my star-quill froze solid, and the Association funded silver!\"",
+        richterNote: "\"...Looks like that proud academy senior finally learned when quiet help matters more than grand talk.\""
+      }
+    },
+    albrecht_boss: {
+      from_klug_scent: {
+        introLine: "\"The Association selected your shop for audit—truth be told, the codex White Tower returned this morning bore your unmistakable earth-rune chamfering, and the proctors spotted it at once. Tame this dual-core trial staff!\""
+      },
+      from_clara_report: {
+        introLine: "\"Clara's northern survey passed the examiners without a single revision, and she insisted your bench belonged on tonight's Grand Audit roster! Don't embarrass me on this twin-surge trial staff!\""
+      }
+    },
+    clara_boss: {
+      from_albrecht_cosign: {
+        introLine: "\"Master Richter! Senior Albrecht and I co-signed the examiner's recommendation in the exact same Prussian-blue ink—the proctor approved over five silver for you to stabilize this Mythic analysis wand!\"",
+        richterNote: "\"...That Prussian-blue ink again. One sharp-tongued, one meticulous—and together they pushed this corner shop onto the Grand Audit roster.\""
+      }
+    },
+    klug_boss: {
+      from_grimoire_fine: {
+        introLine: "\"Came through the front door this time, Senior Richter. The guild proctors called that blizzard codex the cleanest stabilization of the year—I won't steal credit that belongs on this oak bench. Take this Imperial twin-ring audit relic.\"",
+        richterNote: "\"...Handing Grand Audit credit straight across the lane—White Tower's signboard will probably last a good long while under him. These two lanterns earned their oil tonight.\""
+      },
+      from_klug_prev: {
+        introLine: "\"Walked right through the front door in full lamplight, Senior Richter. Let the lane gossip all it likes—this Imperial twin-ring audit relic belongs on the one bench that won't erase its original grain.\"",
+        richterNote: "\"...From slipping through snow at the back door to walking in the front—only took two nights. Times turn, yet honest craft holds.\""
+      }
+    },
+    denken_watch: {
+      from_laufen_lid_fine: {
+        introLine: "\"Good evening, Richter. Opened my desk drawer this morning to find my old Weise silver casing snapping shut like new, smelling of pine resin and earth-rune solder—Laufen never could hide a secret, so I brought the real movement to her accomplice.\"",
+        richterNote: "\"...So the old man spotted the mended watch shell right away. One sneaking around out of worry, the other smiling and playing blind—ordinary evenings in this city.\""
+      },
+      from_laufen_lid_any: {
+        introLine: "\"Good evening, Richter. Funny thing—my spare silver watch shell smelled distinctly of your pine resin this morning. Since you already patched Laufen's contraband, care to steady the reversing movement itself?\"",
+        richterNote: "\"...Didn't call the girl out once—just brought the actual watch over instead. Old fox stays an old fox.\""
+      },
+      from_laufen_pin_fine: {
+        introLine: "\"Good evening, Richter. Laufen hasn't lost her cloak on a chimney all week thanks to your clasp work—steady enough to entrust my thirty-year astrolabe watch tonight.\""
+      }
+    },
+    laufen_watchlid_n2: {
+      from_denken_watch: {
+        introLine: "\"Shh—keep your voice down! Grandpa's been smiling at his fixed astrolabe watch all day, yet the spare Weise silver casing in his drawer is cracked... I snuck it out while he napped—please patch it quick!\"",
+        richterNote: "\"...An old Weise crest worn glossy by thumbprints inside the lid. The old man's already thinking of heading north—and even this girl sensed it.\""
+      }
+    },
+    denken_compass_n3: {
+      from_watch_and_lid_fine: {
+        introLine: "\"Snow's getting deeper, Richter. My watch ticks like thirty years ago and even the spare casing Laufen snuck out fits like new—this Weise-road compass was cast by the same hand, and I trust no other bench before heading north.\"",
+        richterNote: "\"...Needle ignores true north and locks dead onto that golden-sealed city. Truing this spindle is the least an old acquaintance can do.\""
+      },
+      from_laufen_worry: {
+        introLine: "\"Snow's getting deeper, Richter. Laufen's been darting across rooftops twice as hard pretending she hasn't noticed me packing for the north... True this old Weise compass for me quietly before dawn.\"",
+        richterNote: "\"...Calls it a routine calibration, yet the brass bezel is polished spotless. The old man's mind is set on that northern road.\""
+      },
+      from_watch_any: {
+        introLine: "\"Snow's getting deeper, Richter. That astrolabe watch hasn't missed a beat since leaving your bench—time to wake up its matching Weise-road compass from the bottom of my trunk.\""
+      }
+    },
+    laufen_2: {
+      from_denken_compass: {
+        introLine: "\"...Brrr, freezing out there. I saw that old Weise compass freshly polished on Grandpa's desk, so he really is leaving north... Uncle, make this night-watch lamp shine extra steady—I want to walk beside him a little longer.\"",
+        richterNote: "\"...Breezy as a rooftop gust every other day, yet goes quiet the moment the north comes up. Better tune this core extra steady—don't let the wind take it tonight.\""
+      },
+      from_watchlid_secret: {
+        introLine: "\"Hehe, Grandpa never mentioned the silver watch shell—just left an extra plate of sweet pastries outside my door and handed me silver to get my frosted patrol lamp fixed here!\""
+      }
+    },
+    laufen_boss: {
+      from_weise_prep: {
+        introLine: "\"Uncle Richter... Grandpa said before he walks north to Weise, he wants my Jilwer sharp enough to cross any snowstorm on my own—and only your night-lantern bench should open this Imperial case.\""
+      }
+    },
+    denken_boss: {
+      from_full_weise_kit: {
+        introLine: "\"Leave the finale to this old man, Richter. Watch ticking true, Weise compass pointing dead north—only this century-old Court staff remains before my road begins. Eight full silver to send me off steady!\"",
+        richterNote: "\"...Watch, compass, and now the heirloom Court staff—the old man put his last three pieces before the road across this corner bench. Fine then. Let's light the last mile.\""
+      },
+      from_klug_respect: {
+        introLine: "\"Heh, even that proud young master from White Tower tipped his hat to your lanterns tonight. Leave the finale to an old man, Richter—let this century-old Court staff seal your Grand Audit!\""
+      },
+      from_weise_any: {
+        introLine: "\"Heh—between Laufen's smuggled silver casing, my watch, and that Weise compass, half my northern pack passed across this bench. Let my heirloom Court staff test your true mettle for the finale!\""
+      }
     }
   },
 
@@ -1274,6 +1623,42 @@ window.STORY_EN_PATCH = {
             { speaker: "Denken",  text: "\"Before long, this old man must head north to my homeland of Weise—sealed away in gold. That road won't be gentle.\"" },
             { speaker: "Denken",  text: "\"Seeing your uncompromising night lantern still glowing at the mouth of this Äußerst alley before I depart... there is no steadier parting gift.\"" },
             { speaker: "Richter", text: "\"...Quit talking like it's a will, old man. I left ten years of pressure margin in that staff—come back alive for your next tune-up.\"" }
+          ]
+        }
+      ]
+    },
+    klug: {
+      name: "Klug",
+      role: "White Tower and Corner Lanterns",
+      epicTitle: "Craftsman's Respect Across the Lane",
+      bondNote: "Regular's Trust: Klug grants +10% budget leeway and a +10% White Tower tuning fee on finish.",
+      epilogue: "The cool white mana-lamp across the street and the two warm oil lanterns at the corner no longer fought for pride—whenever an Äußerst mage brought in a stubborn antique, the young White Tower artisan simply smiled and pointed across the lane.",
+      acts: [
+        {
+          title: "Act I · Blind Spot of Standard Gauges",
+          note: "Klug admits he spent five years compiling Imperial tolerance manuals, convinced hand-crafted benches were obsolete—until one hand-cut regulator stalled three White Tower rigs.",
+          lines: [
+            { speaker: "Richter", text: "\"White Tower's standardized arrays are fast enough, sure—just not many old tools in this city grew up to textbook tolerances.\"" },
+            { speaker: "Klug",    text: "\"...I spent five years writing tolerance tables at the Imperial bureau, convinced anything off-spec should simply be replaced. Until that hand-cut watch jammed three of my testers dead.\"" },
+            { speaker: "Richter", text: "\"Magic tools live long enough and they grow tempers like people. Stop forcing them against a gauge—follow the grain and they'll tell you what hurts.\"" }
+          ]
+        },
+        {
+          title: "Act II · Unextinguished Lanterns in the Snow",
+          note: "Watching the blizzard outside, Klug asks why Richter keeps two dim oil lamps instead of bright white mana-lights; Richter explains harsh glare flattens hairline stress cracks.",
+          lines: [
+            { speaker: "Klug",    text: "\"Senior, I've wondered—White Tower's cold mana-lamps burn brighter and use zero oil. Why keep two warm oil lanterns outside?\"" },
+            { speaker: "Richter", text: "\"Harsh white glare wipes out every shadow—you can't read depth in a hairline crystal fracture. Dim amber oil shows where the crack hides.\"" },
+            { speaker: "Klug",    text: "\"...I see. Tonight's lesson is worth more than three new arrays across the lane.\"" }
+          ]
+        },
+        {
+          title: "Finale · Two Signboards on One Street",
+          note: "Setting aside rivalry for good, Klug proposes an unspoken truce: standardized rush work goes to White Tower, while scarred antiques belong on Richter's oak bench.",
+          lines: [
+            { speaker: "Klug",    text: "\"I talked too big the night we opened, Senior Richter. This street has room for White Tower's speed—and it can't do without your scarred oak bench.\"" },
+            { speaker: "Klug",    text: "\"I'll take the guild's standard rush jobs off your hands. Anything carrying decades of stubborn grain that can't be wiped clean, I'll send straight across the lane.\"" },
+            { speaker: "Richter", text: "\"...Took you long enough to see sense. Just remind anyone you send over to bring proper silver.\"" }
           ]
         }
       ]

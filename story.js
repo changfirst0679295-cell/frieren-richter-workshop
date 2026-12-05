@@ -1424,7 +1424,7 @@ window.NIGHT_CONFIGS = {
     quota: 150,  // 1 銀 50 銅
     upkeep: 40,  // 40 銅店租燈油
     openingLine: "秋雨初落，奧伊薩斯特街角的小店點起兩盞夜燈。今晚先從尋常懷錶、胸針、羅盤與木杖起步，穩紮穩打完成契約並賺滿 1 銀 50 銅（打烊還要付 40 銅店租與燈油）吧。",
-    orderPool: ["lukas_pocket", "lukas_1", "clara_brooch", "marcus_compass", "marcus_1", "laufen_cloakpin", "albrecht_inkpen", "clara_1"]
+    orderPool: ["lukas_pocket", "lukas_1", "clara_brooch", "clara_quill_n1", "marcus_compass", "marcus_1", "marcus_charm_n1", "laufen_cloakpin", "albrecht_inkpen", "clara_1"]
   },
   2: {
     title: "第 2 夜｜協會交流會前夕",
@@ -1433,7 +1433,7 @@ window.NIGHT_CONFIGS = {
     quota: 350,  // 3 銀 50 銅
     upkeep: 100, // 1 銀店租燈油
     openingLine: "明早大陸魔法協會舉辦交流會，大批帶著鍍金杖、疾風手環與星象懷錶的法師湧上門——每件皆開始伴隨劇烈過載與共振反動，今晚須穩住 3 銀 50 銅業績並留足 1 銀店租！",
-    orderPool: ["albrecht_1", "marcus_2", "clara_2", "laufen_bangle", "lukas_compass2", "denken_watch"]
+    orderPool: ["albrecht_1", "albrecht_wand_n2", "marcus_2", "lukas_lantern_n2", "clara_2", "laufen_bangle", "laufen_watchlid_n2", "lukas_compass2", "klug_watch_n2", "denken_watch"]
   },
   3: {
     title: "第 3 夜｜北境寒流暴雪",
@@ -1442,7 +1442,7 @@ window.NIGHT_CONFIGS = {
     quota: 700,  // 7 銀
     upkeep: 220, // 2 銀 20 銅店租燈油
     openingLine: "北境高原突襲大雪，連夜趕回城裡的護衛與法師帶回了重型暖爐燈與秘銀法書匣。寒霜會凍結手牌、高壓隨時爆裂，兼顧預算規劃與匠譽口碑突破 7 銀大關吧！",
-    orderPool: ["lukas_3", "marcus_3", "laufen_2", "albrecht_3", "clara_3"]
+    orderPool: ["lukas_3", "marcus_3", "marcus_alder_n3", "laufen_2", "albrecht_3", "clara_3", "klug_grimoire_n3", "denken_compass_n3"]
   },
   4: {
     title: "第 4 夜｜協會特級評鑑夜（BOSS）",
@@ -1451,7 +1451,7 @@ window.NIGHT_CONFIGS = {
     quota: 1600, // 16 銀
     upkeep: 450, // 4 銀 50 銅店租燈油
     openingLine: "奧伊薩斯特一級魔法使與宮廷法師們聽聞了這間夜燈工坊的名聲——今晚三件皆是沉甸甸的特級古物，善用你的器具牌組與工坊擴建衝破 16 銀特級評鑑吧！",
-    orderPool: ["albrecht_boss", "clara_boss", "laufen_boss"],
+    orderPool: ["albrecht_boss", "clara_boss", "laufen_boss", "klug_boss"],
     finaleOrder: "denken_boss"
   }
 };
@@ -1459,12 +1459,16 @@ window.NIGHT_CONFIGS = {
 window.ENDLESS_HIGH_POOL = [
   "lukas_3",
   "marcus_3",
+  "marcus_alder_n3",
   "laufen_2",
   "albrecht_3",
   "clara_3",
+  "klug_grimoire_n3",
+  "denken_compass_n3",
   "albrecht_boss",
   "clara_boss",
   "laufen_boss",
+  "klug_boss",
   "denken_boss"
 ];
 
@@ -1665,6 +1669,54 @@ window.CUSTOMERS_DB = {
     reactAngry: "「荒謬！這價錢都能去大道買全新的了！」",
     reactBroken: "「你把我的鎏金筆尖壓劈叉了！？真是浪費時間！」"
   },
+  marcus_charm_n1: {
+    guestKey: "marcus",
+    guestName: "商隊護衛・馬庫斯",
+    itemName: "舊銅製商隊防寒胸針",
+    rarity: "common",
+    itemArt: "assets/item_mage_brooch.jpg",
+    itemLore: "「別針內側刻著極淺的商隊編號，暖晶小到只夠護住一雙拿杖的年輕手。」",
+    itemCodexLore: "北境商隊早年配給新進護衛的粗銅防寒扣，正面早被砂礫磨平，扣針卻被人細心打磨過免得勾破單薄的見習法袍。",
+    blueprint: "mage_brooch",
+    stability: 3,
+    introLine: "「老闆，幫我把這枚舊胸針的暖晶調亮些……別問給誰的。隊裡有剛上北路的毛頭小子，天還沒亮手就凍得直抖，拿杖都不穩。」",
+    suggestPrice: 75,
+    maxBudget: 100,
+    minPrice: 40,
+    maxPrice: 170,
+    faults: [
+      { x: 36, y: 52, label: "鈍化銅針", needTool: "brass" },
+      { x: 50, y: 50, label: "衰弱暖晶", needTool: "mana" }
+    ],
+    reactHappy: "「暖度剛剛好，不燙手也不扎衣領。老闆手藝穩，這點銅板收好！」",
+    reactTense: "「嘖，替小子添置舊物還花得比預想貴……拿去吧。」",
+    reactAngry: "「修枚壓箱底的舊銅扣還開這種價，我回商隊另想辦法！」",
+    reactBroken: "「喂喂，暖晶怎麼直接炸裂了！？這下明天拿什麼塞給那小子……」"
+  },
+  clara_quill_n1: {
+    guestKey: "clara",
+    guestName: "見習女魔法使・克拉拉",
+    itemName: "借來的舊銀紋羽筆",
+    rarity: "common",
+    itemArt: "assets/item_rune_quill.jpg",
+    itemLore: "「雪白梟羽配暗銀筆箍，筆舌沾著一股罕見的普魯士藍高級魔墨氣味。」",
+    itemCodexLore: "原屬於奧伊薩斯特名門學院生的抄寫羽筆，筆桿末端原本的家徽似乎被人刻意用銼刀磨淡了，只留下一道冷冽的藍墨槽痕。",
+    blueprint: "rune_quill",
+    stability: 3,
+    introLine: "「利希塔先生，這支羽筆是今早忽然擺在我書桌上的，沒有署名卻好用得不得了……可我不小心摔歪了筆尖，得趕緊修好還給人家！」",
+    suggestPrice: 65,
+    maxBudget: 85,
+    minPrice: 30,
+    maxPrice: 150,
+    faults: [
+      { x: 22, y: 74, label: "歪斜銀尖", needTool: "brass" },
+      { x: 50, y: 52, label: "微裂羽管", needTool: "resin" }
+    ],
+    reactHappy: "「出墨比剛拿到時還細緻！這下能堂堂正正放回書桌還給好心人了！」",
+    reactTense: "「唔、有點貴……但這是借來的貴重東西，絕不能馬虎！」",
+    reactAngry: "「這價錢我真的掏不出來啦……只好硬著頭皮去查是誰的筆再道歉了……」",
+    reactBroken: "「咦！？銀尖整個斷掉了……這可是不知哪位前輩的貴重筆啊……」"
+  },
 
   // ===== Night 2 (Hazard: ⚡ Overload Priority — ★★ Rare: 9 銀 ～ 12 銀) =====
   albrecht_1: {
@@ -1817,6 +1869,106 @@ window.CUSTOMERS_DB = {
     reactAngry: "「喂喂，只修一只舊懷錶就想敲老夫這麼大一筆，未免太貪心啦。」",
     reactBroken: "「唉，這只老懷錶還是扛不住過載嗎……宮廷古物的損毀費可得照規矩扣下。」"
   },
+  lukas_lantern_n2: {
+    guestKey: "lukas",
+    guestName: "北境見習・盧卡斯",
+    itemName: "代送的領隊備用哨燈",
+    rarity: "rare",
+    itemArt: "assets/item_brass_lantern.jpg",
+    itemLore: "「提環纏著防滑麻布的厚銅哨燈，燈罩內壁留著領隊常用的雙層鉚釘痕。」",
+    itemCodexLore: "原本是馬庫斯收在貨箱裡壓箱底的備用守夜哨燈，如今塞進了見習生手裡。燈座仍沾著山道松脂味，核心卻因久放未洩壓而嗡嗡過載。",
+    blueprint: "brass_lantern",
+    stability: 2,
+    introLine: "「利希塔先生！馬庫斯大叔嘴上嫌我笨手笨腳，昨晚卻硬把這盞備用哨燈塞給我值第一班夜哨——結果晶核一亮就過載了！」",
+    suggestPrice: 140,
+    maxBudget: 175,
+    minPrice: 60,
+    maxPrice: 300,
+    faults: [
+      { x: 39, y: 24, label: "緊繃銅環", needTool: "brass" },
+      { x: 51, y: 52, label: "過載舊晶核", needTool: "mana", overload: true },
+      { x: 55, y: 78, label: "乾裂松脂封", needTool: "resin" }
+    ],
+    reactHappy: "「光線變得好穩！這下今晚換我守夜，絕不會讓大叔看扁了！」",
+    reactTense: "「唔、銀幣貼了一大半……不過總比弄壞大叔的備用燈好！」",
+    reactAngry: "「這價錢我真付不出來，回去恐怕得挨馬庫斯大叔一頓臭罵了……」",
+    reactBroken: "「哇啊——大叔的備用哨燈晶核炸掉了！？商隊規定我得先賠損毀費……」"
+  },
+  albrecht_wand_n2: {
+    guestKey: "albrecht",
+    guestName: "學院派・艾伯特",
+    itemName: "「無主」的舊學院讀書杖",
+    rarity: "rare",
+    itemArt: "assets/item_reading_wand.jpg",
+    itemLore: "「細巧冰藍讀書杖，握柄殘留淡淡薰衣草油味與一道普魯士藍墨漬。」",
+    itemCodexLore: "看似尋常的學院制式短杖，前端導晶卻因強行疊加高階檢索術式而過載。握把纏著半圈細麻布，正是手小的新生防滑常用的綁法。",
+    blueprint: "reading_wand",
+    stability: 2,
+    introLine: "「咳……我在學院長廊撿到某個笨手笨腳學妹掉的讀書杖。過載成這樣擺著礙眼，先替我穩壓補好，錢從我帳上扣就是，別多嘴。」",
+    suggestPrice: 150,
+    maxBudget: 190,
+    minPrice: 70,
+    maxPrice: 320,
+    faults: [
+      { x: 29, y: 65, label: "磨損麻纏", needTool: "resin" },
+      { x: 53, y: 47, label: "歪斜銀箍", needTool: "brass" },
+      { x: 78, y: 26, label: "過載冰棱晶", needTool: "mana", overload: true }
+    ],
+    reactHappy: "「哼，穩壓得還算像樣。銀幣拿去——記得別跟任何人說這杖是我送來的。」",
+    reactTense: "「區區一根學生讀書杖也收這麼貴……算了，拿去！」",
+    reactAngry: "「撿來的東西還想坑我這筆銀幣？算我多管閒事！」",
+    reactBroken: "「你把棱晶弄碎了！？這下我怎麼放回人家桌上……損毀費給我照規矩賠！」"
+  },
+  klug_watch_n2: {
+    guestKey: "klug",
+    guestName: "白塔新銳匠師・克勞",
+    itemName: "白塔退修的過載校時錶",
+    rarity: "rare",
+    itemArt: "assets/item_pocket_watch.jpg",
+    itemLore: "「白塔新式檢測儀標記為『規格外無法校準』的舊帝國校時懷錶，游絲暗藏非標諧振。」",
+    itemCodexLore: "原由貴族送去對街白塔工坊速修的古式計時錶，因每枚齒輪皆為手工削切、公差全不合制式量規，連新派共鳴台都無法讀準頻率。",
+    blueprint: "pocket_watch",
+    stability: 2,
+    introLine: "「別誤會，利希塔前輩。這只舊校時錶的齒輪公差全是非標手工件，白塔排程不值得為它重算陣列——既然前輩自詡手感老道，這筆銀幣就讓您接手吧。」",
+    suggestPrice: 170,
+    maxBudget: 215,
+    minPrice: 80,
+    maxPrice: 360,
+    faults: [
+      { x: 50, y: 22, label: "非標銅軸", needTool: "brass" },
+      { x: 40, y: 56, label: "老化封膠", needTool: "resin" },
+      { x: 60, y: 58, label: "異頻過載核", needTool: "mana", overload: true }
+    ],
+    reactHappy: "「……居然真的靠手工穩住了非標游絲的諧振。銀幣照付，前輩這雙手確實有兩分道理。」",
+    reactTense: "「嗯，老派工坊的開價倒是比新派還不客氣。既已校準，銀幣收下吧。」",
+    reactAngry: "「這種開價未免太高估舊時代手藝了。這件我收回另找人處理。」",
+    reactBroken: "「看來連前輩的老派手感也壓不住異頻過載啊。照街市規矩，這筆損毀賠償我得記帳了。」"
+  },
+  laufen_watchlid_n2: {
+    guestKey: "laufen",
+    guestName: "高速魔法使・拉歐芬",
+    itemName: "偷拿來的舊銀星象錶殼",
+    rarity: "rare",
+    itemArt: "assets/item_pocket_watch.jpg",
+    itemLore: "「內蓋刻著細小『威澤』舊紋章的備用銀錶殼，絞鏈鬆動卻帶著殘餘宮廷魔壓。」",
+    itemCodexLore: "鄧肯收在書桌抽屜深處的備用銀質星象殼，邊緣被拇指摩挲得發亮。每回北風轉冷時，老爺爺總會對著這枚舊殼安靜出神許久。",
+    blueprint: "pocket_watch",
+    stability: 2,
+    introLine: "「噓——小聲點！這是趁老爺爺打盹偷偷摸出來的備用銀錶殼。最近他老看著北邊發呆，要是發現殼蓋裂了肯定嘴硬不修……拜託快幫我補好！」",
+    suggestPrice: 130,
+    maxBudget: 165,
+    minPrice: 60,
+    maxPrice: 280,
+    faults: [
+      { x: 50, y: 22, label: "鬆動銀絞鏈", needTool: "brass" },
+      { x: 40, y: 56, label: "細裂殼縫", needTool: "resin" },
+      { x: 60, y: 58, label: "殘餘宮廷壓", needTool: "mana", overload: true }
+    ],
+    reactHappy: "「哇，喀嗒一聲合得天衣無縫！趁老爺爺醒來前我要高速移動塞回抽屜，謝啦大叔！」",
+    reactTense: "「唔、私房甜點銀幣快見底了……不過只要老爺爺沒發現就值啦！」",
+    reactAngry: "「咦——我私房錢真的沒帶那麼多啦！趁還沒被發現先偷放回去好了！」",
+    reactBroken: "「嗚哇——錶殼整個裂開了啦！？這下老爺爺一定會發現的……賠償銀幣先扣吧……」"
+  },
 
   // ===== Night 3 (Hazard: ❄️×2 Double Frost + ⚡ Overload — ★★★ Epic: 1 金 40 銀 ～ 1 金 80 銀) =====
   lukas_3: {
@@ -1944,6 +2096,81 @@ window.CUSTOMERS_DB = {
     reactAngry: "「這、這超出協會銀幣核銷額度太多，我真的簽不下去啦！」",
     reactBroken: "「星墨囊炸開染毀整組筆匣了……協會會照價扣損毀賠償的……」"
   },
+  marcus_alder_n3: {
+    guestKey: "marcus",
+    guestName: "北境領隊・馬庫斯",
+    itemName: "替新人搶救的霜裂赤楊杖",
+    rarity: "epic",
+    itemArt: "assets/item_wood_staff.jpg",
+    itemLore: "「纏滿舊麻繩的赤楊木杖，杖腰凍出深邃霜裂，卻仍牢牢綁著一枚溫熱舊銅扣。」",
+    itemCodexLore: "這根木杖本該由那個年輕見習生親自抱來。暴雪夜裡他為護住商隊車輪硬扛了魔獸一擊，連夜被送進醫館，馬庫斯便頂著風雪替他把斷杖搶了回來。",
+    blueprint: "wood_staff",
+    stability: 2,
+    introLine: "「老闆，別管我身上的雪了——盧卡斯那小子在雪谷替車隊擋了一記凍裂術，人躺醫館還念著他的破木杖。開價多少我出，天亮前別讓它真斷了！」",
+    suggestPrice: 320,
+    maxBudget: 395,
+    minPrice: 150,
+    maxPrice: 680,
+    faults: [
+      { x: 28, y: 66, label: "雪谷深霜裂", needTool: "resin", frost: true },
+      { x: 53, y: 47, label: "凍縮舊銅箍", needTool: "brass", frost: true },
+      { x: 77, y: 28, label: "逆衝殘魔核", needTool: "mana", overload: true }
+    ],
+    reactHappy: "「好傢伙，比上回還結實！天亮前我悄悄擺回他床頭——銀幣全收著，別跟我客氣！」",
+    reactTense: "「嘶，夠狠的價碼……算了，只要那小子醒來還能笑得出聲，值！」",
+    reactAngry: "「替小子救把舊木杖還趁雪敲竹槓，太不地道了老闆！」",
+    reactBroken: "「終究還是凍透斷了嗎……算了，照規矩扣損毀費吧，天亮我再想辦法跟小子說。」"
+  },
+  klug_grimoire_n3: {
+    guestKey: "klug",
+    guestName: "白塔新銳匠師・克勞",
+    itemName: "白塔卡死的雙頻法書匣",
+    rarity: "epic",
+    itemArt: "assets/item_grimoire_case.jpg",
+    itemLore: "「白塔新派陣列反而激化共振的帝國雙頻法書匣，銀扣凍死且雙脈交衝。」",
+    itemCodexLore: "原本信誓旦旦接下高價急件的白塔工坊，卻在暴雪夜裡踢到了鐵板。克勞獨自披雪穿過無人長街，把裝著銀幣的布袋與這只卡死的法書匣輕輕推上了案台。",
+    blueprint: "grimoire_case",
+    stability: 2,
+    introLine: "「……門外沒人看見。我試了三套白塔最新制式陣列，反倒讓這只帝國書匣的雙頻鎖死得更緊。天亮前要交回協會——多加的銀幣算我買前輩閉嘴。」",
+    suggestPrice: 360,
+    maxBudget: 445,
+    minPrice: 170,
+    maxPrice: 760,
+    faults: [
+      { x: 32, y: 34, label: "凍死銀書扣", needTool: "brass", frost: true },
+      { x: 50, y: 52, label: "交衝雙頻鎖", needTool: "mana", overload: true },
+      { x: 68, y: 70, label: "霜脆黑革縫", needTool: "resin", frost: true }
+    ],
+    reactHappy: "「……連古書封皮都沒留下一絲壓痕。這袋銀幣是您應得的，利希塔前輩——今晚的事，承情了。」",
+    reactTense: "「價碼確實配得上這份封口費。書匣保住了，銀幣全數付清。」",
+    reactAngry: "「就算我低頭來求救，也不代表會任人漫天開價。告辭！」",
+    reactBroken: "「……連這張老案台也壓不住雙頻反震嗎。損毀違約金照協會條款結算吧。」"
+  },
+  denken_compass_n3: {
+    guestKey: "denken",
+    guestName: "宮廷魔法使・鄧肯",
+    itemName: "北境威澤古道魔導羅盤",
+    rarity: "epic",
+    itemArt: "assets/item_brass_compass.jpg",
+    itemLore: "「刻度不是指北而是直指北境黃金封城『威澤』的舊帝國羅盤，霜氣深蝕銅軸。」",
+    itemCodexLore: "帝國宮廷早年為北境遠征軍打造的定域魔導羅盤，盤面細紋與鄧肯懷中那只舊銀星象錶出自同一位老匠師之手，如今正為了漫長歸途重新喚醒。",
+    blueprint: "brass_compass",
+    stability: 2,
+    introLine: "「雪越下越深了啊，利希塔。這顆專指北境威澤古道的舊羅盤在箱底沉睡太久，軸心結霜又蓄滿逆壓——趁出發前，替老夫把方向校準吧。」",
+    suggestPrice: 350,
+    maxBudget: 430,
+    minPrice: 160,
+    maxPrice: 740,
+    faults: [
+      { x: 34, y: 50, label: "霜鎖黃銅軸", needTool: "brass", frost: true },
+      { x: 50, y: 52, label: "逆壓定域針", needTool: "mana", overload: true },
+      { x: 66, y: 50, label: "凍裂魔油封", needTool: "resin", frost: true }
+    ],
+    reactHappy: "「呵呵，指針穩穩鎖回北方那座故城了。這筆銀幣老夫付得心甘情願。」",
+    reactTense: "「嗯，臨行前的舊羅盤也不給老頭子打個折啊。不過這份準度值這袋銀幣。」",
+    reactAngry: "「喂喂，就算老夫急著啟程北上，也不能開出這麼離譜的價碼吧。」",
+    reactBroken: "「可惜了，終究沒能捱過這場北境寒流……宮廷舊具的損耗費照規矩扣下吧。」"
+  },
 
   // ===== Night 4 (BOSS NIGHT: Association Master Audit — ★★★★ Legendary: 5 銀 ～ 8 銀！) =====
   albrecht_boss: {
@@ -2021,6 +2248,31 @@ window.CUSTOMERS_DB = {
     reactAngry: "「咦——這比老爺爺準備的整袋銀幣還誇張啦，我先抱回去問問他！」",
     reactBroken: "「嗚哇——帝國秘匣的魔鎖爆開了……這筆宮廷級損耗賠償超痛的啦！」"
   },
+  klug_boss: {
+    guestKey: "klug",
+    guestName: "白塔匠師・克勞",
+    itemName: "【特級】帝國雙環共振手環",
+    rarity: "legendary",
+    itemArt: "assets/item_arcane_bangle.jpg",
+    itemLore: "「帝國審計官送交白塔的雙環共鳴手環，兩枚逆向風晶正與百年霜脈互咬。」",
+    itemCodexLore: "原本掛在白塔特級評鑑名錄上的帝國雙環古具，克勞卻在評鑑夜親手將它送過長街，指名交由對面那張沾滿土系松脂與鑿痕的老案台穩壓。",
+    blueprint: "arcane_bangle",
+    stability: 2,
+    introLine: "「這回我從正門走進來了，利希塔前輩。這對帝國雙環手環是協會分給白塔的評鑑件——但我知道這條街上能不拆原紋就穩住它的人，只有你。」",
+    suggestPrice: 650,
+    maxBudget: 800,
+    minPrice: 300,
+    maxPrice: 1400,
+    faults: [
+      { x: 30, y: 50, label: "百年霜脈環", needTool: "brass", frost: true },
+      { x: 50, y: 32, label: "逆向主風晶", needTool: "mana", overload: true },
+      { x: 70, y: 52, label: "副環共振核", needTool: "mana", overload: true }
+    ],
+    reactHappy: "「……雙環波紋像湖面一樣平靜。協會這份特級銀幣我分文不留，全數歸這間夜燈工坊！」",
+    reactTense: "「連同街同行都照原價往上加啊……罷了，這雙手確實值這份特級酬勞。」",
+    reactAngry: "「哪怕我真心敬重前輩的手藝，這報價也超出協會審計上限太多了。」",
+    reactBroken: "「雙環共振還是炸開了……看來這件帝國古具真不是人力能輕易碰的，賠償照協會規矩來吧。」"
+  },
   denken_boss: {
     guestKey: "denken",
     guestName: "宮廷魔法使・鄧肯",
@@ -2048,34 +2300,44 @@ window.CUSTOMERS_DB = {
   }
 };
 
-// 23 件委託物件的牌組魔壓博弈參數（修復目標、工期回合上限、初始魔壓與每回合反動輪換）
+// 33 件委託物件的牌組魔壓博弈參數（修復目標、工期回合上限、初始魔壓與每回合反動輪換）
 (function attachCraftProfiles() {
   const PROFILES = {
     // ★ 一般委託（工期 3 回合：32～42 修復目標，14～24 初始壓）
     lukas_pocket:    { repairTarget: 32, maxTurns: 3, startPressure: 14, intents: ["mana_leak", "overload_light"] },
     lukas_1:         { repairTarget: 34, maxTurns: 3, startPressure: 16, intents: ["overload_light", "mana_leak"] },
     clara_brooch:    { repairTarget: 34, maxTurns: 3, startPressure: 18, intents: ["mana_leak", "overload_light"] },
+    clara_quill_n1:  { repairTarget: 34, maxTurns: 3, startPressure: 18, intents: ["overload_light", "mana_leak"] },
     marcus_compass:  { repairTarget: 38, maxTurns: 3, startPressure: 20, intents: ["overload_light", "mana_leak"] },
     marcus_1:        { repairTarget: 38, maxTurns: 3, startPressure: 20, intents: ["overload_light", "mana_leak"] },
+    marcus_charm_n1: { repairTarget: 36, maxTurns: 3, startPressure: 18, intents: ["mana_leak", "overload_light"] },
     laufen_cloakpin: { repairTarget: 40, maxTurns: 3, startPressure: 22, intents: ["mana_leak", "overload_light"] },
     albrecht_inkpen: { repairTarget: 40, maxTurns: 3, startPressure: 22, intents: ["overload_light", "mana_leak"] },
     clara_1:         { repairTarget: 42, maxTurns: 3, startPressure: 24, intents: ["mana_leak", "overload_light"] },
     // ★★ 協會急件（工期 4 回合：58～70 修復目標，28～36 初始壓）
     lukas_compass2:  { repairTarget: 58, maxTurns: 4, startPressure: 28, intents: ["overload_pulse", "mana_leak", "overload_pulse"] },
+    laufen_watchlid_n2: { repairTarget: 58, maxTurns: 4, startPressure: 28, intents: ["overload_pulse", "mana_leak", "overload_pulse"] },
     marcus_2:        { repairTarget: 60, maxTurns: 4, startPressure: 30, intents: ["overload_pulse", "resonance_echo", "mana_leak"] },
+    lukas_lantern_n2:{ repairTarget: 60, maxTurns: 4, startPressure: 30, intents: ["overload_pulse", "mana_leak", "resonance_echo"] },
     clara_2:         { repairTarget: 62, maxTurns: 4, startPressure: 32, intents: ["resonance_echo", "overload_pulse", "mana_leak"] },
+    albrecht_wand_n2:{ repairTarget: 62, maxTurns: 4, startPressure: 32, intents: ["resonance_echo", "overload_pulse", "mana_leak"] },
     laufen_bangle:   { repairTarget: 64, maxTurns: 4, startPressure: 34, intents: ["overload_pulse", "resonance_echo", "overload_pulse"] },
     albrecht_1:      { repairTarget: 66, maxTurns: 4, startPressure: 35, intents: ["resonance_echo", "overload_pulse", "mana_leak"] },
+    klug_watch_n2:   { repairTarget: 66, maxTurns: 4, startPressure: 34, intents: ["resonance_echo", "overload_pulse", "surge_drain"] },
     denken_watch:    { repairTarget: 70, maxTurns: 4, startPressure: 36, intents: ["overload_pulse", "resonance_echo", "surge_drain"] },
     // ★★★ 北境高危（工期 4 回合：88～102 修復目標，36～44 初始壓）
     lukas_3:         { repairTarget: 88, maxTurns: 4, startPressure: 36, intents: ["frost_lock", "overload_pulse", "overload_heavy"] },
     clara_3:         { repairTarget: 92, maxTurns: 4, startPressure: 38, intents: ["frost_lock", "resonance_echo", "overload_heavy"] },
     laufen_2:        { repairTarget: 94, maxTurns: 4, startPressure: 40, intents: ["overload_heavy", "frost_lock", "resonance_echo"] },
+    marcus_alder_n3: { repairTarget: 94, maxTurns: 4, startPressure: 40, intents: ["frost_lock", "overload_heavy", "overload_pulse"] },
+    denken_compass_n3:{ repairTarget: 96, maxTurns: 4, startPressure: 42, intents: ["frost_lock", "resonance_echo", "overload_heavy"] },
     marcus_3:        { repairTarget: 98, maxTurns: 4, startPressure: 42, intents: ["frost_lock", "overload_heavy", "surge_drain"] },
+    klug_grimoire_n3:{ repairTarget: 100, maxTurns: 4, startPressure: 42, intents: ["resonance_echo", "frost_lock", "surge_drain"] },
     albrecht_3:      { repairTarget: 102, maxTurns: 4, startPressure: 44, intents: ["resonance_echo", "frost_lock", "overload_heavy"] },
     // ★★★★ 傳說特級（工期 5 回合：108～126 修復目標，46～52 初始壓）
     clara_boss:      { repairTarget: 108, maxTurns: 5, startPressure: 46, intents: ["frost_lock", "resonance_echo", "overload_heavy", "surge_drain"] },
     albrecht_boss:   { repairTarget: 112, maxTurns: 5, startPressure: 48, intents: ["overload_heavy", "resonance_echo", "frost_lock", "surge_drain"] },
+    klug_boss:       { repairTarget: 116, maxTurns: 5, startPressure: 50, intents: ["resonance_echo", "overload_heavy", "surge_drain", "frost_lock"] },
     laufen_boss:     { repairTarget: 118, maxTurns: 5, startPressure: 50, intents: ["resonance_echo", "overload_heavy", "surge_drain", "frost_lock"] },
     denken_boss:     { repairTarget: 126, maxTurns: 5, startPressure: 52, intents: ["overload_heavy", "frost_lock", "surge_drain", "resonance_echo"] }
   };
@@ -2085,18 +2347,24 @@ window.CUSTOMERS_DB = {
     lukas_pocket:    { suggestPrice: 50,  maxBudget: 70,  minPrice: 30,  maxPrice: 120 },
     lukas_1:         { suggestPrice: 60,  maxBudget: 80,  minPrice: 30,  maxPrice: 140 },
     clara_brooch:    { suggestPrice: 65,  maxBudget: 85,  minPrice: 30,  maxPrice: 150 },
+    clara_quill_n1:  { suggestPrice: 65,  maxBudget: 85,  minPrice: 30,  maxPrice: 150 },
     marcus_compass:  { suggestPrice: 70,  maxBudget: 90,  minPrice: 40,  maxPrice: 160 },
     marcus_1:        { suggestPrice: 75,  maxBudget: 100, minPrice: 40,  maxPrice: 170 },
+    marcus_charm_n1: { suggestPrice: 75,  maxBudget: 100, minPrice: 40,  maxPrice: 170 },
     laufen_cloakpin: { suggestPrice: 80,  maxBudget: 105, minPrice: 40,  maxPrice: 180 },
     albrecht_inkpen: { suggestPrice: 85,  maxBudget: 110, minPrice: 40,  maxPrice: 190 },
     clara_1:         { suggestPrice: 90,  maxBudget: 115, minPrice: 50,  maxPrice: 200 },
     // Night 2 (1 銀 20 銅 ～ 2 銀)
-    lukas_compass2:  { suggestPrice: 120, maxBudget: 150, minPrice: 60,  maxPrice: 260 },
-    marcus_2:        { suggestPrice: 140, maxBudget: 175, minPrice: 60,  maxPrice: 300 },
-    clara_2:         { suggestPrice: 150, maxBudget: 190, minPrice: 70,  maxPrice: 320 },
-    laufen_bangle:   { suggestPrice: 160, maxBudget: 200, minPrice: 80,  maxPrice: 340 },
-    albrecht_1:      { suggestPrice: 180, maxBudget: 225, minPrice: 80,  maxPrice: 380 },
-    denken_watch:    { suggestPrice: 200, maxBudget: 250, minPrice: 100, maxPrice: 420 }
+    lukas_compass2:    { suggestPrice: 120, maxBudget: 150, minPrice: 60,  maxPrice: 260 },
+    laufen_watchlid_n2:{ suggestPrice: 130, maxBudget: 165, minPrice: 60,  maxPrice: 280 },
+    marcus_2:          { suggestPrice: 140, maxBudget: 175, minPrice: 60,  maxPrice: 300 },
+    lukas_lantern_n2:  { suggestPrice: 140, maxBudget: 175, minPrice: 60,  maxPrice: 300 },
+    clara_2:           { suggestPrice: 150, maxBudget: 190, minPrice: 70,  maxPrice: 320 },
+    albrecht_wand_n2:  { suggestPrice: 150, maxBudget: 190, minPrice: 70,  maxPrice: 320 },
+    laufen_bangle:     { suggestPrice: 160, maxBudget: 200, minPrice: 80,  maxPrice: 340 },
+    klug_watch_n2:     { suggestPrice: 170, maxBudget: 215, minPrice: 80,  maxPrice: 360 },
+    albrecht_1:        { suggestPrice: 180, maxBudget: 225, minPrice: 80,  maxPrice: 380 },
+    denken_watch:      { suggestPrice: 200, maxBudget: 250, minPrice: 100, maxPrice: 420 }
   };
   const ROUGH_BY_GUEST = {
     lukas: "「嗯，確實修好能用了……就是補口摸起來有點粗，下次手可以別這麼趕嗎？工資照合約全額給您！」",
@@ -2104,7 +2372,8 @@ window.CUSTOMERS_DB = {
     marcus: "「哈哈，補得挺豪邁啊老闆，手感略澀但夠結實能撐路。銀貨兩訖，拿去吧！」",
     albrecht: "「嘖……這粗製濫造的補痕真是礙眼。罷了，既已照約修回可用狀態，工錢我不會少你一枚銅板。」",
     laufen: "「唔、看起來有點趕工的痕跡耶，不過魔力確實通了～說好修好就付錢，給你囉！」",
-    denken: "「呵呵，這手藝今日顯得急了些，略顯粗糙啊。不過既然履約修穩了，這份銀幣老夫照規矩奉上。」"
+    denken: "「呵呵，這手藝今日顯得急了些，略顯粗糙啊。不過既然履約修穩了，這份銀幣老夫照規矩奉上。」",
+    klug: "「……接縫的平整度離白塔量規差得遠呢，前輩。罷了，既已穩住核心、照約履成，這筆銀幣我不會少給一分。」"
   };
   const MASTERWORK_BY_GUEST = {
     lukas: "「哇……這手感跟光澤簡直比新品還順手！這份小禮物是我隨身帶著的，請務必收下！」",
@@ -2112,7 +2381,8 @@ window.CUSTOMERS_DB = {
     marcus: "「好傢伙！這沉穩的魔力流一看就是名匠之作！走南闖北這麼多年難得一見，這點東西留給老闆急用！」",
     albrecht: "「……竟然修出了如此溫潤的逸品光華？算我先前看走眼了，奧伊薩斯特的匠名你當之無愧。」",
     laufen: "「好厲害！摸起來暖呼呼又超順暢，老爺爺看到一定會大吃一驚的！這個送你當回禮～」",
-    denken: "「哦？竟能雕琢出這般火候的逸品……利希塔，你這雙手越來越有老匠師的份量了。」"
+    denken: "「哦？竟能雕琢出這般火候的逸品……利希塔，你這雙手越來越有老匠師的份量了。」",
+    klug: "「這……沒有重刻魔紋，光靠土系穩壓與手工倒角就壓出如此清澈的逸品共鳴？前輩，今晚是我輸了。」"
   };
   const LEGEND_BY_GUEST = {
     lukas: "「天啊……這把魔導具好像活過來了一樣發著微光！？我這輩子從沒見過這種傳世奇蹟，請一定要讓我替您把這段故事傳出去！」",
@@ -2120,7 +2390,8 @@ window.CUSTOMERS_DB = {
     marcus: "「老天爺……我在北境跑了三十年商道，頭一回親眼看見傳世級的魔導具在掌心誕生！這份手藝足當刻進城裡傳說！」",
     albrecht: "「……無話可說。這已超越單純的修繕契約，是在這個時代幾乎見不到的傳世奇蹟。我會把今晚親眼所見如實寫進協會紀要。」",
     laufen: "「哇啊——剛才那道靈光是真的嗎！？好像連時間都慢下來了一秒！大叔你剛才做出傳世奇蹟了耶！！」",
-    denken: "「……久違的光芒啊。沒想到在這條秋雨巷弄裡，老夫還能親眼見證一件可遇不可求的傳世之作誕生。利希塔，這件作品值得永遠留名。」"
+    denken: "「……久違的光芒啊。沒想到在這條秋雨巷弄裡，老夫還能親眼見證一件可遇不可求的傳世之作誕生。利希塔，這件作品值得永遠留名。」",
+    klug: "「……不可能……白塔三台儀器都測不出的隱藏諧振，竟然在您這張舊木桌上活過來了？原來所謂傳世，從來不是靠制式手冊算得出來的……」"
   };
   Object.entries(window.CUSTOMERS_DB).forEach(([id, c]) => {
     const p = PROFILES[id] || { repairTarget: 40, maxTurns: 4, startPressure: 20, intents: ["overload_light", "mana_leak"] };
@@ -2136,6 +2407,429 @@ window.CUSTOMERS_DB = {
     c.reactLegend = LEGEND_BY_GUEST[c.guestKey] || LEGEND_BY_GUEST.denken;
   });
 })();
+
+// 跨委託隱性人物脈絡與對話回響（不加任何額外標籤，純靠細節、口耳相傳與利希塔的隻言片語讓玩家自行推敲）
+window.ORDER_LINKS = {
+  // ===== 弧線 A：北境商道（盧卡斯 ⇄ 馬庫斯） =====
+  marcus_charm_n1: [
+    {
+      id: "from_lukas_fine",
+      requires: ["lukas_1", "lukas_pocket"],
+      match: "fine",
+      introLine: "「老闆，隊裡有個剛上北路的毛頭小子，回營地一路都在誇你補得比新的還順手……少廢話，幫我把這枚舊防寒胸針的暖晶調亮些，別問給誰的。」",
+      richterNote: "「……『剛上北路的毛頭小子』啊。別針磨得這麼鈍怕勾破法袍，看來那根赤楊木杖的主人，在商隊裡有人暗地裡照看著。」",
+      goodwillPct: 8
+    },
+    {
+      id: "from_lukas_bad",
+      requires: ["lukas_1", "lukas_pocket"],
+      match: "bad",
+      introLine: "「老闆，剛才隊裡那個毛頭小子臉色發白地從這條巷子回去……別讓我這枚舊防寒胸針也跟著遭殃，穩著手替我調好暖晶。」",
+      richterNote: "「……剛才把人家新人的行頭搞砸，領隊倒還肯拿枚舊胸針來試探。手得更穩些才行。」"
+    },
+    {
+      id: "from_lukas_any",
+      requires: ["lukas_1", "lukas_pocket"],
+      match: "delivered",
+      introLine: "「老闆，幫我把這枚舊銅胸針的暖晶調亮些……別問給誰的。隊裡有剛上北路的毛頭小子，天還沒亮手就凍得直抖，拿杖都不穩。」",
+      richterNote: "「……『天沒亮手就凍得直抖』啊。剛才那把赤楊木杖的握柄上，確實還留著冷汗印子。」"
+    }
+  ],
+  lukas_1: [
+    {
+      id: "from_marcus_charm",
+      requires: ["marcus_charm_n1"],
+      match: "delivered",
+      introLine: "「利希塔先生！馬庫斯大叔剛才把這枚暖烘烘的舊銅胸針丟給我，嘴上說是貨箱佔位的破銅爛鐵……對了，我的赤楊木練習杖也裂了，能幫我補好嗎？」",
+      richterNote: "「……領口那枚舊銅扣上的松脂都還沒乾透呢。嘴上說著嫌棄，手腳倒比誰都勤快。」",
+      goodwillPct: 8
+    }
+  ],
+  lukas_lantern_n2: [
+    {
+      id: "from_marcus_fine",
+      requires: ["marcus_1", "marcus_charm_n1"],
+      match: "fine",
+      introLine: "「利希塔先生！馬庫斯大叔昨夜在營火旁破天荒誇了您一句『手藝夠穩』，今天就把這盞備用哨燈塞給我值第一班夜哨——結果晶核一亮就過載了！」",
+      richterNote: "「……提環裡那道雙層鉚釘痕，跟馬庫斯那盞舊防風燈是同一把錘子敲出來的。看來那孩子真算進隊裡了。」",
+      goodwillPct: 8
+    },
+    {
+      id: "from_marcus_bad",
+      requires: ["marcus_1", "marcus_charm_n1"],
+      match: "bad",
+      introLine: "「那個……利希塔先生，馬庫斯大叔把備用哨燈交給我，卻叮嚀我站在櫃檯邊盯緊一點別再把晶核弄炸了……拜託這次一定要穩住啊！」"
+    },
+    {
+      id: "from_n1_any",
+      requires: ["lukas_1", "marcus_1", "marcus_charm_n1"],
+      match: "delivered",
+      introLine: "「利希塔先生！您上次補好的傢伙一路上穩得不得了，馬庫斯大叔昨晚還硬把這盞備用哨燈塞給我值夜哨——結果一開燈晶核就嗡嗡過載了！」",
+      richterNote: "「……燈座還留著北境山道的松脂味。老護衛肯把自己的備用哨燈交出去，代表這小子過關了。」"
+    }
+  ],
+  marcus_2: [
+    {
+      id: "from_lukas_fine",
+      requires: ["lukas_1", "lukas_lantern_n2"],
+      match: "fine",
+      introLine: "「哈哈，老闆！隊裡那小子一路上逢人就誇你修的傢伙多順手，昨晚頭一回自己守夜也沒出岔子。來，我這盞哨戒燈核心在冒火花，也照樣交給你了！」",
+      goodwillPct: 8
+    },
+    {
+      id: "from_lukas_bad",
+      requires: ["lukas_1", "lukas_pocket"],
+      match: "bad",
+      introLine: "「老闆，盧卡斯那小子昨晚兩手空空臉色慘白地回營，害我只好把備用件借他……今晚我這盞哨戒燈過載冒火花，你手可得比昨晚穩點啊。」"
+    },
+    {
+      id: "from_lukas_any",
+      requires: ["lukas_1", "lukas_lantern_n2"],
+      match: "delivered",
+      introLine: "「老闆，那小子帶去北路的木杖跟燈具在冰雹裡連聲悶響都沒發出來——今晚換我這盞過載哨戒燈冒火花，照你的老規矩穩住它吧！」"
+    }
+  ],
+  lukas_compass2: [
+    {
+      id: "from_marcus_compass_fine",
+      requires: ["marcus_compass"],
+      match: "fine",
+      introLine: "「利希塔先生！馬庫斯大叔說他那顆舊山道羅盤修完後比新買的還準，剛才偵測羅盤一在城外狂轉，他立刻叫我抱來找您——商隊會出銀幣報銷！」",
+      goodwillPct: 8
+    },
+    {
+      id: "from_marcus_n1",
+      requires: ["marcus_compass", "marcus_charm_n1"],
+      match: "delivered",
+      introLine: "「利希塔先生！馬庫斯大叔說商隊的羅盤別給大道上那些花俏店家亂拆，直接抱來兩盞夜燈這兒就對了——這顆偵測羅盤在城外過載狂轉了！」"
+    }
+  ],
+  marcus_alder_n3: [
+    {
+      id: "from_lukas_fine",
+      requires: ["lukas_1"],
+      match: "fine",
+      introLine: "「老闆，別管我身上的雪了——盧卡斯那小子在雪谷替車隊擋了一記凍裂術，多虧你當初替他打實的那道黃銅箍才沒當場震碎！人躺醫館還念著這根杖，天亮前幫我救回來！」",
+      richterNote: "「……赤楊木本來撐不住北境魔獸那一爪，撐住的也不是我打的銅箍。那小子在雪谷裡沒鬆手，這根杖就不該在今夜斷掉。」",
+      goodwillPct: 10
+    },
+    {
+      id: "from_lukas_any",
+      requires: ["lukas_1", "lukas_lantern_n2", "lukas_compass2"],
+      match: "delivered",
+      introLine: "「老闆，別管我身上的雪了——盧卡斯那小子在雪谷護住車輪挨了一記寒霜，人送進醫館睜眼只問你替他修過的那根木杖還在不在。開價多少我出，別讓它真斷了！」",
+      richterNote: "「……杖腰上還繫著那枚早就磨平編號的舊銅胸針，摸起來尚有餘溫。天亮後，這根杖還得陪他走下一趟北路。」"
+    }
+  ],
+  lukas_3: [
+    {
+      id: "from_marcus_rescue",
+      requires: ["marcus_alder_n3"],
+      match: "delivered",
+      introLine: "「利希塔先生！我在醫館醒來，就看見這根赤楊木杖好端端靠在床頭，馬庫斯大叔還裝作什麼都不知道……結果剛走回城又凍出雙層魔霜了，拜託再幫我一次！」",
+      richterNote: "「……同一根赤楊木杖短短幾天兩度上我的案台，倒一次比一次沉手。商隊那位老護衛，恐怕快沒什麼能教他的了。」",
+      goodwillPct: 8
+    },
+    {
+      id: "from_marcus_lamps",
+      requires: ["marcus_2", "marcus_3"],
+      match: "fine",
+      introLine: "「利希塔先生！多虧您修好的哨燈和暖爐燈，整支商隊才撐過昨晚的暴雪——馬庫斯大叔說我的戰杖也凍透了，特地撥了商隊銀幣叫我來找您！」",
+      goodwillPct: 8
+    }
+  ],
+
+  // ===== 弧線 B：學院與白塔（克拉拉 ⇄ 艾伯特 ⇄ 克勞） =====
+  clara_quill_n1: [
+    {
+      id: "from_albrecht_ink",
+      requires: ["albrecht_inkpen"],
+      match: "delivered",
+      introLine: "「利希塔先生，這支銀紋羽筆今早無聲無息擺在我書桌上，蘸出來的藍墨跟高年級用的高級貨一樣細……可我一緊張摔歪了筆尖，能幫我趕緊補好嗎？」",
+      richterNote: "「……筆舌裡殘著一模一樣的普魯士藍魔墨，筆尾家徽還被人拿細銼刀磨淡了。城裡嘴硬心軟的貴族少爺，原來比想像中多一個。」"
+    }
+  ],
+  albrecht_inkpen: [
+    {
+      id: "from_clara_quill",
+      requires: ["clara_quill_n1"],
+      match: "delivered",
+      introLine: "「咳……別多問！原本那支慣用的銀紋羽筆『莫名其妙不見了』，害我只好翻出這支漏墨的舊羽筆抄手稿——趕緊替我修好，別讓人看見我進這裡。」",
+      richterNote: "「……『莫名其妙不見的銀紋筆』啊。剛才有個小姑娘才抱著一支磨掉家徽、沾著普魯士藍墨的筆急急忙忙來修過。這事還是爛在肚子裡吧。」"
+    }
+  ],
+  albrecht_wand_n2: [
+    {
+      id: "from_clara_fine",
+      requires: ["clara_1", "clara_quill_n1"],
+      match: "fine",
+      introLine: "「咳……聽說某個笨手笨腳的學妹前晚在這裡把結晶修得比新品還順手。我在學院長廊『剛好撿到』她掉的讀書杖，過載成這樣擺著礙眼，錢記我帳上，別多嘴。」",
+      richterNote: "「……杖柄留著淡淡薰衣草油味，還纏著前天我親手幫那姑娘繞緊的細麻線。說是長廊撿的，大概連他自己都不信。」",
+      goodwillPct: 8
+    },
+    {
+      id: "from_clara_bad",
+      requires: ["clara_1", "clara_quill_n1"],
+      match: "bad",
+      introLine: "「哼……聽說前晚有個學妹從這條巷子哭著跑回宿舍。這支我在長廊撿到的讀書杖也過載了——你最好給我專心穩壓，別再重演前晚的蠢事。」"
+    },
+    {
+      id: "from_clara_any",
+      requires: ["clara_1", "clara_brooch", "clara_quill_n1"],
+      match: "delivered",
+      introLine: "「咳……我在學院長廊撿到某個粗心學妹掉的讀書杖，裡頭的解析術式過載得亂七八糟。先替我穩壓補好，錢從我帳上扣，問也別多問。」",
+      richterNote: "「……握把那圈防滑細麻布配薰衣草護手油味，分明是那位見習女法師的杖。嘴上刻薄，掏銀幣倒挺乾脆。」"
+    }
+  ],
+  clara_2: [
+    {
+      id: "from_albrecht_wand",
+      requires: ["albrecht_wand_n2"],
+      match: "delivered",
+      introLine: "「利希塔先生！我前天掉的讀書杖今天一早居然自己回到書桌上，不只修好了，杖柄還帶著您案台那股淡淡松脂味……所以我老師的研究杖一過載，我立刻就跑來找您了！」",
+      richterNote: "「……聞得出我案台的松脂味，倒沒認出替她付銀幣的人是誰。有些事，不點破反而走得長遠。」",
+      goodwillPct: 8
+    },
+    {
+      id: "from_albrecht_staff_fine",
+      requires: ["albrecht_1"],
+      match: "fine",
+      introLine: "「利希塔先生！連平時最挑剔的艾伯特學長今天在走廊都忍不住說他的鍍金杖穩得不可思議——老師借我的研究杖實驗過載了，拜託一定要救救它！」",
+      goodwillPct: 8
+    }
+  ],
+  albrecht_1: [
+    {
+      id: "from_inkpen_fine",
+      requires: ["albrecht_inkpen"],
+      match: "fine",
+      introLine: "「哼，昨晚那支魔紋羽筆出墨倒是順手得讓我意外。既然巷弄小店真有幾分底氣，我這把明早交流會急用的過載鍍金紋章杖，就讓你試試手吧！」",
+      goodwillPct: 8
+    },
+    {
+      id: "from_clara_exam_fine",
+      requires: ["clara_1", "clara_quill_n1"],
+      match: "fine",
+      introLine: "「餵！學院裡那個見習小姑娘考完筆試就逢人吹捧這間夜燈小店——我這把鍍金杖頂端過載發燙了，明早交流會急用，倒要親眼看看你是不是浪得虛名！」"
+    }
+  ],
+  klug_watch_n2: [
+    {
+      id: "from_academy_fine",
+      requires: ["albrecht_1", "clara_2"],
+      match: "fine",
+      introLine: "「今晚好幾位學院法師繞過白塔櫥窗、逕直拐進這條小巷呢，利希塔前輩。這只非標手工齒輪的舊校時錶白塔懶得重算陣列——前輩既有口碑，這筆銀幣就讓您露一手吧。」",
+      richterNote: "「……嘴上說是白塔排程忙才丟過來，齒輪軸裡卻留著白塔測振儀試了三次才卡死的刮痕。年輕人面子薄啊。」",
+      goodwillPct: 8
+    },
+    {
+      id: "from_n1_academy",
+      requires: ["albrecht_inkpen", "clara_1", "clara_quill_n1"],
+      match: "delivered",
+      introLine: "「別誤會，利希塔前輩。聽說學院那邊的舊羽筆跟短杖最近都往這裡送——這只齒輪全是非標手工件的舊校時錶白塔不值得為它重校陣列，就交給您試試手感吧。」",
+      richterNote: "「……非標手工齒輪本來就不是套進制式模具就能壓平的東西。白塔那套快是快，可這條街上多的是活了幾十年的老毛病。」"
+    }
+  ],
+  klug_grimoire_n3: [
+    {
+      id: "from_watch_fine",
+      requires: ["klug_watch_n2"],
+      match: "fine",
+      introLine: "「……門外沒人看見。前晚那只校時錶我用白塔最高倍鏡驗過，找不出一道多餘鑿痕。這只雙頻帝國法書匣被我的制式陣列鎖得更死了——天亮前要交回協會，銀幣我加倍，只求前輩穩住它。」",
+      richterNote: "「……白塔的招牌燈在暴雪裡還亮得刺眼，店主卻一個人頂著雪走進了我的後門。也罷，今夜的銀幣收了，這事就當沒發生過。」",
+      goodwillPct: 10
+    },
+    {
+      id: "from_watch_bad",
+      requires: ["klug_watch_n2"],
+      match: "bad",
+      introLine: "「……別提那只校時錶了。天亮前這只雙頻帝國法書匣必須交回協會，白塔三套陣列全鎖死了——整條街上今晚只剩您這盞燈還亮著，拜託穩住手。」"
+    },
+    {
+      id: "from_watch_any",
+      requires: ["klug_watch_n2"],
+      match: "delivered",
+      introLine: "「……門外沒人看見。看過您穩住那只舊校時錶後，我就知道今晚能拆開這只凍死雙頻法書匣的人只剩這裡了。多加的銀幣算我買前輩閉嘴。」",
+      richterNote: "「……肯在暴雪夜裡放下身段替客人保住古書，對街那個小子倒也不算只看利潤的商人。」"
+    }
+  ],
+  albrecht_3: [
+    {
+      id: "from_klug_grimoire",
+      requires: ["klug_grimoire_n3"],
+      match: "delivered",
+      introLine: "「利希塔……協會另一只雙頻古書匣今天一早由白塔送回，封口卻偏偏飄著你案台上那股北境松脂味。別裝傻，我這只凍出雙層魔霜的家族秘銀匣也直接交給你了！」",
+      richterNote: "「……看來我案台上的松脂味比想像中還藏不住。不過貴族少爺既沒捅破，我也懶得多嘴。」",
+      goodwillPct: 8
+    },
+    {
+      id: "from_clara_survey",
+      requires: ["clara_3"],
+      match: "delivered",
+      introLine: "「利希塔！克拉拉剛從北境測繪回來，那組星紋羽筆亮得跟新鑄的一樣——這只裝著古抄本的秘銀法書匣也在暴雪裡凍住了，修好我以厚銀重謝！」",
+      goodwillPct: 8
+    }
+  ],
+  clara_3: [
+    {
+      id: "from_albrecht_help",
+      requires: ["albrecht_wand_n2", "albrecht_3"],
+      match: "delivered",
+      introLine: "「利希塔先生！出發去北境測繪前，艾伯特學長忽然往我行囊塞了條圍巾，還夾著一張寫了您店址的紙條……這組星紋羽筆在暴雪裡凍死了，協會撥了整筆銀幣預算！」",
+      richterNote: "「……學院裡那位傲氣的少爺，看來終於懂得把好話留到該幫人的時候了。」",
+      goodwillPct: 8
+    }
+  ],
+  albrecht_boss: [
+    {
+      id: "from_klug_scent",
+      requires: ["klug_grimoire_n3"],
+      match: "fine",
+      introLine: "「大陸魔法協會點名評鑑你的工坊——實話說吧，白塔今早交回那只古書匣內側留著你獨有的土系倒角痕，評鑑官一眼就認出來了。穩住這把雙晶試作杖，協會重銀絕不虧待！」",
+      goodwillPct: 8
+    },
+    {
+      id: "from_clara_report",
+      requires: ["clara_2", "clara_3"],
+      match: "fine",
+      introLine: "「克拉拉那份北境測繪報告一字未改便過了考官審核，她在評鑑會議上力薦你的工坊！今晚這把協會雙晶試作杖有雙重過載與霜蝕，別讓我替你丟臉！」",
+      goodwillPct: 8
+    }
+  ],
+  clara_boss: [
+    {
+      id: "from_albrecht_cosign",
+      requires: ["albrecht_wand_n2", "albrecht_3"],
+      match: "delivered",
+      introLine: "「利希塔先生！我跟艾伯特學長一起用同一罐普魯士藍墨水聯名向考官推薦了您——考官大人特批了五銀幣以上預算，託我請您穩住這把古法陣解析杖！」",
+      richterNote: "「……又是那罐普魯士藍魔墨。兩個人一個嘴硬、一個心細，倒把這間巷角小店推上了協會特級評鑑台。」",
+      goodwillPct: 8
+    }
+  ],
+  klug_boss: [
+    {
+      id: "from_grimoire_fine",
+      requires: ["klug_grimoire_n3"],
+      match: "fine",
+      introLine: "「這回我從正門走進來了，利希塔前輩。協會評審誇讚暴雪夜那只法書匣是今年最完美的穩壓件——這份功勞我不能佔。這對帝國雙環評鑑手環，本就該放在您這張木案上。」",
+      richterNote: "「……肯把評鑑夜的功勞親手送回街對面，白塔這招牌往後大概也會越走越穩吧。今晚這兩盞夜燈，總算沒白亮。」",
+      goodwillPct: 10
+    },
+    {
+      id: "from_klug_prev",
+      requires: ["klug_grimoire_n3", "klug_watch_n2"],
+      match: "delivered",
+      introLine: "「這回我大搖大擺從正門走進來了，利希塔前輩。街坊愛怎麼傳就怎麼傳——這對帝國雙環共振手環是協會給的評鑑件，這條街上只有您能不毀原紋穩住它。」",
+      richterNote: "「……從後門躲雪到從正門進來，也不過隔了兩三個夜晚。時代在轉，好手藝倒始終靠得住。」"
+    }
+  ],
+
+  // ===== 弧線 C：走向威澤之前（拉歐芬 ⇄ 鄧肯） =====
+  denken_watch: [
+    {
+      id: "from_laufen_lid_fine",
+      requires: ["laufen_watchlid_n2"],
+      match: "fine",
+      introLine: "「晚安啊，利希塔。今早老夫拉開抽屜，發現收著的威澤舊銀錶殼竟合得嚴絲合縫，還飄著淡淡松脂與土系焊縫的味道——那丫頭藏不住事，索性連本體也交給你這位共犯吧。」",
+      richterNote: "「……原來老爺子早就發現孫女偷拿錶殼出來修了。兩個人一個瞞著擔心、一個笑著裝不知道，倒也像這座城裡的日常。」",
+      goodwillPct: 10
+    },
+    {
+      id: "from_laufen_lid_any",
+      requires: ["laufen_watchlid_n2"],
+      match: "delivered",
+      introLine: "「晚安啊，利希塔。老夫抽屜裡那枚備用銀錶殼今早莫名帶著你店裡的松脂氣——既已幫拉歐芬補了殼，這只真正逆走過載的星象懷錶本體，也一併拜託你了。」",
+      richterNote: "「……沒拆穿那丫頭的心意，反倒把真正的本體抱來給我修。老狐狸終究是老狐狸。」"
+    },
+    {
+      id: "from_laufen_pin_fine",
+      requires: ["laufen_cloakpin"],
+      match: "fine",
+      introLine: "「晚安啊，利希塔。拉歐芬這週從鐘樓跳下來總算沒再把斗篷扣扯飛，看來你這張老案台確實靠得住——今晚這只戴了三十年的過載星象懷錶，就交給你試試手藝吧。」",
+      goodwillPct: 8
+    }
+  ],
+  laufen_watchlid_n2: [
+    {
+      id: "from_denken_watch",
+      requires: ["denken_watch"],
+      match: "delivered",
+      introLine: "「噓——小聲點！老爺爺自從您修好他的星象懷錶後天天聽著滴答聲微笑，可他抽屜裡這枚刻著威澤紋章的備用銀殼卻裂了……趁他打盹偷抱出來，拜託快幫我補好！」",
+      richterNote: "「……內蓋上刻著『威澤』的舊紋章，邊緣早被拇指摩挲得發亮。老頭子大概早就動了北上的念頭，連這丫頭都感覺到了吧。」"
+    }
+  ],
+  denken_compass_n3: [
+    {
+      id: "from_watch_and_lid_fine",
+      requires: ["denken_watch", "laufen_watchlid_n2"],
+      match: "fine",
+      introLine: "「雪越下越深了啊，利希塔。懷錶修得跟三十年前一樣清脆，連拉歐芬偷抱來的那枚舊銀殼都妥帖如新——這顆同位老匠人鑄的威澤古道羅盤，北上之前老夫只放心交給你。」",
+      richterNote: "「……指針不指正北，偏偏死死鎖著北方那座黃金封城的方向。能替他把這根針校直，也算盡了一點老朋友的本分。」",
+      goodwillPct: 10
+    },
+    {
+      id: "from_laufen_worry",
+      requires: ["laufen_2", "laufen_watchlid_n2"],
+      match: "delivered",
+      introLine: "「雪越下越深了啊，利希塔。拉歐芬這兩天在屋頂跑得特別勤，其實是假裝沒察覺老夫在整理北上的行裝……趁天亮前，替我把這顆指往威澤古道的舊羅盤校準吧。」",
+      richterNote: "「……嘴上說著只是校準舊羅盤，手卻把銅蓋擦得一塵不染。這趟北境之路，老頭子是鐵了心要走了。」"
+    },
+    {
+      id: "from_watch_any",
+      requires: ["denken_watch"],
+      match: "delivered",
+      introLine: "「雪越下越深了啊，利希塔。你修好的那只星象懷錶分秒未差——今晚該輪到箱底這顆同工坊鑄的威澤古道羅盤醒過來了，軸心結霜又蓄滿逆壓，麻煩你了。」",
+      goodwillPct: 8
+    }
+  ],
+  laufen_2: [
+    {
+      id: "from_denken_compass",
+      requires: ["denken_compass_n3"],
+      match: "delivered",
+      introLine: "「……呼，外面好冷喔。剛才我看到老爺爺書桌上那顆指往北邊威澤的舊羅盤擦得發亮，他果然真的準備要走了……大叔，幫我把這盞夜巡提燈修亮一點吧，我想再多陪他走一段。」",
+      richterNote: "「……平日裡跳脫得像陣風的丫頭，一提起北邊就安靜了下來。把燈核調得再穩一點吧，至少今晚別讓風吹熄。」"
+    },
+    {
+      id: "from_watchlid_secret",
+      requires: ["laufen_watchlid_n2", "denken_watch"],
+      match: "delivered",
+      introLine: "「嘿嘿，老爺爺都沒提抽屜裡銀錶殼的事，反倒在房門口多擺了一盤甜派，又把這袋銀幣交給我——說是暴雪夜屋頂太冷，要你幫我把冰結過載的夜巡提燈修穩！」"
+    }
+  ],
+  laufen_boss: [
+    {
+      id: "from_weise_prep",
+      requires: ["denken_compass_n3", "laufen_2"],
+      match: "delivered",
+      introLine: "「利希塔大叔……老爺爺說他走往北邊威澤以前，希望我的高速移動能靠自己越過任何一場暴雪。這只沉甸甸的帝國疾風秘匣，他說整座城裡只有你這盞夜燈前開得動。」",
+      goodwillPct: 8
+    }
+  ],
+  denken_boss: [
+    {
+      id: "from_full_weise_kit",
+      requires: ["denken_compass_n3", "denken_watch"],
+      match: "fine",
+      introLine: "「壓軸就交給老夫吧，利希塔。懷錶滴答如昔、威澤古道羅盤也穩穩指北——動身之前，只剩這把壓箱底的百年宮廷古杖還沒過你這雙手。奉上整整八銀幣，讓我安心上路吧！」",
+      richterNote: "「……懷錶、羅盤，再加上這把壓箱底的宮廷古杖——老頭子把臨行前最後三件家當全都交給了這間巷口小店。好啊，那就陪你把最後一程點亮。」",
+      goodwillPct: 10
+    },
+    {
+      id: "from_klug_respect",
+      requires: ["klug_boss", "klug_grimoire_n3"],
+      match: "delivered",
+      introLine: "「呵呵，連對街白塔那位眼高於頂的年輕匠師今晚都低頭向這盞夜燈致意了呢。壓軸就交給老夫吧，利希塔——這把百年宮廷古杖，正好替你今夜的評鑑畫下句點！」",
+      goodwillPct: 8
+    },
+    {
+      id: "from_weise_any",
+      requires: ["denken_compass_n3", "laufen_watchlid_n2", "denken_watch"],
+      match: "delivered",
+      introLine: "「呵呵，從丫頭偷抱來的舊銀殼、懷錶到北境羅盤，老夫這趟上路的行頭倒有一半都過了你的案台。壓軸就拿這把百年宮廷古杖試試你工坊真正的底氣吧！」"
+    }
+  ]
+};
 
 window.MILESTONE_VIGNETTES = {
   night1Clear: [
@@ -2690,6 +3384,89 @@ window.GUEST_CHRONICLES = {
             right: "denken_dim",
             speaker: "利希塔",
             text: "「……少說些像遺言一樣的話，老頭子。這把古杖我替你留了十年份的穩壓餘裕——給我活著回來做下一次保養。」"
+          }
+        ]
+      }
+    ]
+  },
+  klug: {
+    guestKey: "klug",
+    name: "克勞",
+    role: "白塔與街角夜燈",
+    epicTitle: "跨越長街的匠道敬意",
+    bondNote: "老熟客信任：克勞日後委託預算寬容 +10%，完修加贈 +10% 估值白塔調校費。",
+    epilogue:
+      "對街那盞冷白的魔導燈與巷口昏黃的兩盞夜燈不再彼此角力——當奧伊薩斯特的法師遇上難解古具時，白塔的少年匠師總會笑著把人指向街對面。",
+    acts: [
+      {
+        title: "第一幕 ‧ 制式量規的盲點",
+        note: "克勞坦言自己在帝國工藝院編了五年制式公差手冊，原本篤信手工老店終將被淘汰，直到一組非標老齒輪讓白塔三台儀器同時停擺。",
+        lines: [
+          {
+            left: "richter",
+            right: "klug_dim",
+            speaker: "利希塔",
+            text: "「白塔的標準化陣列快是快，可這座城裡的老傢伙哪有幾件是照書上公差長大的。」"
+          },
+          {
+            left: "richter_dim",
+            right: "klug",
+            speaker: "克勞",
+            text: "「……我在帝國工藝院編了五年公差表，一直以為凡是不合規格的舊件就該直接汰換。直到前陣子那只手工老錶把我的測振儀卡死，我才頭一回無從下手。」"
+          },
+          {
+            left: "richter",
+            right: "klug_dim",
+            speaker: "利希塔",
+            text: "「魔導具跟人一樣，活久了都會長出自己的脾氣。別拿量規逼它聽話，順著紋路摸就懂了。」"
+          }
+        ]
+      },
+      {
+        title: "第二幕 ‧ 雪夜裡未熄的燈",
+        note: "望著窗外暴雪，克勞問起為何這間店始終不換上更亮的白塔魔導燈；利希塔說太刺眼的白光反而會把木紋與晶體裡最細微的應力裂痕全照平。",
+        lines: [
+          {
+            left: "richter_dim",
+            right: "klug",
+            speaker: "克勞",
+            text: "「前輩，其實我一直很好奇——白塔的冷白魔導燈省油又明亮，您為什麼始終守著門前這兩盞泛黃的油燈？」"
+          },
+          {
+            left: "richter",
+            right: "klug_dim",
+            speaker: "利希塔",
+            text: "「冷白燈把影子全照沒了，連晶核裡最細的應力髮絲裂都看不出深淺。老油燈昏黃一點，反而才照得出裂痕藏在哪兒。」"
+          },
+          {
+            left: "richter_dim",
+            right: "klug",
+            speaker: "克勞",
+            text: "「……原來如此。今晚這堂課，比我在白塔多裝三座陣列還受用。」"
+          }
+        ]
+      },
+      {
+        title: "終幕 ‧ 同街的兩盞招牌",
+        note: "克勞徹底放下隔街相爭的鋒芒，與利希塔立下無聲默契：日常制式急件歸白塔，滿身歲月傷痕的古物則留給這張老木案。",
+        lines: [
+          {
+            left: "richter_dim",
+            right: "klug",
+            speaker: "克勞",
+            text: "「剛開張那晚我說得太滿了，利希塔前輩。這條街容得下白塔的新派速修，更少不了您這張守著老規矩的木案台。」"
+          },
+          {
+            left: "richter_dim",
+            right: "klug",
+            speaker: "克勞",
+            text: "「以後協會派來的制式急件我替您擋著；凡是帶著幾十年舊脾氣、不能重刻原紋的傢伙，我就直接把客人指到街對面來。」"
+          },
+          {
+            left: "richter",
+            right: "klug_dim",
+            speaker: "利希塔",
+            text: "「……算你這小子開竅了。不過介紹來的客人可別忘了先把銀幣準備足。」"
           }
         ]
       }

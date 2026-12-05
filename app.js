@@ -85,6 +85,7 @@
   Object.keys(CUSTOMERS).forEach((cid) => {
     if (CUSTOMERS[cid] && !CUSTOMERS[cid].id) CUSTOMERS[cid].id = cid;
   });
+  const ORDER_LINKS = window.ORDER_LINKS || {};
   const VIGNETTES = window.MILESTONE_VIGNETTES || {};
   const GUEST_CHRONICLES = window.GUEST_CHRONICLES || {};
 
@@ -357,6 +358,7 @@
     equippedUpgrades: [],
     seenMilestones: [],
     guestChronicles: {},
+    orderHistory: {},
     consumables: [],
     seenEventIds: [],
     legacyRuns: 1
@@ -398,6 +400,8 @@
   let victoryModalShownThisNight = false;
   let lastClosureResult = null;
   let pendingRichterFailLine = null;
+  let pendingRichterAftermathLine = null;
+  let activeOrderLink = null;
   let workbenchActionLocked = false;
   let workbenchFailTimer = null;
   let incidentTimer = null;
@@ -1222,25 +1226,74 @@
     };
   }
 
+  function recordOrderHistory(customerId, status, purity) {
+    if (!customerId) return;
+    if (!gameState.orderHistory || typeof gameState.orderHistory !== "object") {
+      gameState.orderHistory = {};
+    }
+    gameState.orderHistory[customerId] = {
+      status: status || "delivered",
+      night: gameState.night || 1,
+      purity: Number(purity || 0)
+    };
+  }
+
+  function matchOrderLinkRule(rule) {
+    if (!rule || !Array.isArray(rule.requires) || !rule.requires.length) return false;
+    const hist = gameState.orderHistory || {};
+    const mode = rule.match || "delivered";
+    return rule.requires.some((reqId) => {
+      const rec = hist[reqId];
+      if (!rec) return false;
+      const st = rec.status;
+      if (mode === "fine") return st === "masterwork" || st === "legendary";
+      if (mode === "bad") return st === "broken" || st === "timeout" || st === "walkout";
+      if (mode === "delivered") {
+        return st === "delivered" || st === "rough" || st === "masterwork" || st === "legendary";
+      }
+      return true;
+    });
+  }
+
+  function resolveOrderLink(customerId) {
+    if (!customerId || !ORDER_LINKS || !Array.isArray(ORDER_LINKS[customerId])) return null;
+    const rules = ORDER_LINKS[customerId];
+    for (let i = 0; i < rules.length; i++) {
+      if (matchOrderLinkRule(rules[i])) {
+        return rules[i];
+      }
+    }
+    return null;
+  }
+
   function buildNightSlots(cfg, nightNum) {
     const pool = Array.isArray(cfg.orderPool) && cfg.orderPool.length ? [...cfg.orderPool] : [...(cfg.orders || [])];
     const modPool = COMMISSION_MODS.length ? shuffleArray(COMMISSION_MODS) : [];
     const usedIds = new Set();
-    const pickUnique = (candidates) => {
+    let linkedPicksRemaining = nightNum >= 2 ? 2 : 0;
+    const pickUnique = (candidates, allowLinkedBoost) => {
       const avail = candidates.filter((id) => CUSTOMERS[id] && !usedIds.has(id));
       if (!avail.length) return null;
-      const picked = avail[Math.floor(Math.random() * avail.length)];
+      let pickPool = avail;
+      if (allowLinkedBoost && linkedPicksRemaining > 0) {
+        const linked = avail.filter((id) => Boolean(resolveOrderLink(id)));
+        if (linked.length) {
+          pickPool = linked;
+          linkedPicksRemaining -= 1;
+        }
+      }
+      const picked = pickPool[Math.floor(Math.random() * pickPool.length)];
       usedIds.add(picked);
       return picked;
     };
 
-    // Night 4 BOSS: Slot 0 direct opener, Slot 1 2-choice between remaining 2 BOSS relics, Slot 2 guaranteed finale!
+    // Night 4 BOSS: Slot 0 direct opener, Slot 1 2-choice between remaining BOSS relics, Slot 2 guaranteed finale!
     if (cfg.finaleOrder && CUSTOMERS[cfg.finaleOrder]) {
       usedIds.add(cfg.finaleOrder);
       const nonFinale = pool.filter((id) => id !== cfg.finaleOrder);
-      const s0 = pickUnique(nonFinale) || nonFinale[0];
-      const optA = pickUnique(nonFinale);
-      const optB = pickUnique(nonFinale);
+      const s0 = pickUnique(nonFinale, true) || nonFinale[0];
+      const optA = pickUnique(nonFinale, true);
+      const optB = pickUnique(nonFinale, false);
       const slots = [{ mode: "direct", id: s0, chosen: null }];
       if (optA && optB) {
         slots.push({
@@ -1261,12 +1314,12 @@
     // Night 1: Slot 0 picks from gentle low band, Slots 1 & 2 each offer Standard vs Special Contract!
     if (nightNum === 1 && pool.length >= 5) {
       const lowBand = pool.filter((id) => CUSTOMERS[id] && CUSTOMERS[id].suggestPrice <= 65);
-      const s0 = pickUnique(lowBand.length ? lowBand : pool);
+      const s0 = pickUnique(lowBand.length ? lowBand : pool, false);
       const rest = pool.filter((id) => !usedIds.has(id));
-      const a1 = pickUnique(rest);
-      const b1 = pickUnique(pool.filter((id) => !usedIds.has(id) && (!a1 || CUSTOMERS[id].guestKey !== CUSTOMERS[a1].guestKey))) || pickUnique(pool);
-      const a2 = pickUnique(pool);
-      const b2 = pickUnique(pool.filter((id) => !usedIds.has(id) && (!a2 || CUSTOMERS[id].guestKey !== CUSTOMERS[a2].guestKey))) || pickUnique(pool);
+      const a1 = pickUnique(rest, false);
+      const b1 = pickUnique(pool.filter((id) => !usedIds.has(id) && (!a1 || CUSTOMERS[id].guestKey !== CUSTOMERS[a1].guestKey)), false) || pickUnique(pool, false);
+      const a2 = pickUnique(pool, false);
+      const b2 = pickUnique(pool.filter((id) => !usedIds.has(id) && (!a2 || CUSTOMERS[id].guestKey !== CUSTOMERS[a2].guestKey)), false) || pickUnique(pool, false);
       const slots = [{ mode: "direct", id: s0, chosen: null }];
       if (a1 && b1) {
         slots.push({ mode: "choice", options: [{ id: a1, mod: null }, { id: b1, mod: modPool[0] || null }], chosen: null });
@@ -1279,13 +1332,13 @@
 
     // Nights 2, 3 & Endless: Slot 0 direct opener + Slots 1 & 2 two-choice Commission Board (zero duplicates!)
     const sourcePool = pool.length >= 5 ? pool : [...new Set([...pool, ...ENDLESS_POOL])];
-    const s0 = pickUnique(sourcePool);
+    const s0 = pickUnique(sourcePool, true);
     const slots = [{ mode: "direct", id: s0, chosen: null }];
     for (let s = 1; s <= 2; s++) {
-      const optA = pickUnique(sourcePool);
+      const optA = pickUnique(sourcePool, s === 1);
       const optB =
-        pickUnique(sourcePool.filter((id) => !usedIds.has(id) && (!optA || CUSTOMERS[id].guestKey !== CUSTOMERS[optA].guestKey))) ||
-        pickUnique(sourcePool);
+        pickUnique(sourcePool.filter((id) => !usedIds.has(id) && (!optA || CUSTOMERS[id].guestKey !== CUSTOMERS[optA].guestKey)), false) ||
+        pickUnique(sourcePool, false);
       if (optA && optB) {
         slots.push({
           mode: "choice",
@@ -1465,6 +1518,7 @@
       if (!Array.isArray(parsed.consumables)) parsed.consumables = [];
       if (!Array.isArray(parsed.seenEventIds)) parsed.seenEventIds = [];
       if (!parsed.guestChronicles || typeof parsed.guestChronicles !== "object") parsed.guestChronicles = {};
+      if (!parsed.orderHistory || typeof parsed.orderHistory !== "object") parsed.orderHistory = {};
       if (typeof parsed.renown !== "number" || parsed.renown < 0) parsed.renown = 0;
       if (typeof parsed.goldMilestoneReached !== "boolean") parsed.goldMilestoneReached = false;
       const maxL = CONFIG.maxLanterns || 2;
@@ -2575,6 +2629,8 @@
       -1,
       L(`魔壓爆裂損毀「${brokenItem.itemName}」`, `Core shatter destroyed "${brokenItem.itemName}"`)
     );
+    recordOrderHistory(brokenItem.id, "broken", itemPurity);
+    pendingRichterAftermathLine = null;
     saveState();
     refreshHud();
     renderWorkbenchMetersAndBlueprint();
@@ -2656,6 +2712,8 @@
       -1,
       L(`工期逾時未能完修「${timedOutItem.itemName}」`, `Missed deadline on "${timedOutItem.itemName}"`)
     );
+    recordOrderHistory(timedOutItem.id, "timeout", itemPurity);
+    pendingRichterAftermathLine = null;
     saveState();
     refreshHud();
     if (wbSvgMount) wbSvgMount.classList.add("in-timeout");
@@ -2724,6 +2782,7 @@
     if (hasEquipped("tea")) budgetPctMod += 15;
     if (teaCardBudgetPct > 0) budgetPctMod += teaCardBudgetPct;
     if (isOldFriend) budgetPctMod += 10;
+    if (activeOrderLink && activeOrderLink.goodwillPct) budgetPctMod += activeOrderLink.goodwillPct;
     if (nightEventBuff && nightEventBuff.budgetPct) budgetPctMod += nightEventBuff.budgetPct;
     if (brandyActive) budgetPctMod += 22;
     if (sealWaxActive) budgetPctMod += 15;
@@ -4112,6 +4171,8 @@
         triggerFailureVignette("timeout");
       }
 
+      recordOrderHistory(cust.id, "walkout", itemPurity);
+      pendingRichterAftermathLine = null;
       saveState();
       refreshHud();
       triggerShake();
@@ -4297,6 +4358,17 @@
 
     lastOrderSucceeded = true;
     pendingRichterFailLine = null;
+    const histStatus =
+      ev.qTier.id === "legendary"
+        ? "legendary"
+        : ev.qTier.id === "masterwork"
+          ? "masterwork"
+          : isRoughContract
+            ? "rough"
+            : "delivered";
+    recordOrderHistory(activeCustomer.id, histStatus, itemPurity);
+    pendingRichterAftermathLine =
+      activeOrderLink && activeOrderLink.richterNote ? activeOrderLink.richterNote : null;
     gameState.vault += net;
     nightNet += net;
     saveState();
@@ -4330,6 +4402,8 @@
     nightBrokenCount = 0;
     pendingClosure = false;
     pendingRichterFailLine = null;
+    pendingRichterAftermathLine = null;
+    activeOrderLink = null;
     lastNight4EndingRes = null;
     victoryModalShownThisNight = false;
     nightEventBuff = null;
@@ -4859,6 +4933,8 @@
     }
     activeCustomer = customer;
     activeCommissionMod = mod || null;
+    activeOrderLink = resolveOrderLink(customer.id);
+    pendingRichterAftermathLine = null;
     chattedThisVisit = false;
     lastOrderSucceeded = false;
     phase = "intro";
@@ -4866,8 +4942,9 @@
     SoundEngine.playSfx("bell");
     const bondTag = isGuestEpicComplete(customer.guestKey) ? L(" ‧ ✦舊識", " · ✦Regular") : "";
     const modTag = activeCommissionMod ? ` ‧ ${activeCommissionMod.icon}${activeCommissionMod.name}` : "";
+    const introText = (activeOrderLink && activeOrderLink.introLine) || customer.introLine;
     applyPortraits("richter_dim", customer.guestKey);
-    showDialogueLine(`${customer.guestName}${bondTag}${modTag}`, customer.introLine);
+    showDialogueLine(`${customer.guestName}${bondTag}${modTag}`, introText);
     updateChatButtonVisibility();
   }
 
@@ -6562,10 +6639,19 @@
         showDialogueLine(L("利希塔", "Richter"), murmur);
         return;
       }
+      if (pendingRichterAftermathLine) {
+        const note = pendingRichterAftermathLine;
+        pendingRichterAftermathLine = null;
+        phase = "orderAftermath";
+        updateChatButtonVisibility();
+        applyPortraits("richter", "none");
+        showDialogueLine(L("利希塔", "Richter"), note);
+        return;
+      }
       customerIdx += 1;
       if (customerIdx < nightQueue.length) presentCurrentCustomer();
       else checkEndOfNightVignette();
-    } else if (phase === "failAftermath") {
+    } else if (phase === "failAftermath" || phase === "orderAftermath") {
       customerIdx += 1;
       if (customerIdx < nightQueue.length) presentCurrentCustomer();
       else checkEndOfNightVignette();
@@ -6693,6 +6779,7 @@
       equippedUpgrades: startEquipped,
       seenMilestones: [],
       guestChronicles: carryChronicles,
+      orderHistory: {},
       consumables: startConsumables,
       seenEventIds: [],
       legacyRuns: nextRun
@@ -6733,6 +6820,8 @@
     hideIncidentOverlay();
     hideToast();
     pendingRichterFailLine = null;
+    pendingRichterAftermathLine = null;
+    activeOrderLink = null;
     workbenchOverlay.classList.add("hidden");
     nightEndOverlay.classList.remove("active");
     closureModal.classList.add("hidden");
@@ -7226,6 +7315,19 @@
 
   function refreshAllUiForLocale() {
     I18N.translateStaticDom();
+    hideToast();
+    hideEpicBanner();
+    if (epicBannerSub) epicBannerSub.textContent = "";
+    if (epicBannerText) epicBannerText.textContent = "";
+    if (bannerTimer) {
+      clearTimeout(bannerTimer);
+      bannerTimer = null;
+    }
+    if (sectionBanner) {
+      sectionBanner.classList.add("hidden");
+      if (sectionBannerSub) sectionBannerSub.textContent = "";
+      if (sectionBannerText) sectionBannerText.textContent = "";
+    }
     if (btnSound) {
       btnSound.textContent = soundEnabled ? L("音效：開", "SFX: On") : L("音效：關", "SFX: Off");
       btnSound.title = soundEnabled
@@ -7245,6 +7347,27 @@
         ["guestName", "itemName", "itemLore", "itemCodexLore", "introLine", "reactHappy", "reactTense", "reactAngry", "reactBroken", "reactRough", "reactMasterwork", "reactLegend"].forEach((f) => {
           if (srcC[f] !== undefined) activeCustomer[f] = srcC[f];
         });
+      }
+      if (pendingRichterAftermathLine && activeOrderLink && activeOrderLink.richterNote) {
+        pendingRichterAftermathLine = activeOrderLink.richterNote;
+      }
+      if (phase === "intro" && activeCustomer) {
+        const bondTag = isGuestEpicComplete(activeCustomer.guestKey) ? L(" ‧ ✦舊識", " · ✦Regular") : "";
+        const modTag = activeCommissionMod ? ` ‧ ${activeCommissionMod.icon}${activeCommissionMod.name}` : "";
+        const introText = (activeOrderLink && activeOrderLink.introLine) || activeCustomer.introLine;
+        speakerTag.textContent = `${activeCustomer.guestName}${bondTag}${modTag}`;
+        if (typeTimer) clearInterval(typeTimer);
+        isTyping = false;
+        fullText = introText || "";
+        dialogueText.textContent = fullText;
+        nextIndicator.classList.add("visible");
+      } else if (phase === "orderAftermath" && activeOrderLink && activeOrderLink.richterNote) {
+        speakerTag.textContent = L("利希塔", "Richter");
+        if (typeTimer) clearInterval(typeTimer);
+        isTyping = false;
+        fullText = activeOrderLink.richterNote;
+        dialogueText.textContent = fullText;
+        nextIndicator.classList.add("visible");
       }
       refreshHud();
       updateChatButtonVisibility();
