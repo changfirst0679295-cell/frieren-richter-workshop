@@ -2,9 +2,12 @@
 
 結合《葬送的芙莉蓮》同人日常氛圍、視覺藍圖、稀有度魔導具典藏圖鑑與 **「3 色工坊牌組塑形 × 櫃檯委託二選一 × 銅銀真實經營 × 契約品質與口碑結局」** 策略經營的純前端互動小品。
 
-> **本地 Git 版本分支說明**
-> - `main`（Tag：`v1.0-classic-workbench`）：完整保留經典 v1.0「3 故障點選修繕」版本。
-> - `feat/engine1-deckbuilder`：v2.6「牌庫鍛打與汰除 × 委託二選一 × 開業方針 × 4 夜工坊結局收藏」。
+> **Git 分支與自動佈版架構**
+> - `release`（GitHub Pages 專屬佈版分支）：僅接收驗證通過的版本，推送後由 `.github/workflows/deploy-pages.yml` 自動執行 CI 驗證並部署至線上試玩頁：
+>   - 繁體中文：https://changfirst0679295-cell.github.io/frieren-richter-workshop/
+>   - English Edition：https://changfirst0679295-cell.github.io/frieren-richter-workshop/en.html
+> - `feat/engine1-deckbuilder`（日常開發分支）：所有新功能、文案與實機 E2E 驗證皆在此分支完成，滿意後再同步至 `release` 上線。
+> - `main`（Tag：`v1.0-classic-workbench`）：完整保留經典 v1.0「3 故障點選修繕」歷史版本。
 
 ---
 
