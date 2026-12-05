@@ -1,6 +1,7 @@
 # Development & test verification artifacts
 screenshots/
 screenshots_*/
+_site/
 *.log
 
 # OS / Editor junk
