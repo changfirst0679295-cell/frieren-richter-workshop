@@ -1,6 +1,18 @@
 (function () {
   "use strict";
 
+  const I18N = window.I18N || {
+    lang: "zh",
+    isEn: () => false,
+    pick: (zh) => zh,
+    translateStaticDom: () => {},
+    setLang: () => {},
+    toggleLang: () => {},
+    onChange: () => {}
+  };
+  const isEn = () => I18N.isEn();
+  const L = (zh, en) => (isEn() ? en : zh);
+
   const ASSETS = window.STORY_ASSETS || {};
   const RARITY_META = window.RARITY_META || {};
   const RARITY_ECO = window.RARITY_ECONOMY || {
@@ -70,6 +82,9 @@
   const NIGHT_CONFIGS = window.NIGHT_CONFIGS || {};
   const ENDLESS_POOL = window.ENDLESS_HIGH_POOL || [];
   const CUSTOMERS = window.CUSTOMERS_DB || {};
+  Object.keys(CUSTOMERS).forEach((cid) => {
+    if (CUSTOMERS[cid] && !CUSTOMERS[cid].id) CUSTOMERS[cid].id = cid;
+  });
   const VIGNETTES = window.MILESTONE_VIGNETTES || {};
   const GUEST_CHRONICLES = window.GUEST_CHRONICLES || {};
 
@@ -104,7 +119,10 @@
 
   const btnLog = document.getElementById("btnLog");
   const btnSound = document.getElementById("btnSound");
+  const btnLangHud = document.getElementById("btnLangHud");
   const btnHome = document.getElementById("btnHome");
+  const btnLangZh = document.getElementById("btnLangZh");
+  const btnLangEn = document.getElementById("btnLangEn");
 
   const sectionBanner = document.getElementById("sectionBanner");
   const sectionBannerSub = document.getElementById("sectionBannerSub");
@@ -470,6 +488,23 @@
     const s = Math.floor(remAfterG / SILVER_UNIT);
     const c = remAfterG % SILVER_UNIT;
 
+    if (isEn()) {
+      if (o.compact) {
+        if (g > 0) return s > 0 ? `${sign}${g}g${s}s` : `${sign}${g}g`;
+        if (s > 0) return c > 0 ? `${sign}${s}s${c}c` : `${sign}${s}s`;
+        return `${sign}${c}c`;
+      }
+      if (g > 0) {
+        if (s > 0) return `${sign}${g}g ${s}s`;
+        return o.full ? `${sign}${g} Gold` : `${sign}${g}g`;
+      }
+      if (s > 0) {
+        if (c > 0) return `${sign}${s}s ${c}c`;
+        return o.full ? `${sign}${s} Silver` : `${sign}${s}s`;
+      }
+      return o.full ? `${sign}${c} Copper` : `${sign}${c}c`;
+    }
+
     if (o.compact) {
       if (g > 0) return s > 0 ? `${sign}${g}金${s}銀` : `${sign}${g}金`;
       if (s > 0) return c > 0 ? `${sign}${s}銀${c}銅` : `${sign}${s}銀`;
@@ -515,7 +550,7 @@
 
   function formatVaultDisplay(copper) {
     const val = Math.round(copper || 0);
-    return val < 0 ? `欠款 ${formatMoney(val)}` : formatMoney(val);
+    return val < 0 ? L(`欠款 ${formatMoney(val)}`, `Debt ${formatMoney(val)}`) : formatMoney(val);
   }
 
   function getRarityEco(rarity) {
@@ -634,14 +669,20 @@
       flashRune("icefire");
       SoundEngine.playSfx("bell");
       showEpicBanner(
-        "ASSOCIATION PROMOTION // 協會評級晉升",
-        `${nextRank.icon} 晉升【${nextRank.fullName}】— ${nextRank.perkBrief}`,
+        L("ASSOCIATION PROMOTION // 協會評級晉升", "ASSOCIATION PROMOTION // RANK UP"),
+        L(
+          `${nextRank.icon} 晉升【${nextRank.fullName}】— ${nextRank.perkBrief}`,
+          `${nextRank.icon} Promoted: ${nextRank.fullName} — ${nextRank.perkBrief}`
+        ),
         "storm"
       );
       historyLog.push({
         type: "choice",
-        speaker: "📜 協會評級晉升",
-        text: `因「${sourceLabel || "精湛手藝"}」累積匠譽達 ✦${gameState.renown}，獲大陸魔法協會晉升為【${nextRank.icon} ${nextRank.fullName}】（${nextRank.perkBrief}）`
+        speaker: L("📜 協會評級晉升", "📜 Guild Rank Up"),
+        text: L(
+          `因「${sourceLabel || "精湛手藝"}」累積匠譽達 ✦${gameState.renown}，獲大陸魔法協會晉升為【${nextRank.icon} ${nextRank.fullName}】（${nextRank.perkBrief}）`,
+          `Earned Renown ✦${gameState.renown} via "${sourceLabel || "Fine Craft"}" — promoted to ${nextRank.icon} ${nextRank.fullName} (${nextRank.perkBrief})`
+        )
       });
     }
     return { promoted, rank: nextRank };
@@ -649,7 +690,7 @@
 
   function getRankShortNameByMinRenown(minR) {
     const rk = ASSOCIATION_RANKS.find((x) => (x.minRenown || 0) === minR);
-    return rk ? `${rk.shortLabel} ✦${minR}` : `匠譽 ✦${minR}`;
+    return rk ? `${rk.shortLabel} ✦${minR}` : L(`匠譽 ✦${minR}`, `Renown ✦${minR}`);
   }
 
   function buildRankTooltipHtml() {
@@ -659,20 +700,48 @@
     const haggle = getRankHaggleBonus(r);
     const lines = [];
     if (cur.tier === 0) {
-      lines.push(`<span class="rht-line">修出「✦ 逸品 (+1)／✧ 傳世 (+2)」即可晉升評級</span>`);
+      lines.push(
+        `<span class="rht-line">${L(
+          "修出「✦ 逸品 (+1)／✧ 傳世 (+2)」即可晉升評級",
+          "Craft ✦ Fine (+1) or ✧ Masterwork (+2) to rank up"
+        )}</span>`
+      );
     } else {
-      lines.push(`<span class="rht-line active-perk">✓ 偏高價成交率 +${haggle}%・打烊首回換貨免費</span>`);
+      lines.push(
+        `<span class="rht-line active-perk">${L(
+          `✓ 偏高價成交率 +${haggle}%・打烊首回換貨免費`,
+          `✓ High-Price Deal +${haggle}% · Free 1st Restock`
+        )}</span>`
+      );
       if (cur.tier >= 2) {
-        const spellTag = nightFirstSpellDiscountUsed ? "（今夜已用）" : "（今夜可用）";
-        lines.push(`<span class="rht-line active-perk">✓ 每夜首個法術耗魔 -1 ◆ ${spellTag}</span>`);
+        const spellTag = nightFirstSpellDiscountUsed
+          ? L("（今夜已用）", "(Used tonight)")
+          : L("（今夜可用）", "(Ready tonight)");
+        lines.push(
+          `<span class="rht-line active-perk">${L(
+            `✓ 每夜首個法術耗魔 -1 ◆ ${spellTag}`,
+            `✓ 1st Spell each night -1 ◆ ${spellTag}`
+          )}</span>`
+        );
       }
       if (cur.tier >= 3) {
-        lines.push(`<span class="rht-line active-perk">✓ 店租 5 折協會補貼・每夜牌庫整理 2 次</span>`);
+        lines.push(
+          `<span class="rht-line active-perk">${L(
+            "✓ 店租 5 折協會補貼・每夜牌庫整理 2 次",
+            "✓ 50% Rent Subsidy · 2 Deck Refines/night"
+          )}</span>`
+        );
       }
     }
     const nextHtml = next
-      ? `<div class="rht-next">下一階 ${next.icon} ${next.shortLabel}（✦${next.minRenown}）：${next.perkBrief}</div>`
-      : `<div class="rht-next">✦ 已達最高評級！每多 1 匠譽再 +2% 偏高價成交率（上限 +20%）</div>`;
+      ? `<div class="rht-next">${L(
+          `下一階 ${next.icon} ${next.shortLabel}（✦${next.minRenown}）：${next.perkBrief}`,
+          `Next: ${next.icon} ${next.shortLabel} (✦${next.minRenown}) — ${next.perkBrief}`
+        )}</div>`
+      : `<div class="rht-next">${L(
+          "✦ 已達最高評級！每多 1 匠譽再 +2% 偏高價成交率（上限 +20%）",
+          "✦ Max Rank! Every +1 extra Renown adds +2% deal rate (cap +20%)"
+        )}</div>`;
     return `
       <div class="rht-head">
         <span class="rht-title">${cur.icon} ${cur.fullName}</span>
@@ -680,7 +749,7 @@
       </div>
       ${lines.join("")}
       ${nextHtml}
-      <div class="rht-foot">點擊檢視完整大陸魔法協會評級表</div>
+      <div class="rht-foot">${L("點擊檢視完整大陸魔法協會評級表", "Click to view full Association Rank table")}</div>
     `;
   }
 
@@ -691,9 +760,9 @@
     const tipHtml = buildRankTooltipHtml();
     if (renownHudPill) {
       renownHudPill.className = `renown-hud-pill tier-${cur.tier}`;
-      renownHudPill.textContent = next
-        ? `${cur.icon} ${cur.shortLabel} ‧ ✦${r}/${next.minRenown}`
-        : `${cur.icon} ${cur.shortLabel} ‧ ✦${r}`;
+      renownHudPill.innerHTML = next
+        ? `${cur.icon} <span class="rank-pill-name">${cur.shortLabel} ‧ </span>✦${r}/${next.minRenown}`
+        : `${cur.icon} <span class="rank-pill-name">${cur.shortLabel} ‧ </span>✦${r}`;
     }
     if (hudRankTooltip) hudRankTooltip.innerHTML = tipHtml;
     if (neRenownTotal) {
@@ -717,12 +786,17 @@
     if (rankModalTitle) rankModalTitle.textContent = `${cur.icon} ${cur.fullName}`;
     if (rankModalBadge) {
       rankModalBadge.textContent = next
-        ? `目前匠譽：✦ ${r} / ${next.minRenown}`
-        : `目前匠譽：✦ ${r}（最高評級・口碑 +${haggle}%）`;
+        ? L(`目前匠譽：✦ ${r} / ${next.minRenown}`, `Renown: ✦ ${r} / ${next.minRenown}`)
+        : L(
+            `目前匠譽：✦ ${r}（最高評級・口碑 +${haggle}%）`,
+            `Renown: ✦ ${r} (Max Rank · Deal +${haggle}%)`
+          );
     }
     if (rankModalSub) {
-      rankModalSub.textContent =
-        "銀幣用來購置工坊硬體，而修出「✦ 逸品 (+1)」或「✧ 傳世 (+2)」累積的匠譽，能讓你晉升大陸魔法協會評級、取得銀幣買不到的實戰特權。";
+      rankModalSub.textContent = L(
+        "銀幣用來購置工坊硬體，而修出「✦ 逸品 (+1)」或「✧ 傳世 (+2)」累積的匠譽，能讓你晉升大陸魔法協會評級、取得銀幣買不到的實戰特權。",
+        "Silver buys hardware expansions, while Renown from ✦ Fine (+1) and ✧ Masterwork (+2) pieces unlocks Continental Magic Association ranks and privileges coin cannot buy."
+      );
     }
     rankTierList.innerHTML = "";
     ASSOCIATION_RANKS.forEach((rk) => {
@@ -732,10 +806,10 @@
       card.className =
         "rank-tier-card" + (isCur ? " is-current" : isUnl ? " is-unlocked" : " is-locked");
       const statusText = isCur
-        ? `★ 目前階級（✦${rk.minRenown}+）`
+        ? L(`★ 目前階級（✦${rk.minRenown}+）`, `★ Current (✦${rk.minRenown}+)`)
         : isUnl
-          ? `✓ 已達成（✦${rk.minRenown}）`
-          : `🔒 需匠譽 ✦${rk.minRenown}`;
+          ? L(`✓ 已達成（✦${rk.minRenown}）`, `✓ Unlocked (✦${rk.minRenown})`)
+          : L(`🔒 需匠譽 ✦${rk.minRenown}`, `🔒 Needs ✦${rk.minRenown}`);
       const perksHtml = (rk.perkList || []).map((p) => `<li>${p}</li>`).join("");
       card.innerHTML = `
         <div class="rtc-head">
@@ -827,14 +901,17 @@
       flashRune("lightning");
       SoundEngine.playSfx("coin");
       showEpicBanner(
-        "FIRST GOLD COIN // 第一枚金幣達成",
-        "👑 奧伊薩斯特夜燈工坊首次攢滿 1 金幣（100 銀）！名匠之名正式響徹大道！",
+        L("FIRST GOLD COIN // 第一枚金幣達成", "FIRST GOLD COIN // MILESTONE"),
+        L(
+          "👑 奧伊薩斯特夜燈工坊首次攢滿 1 金幣（100 銀）！名匠之名正式響徹大道！",
+          "👑 Your Äußerst workshop earned its first 1 Gold (100 Silver)! Your name echoes down the grand avenue!"
+        ),
         "storm"
       );
       historyLog.push({
         type: "choice",
-        speaker: "👑 里程碑達成",
-        text: "工坊金庫首次累積滿 1 金幣（100 銀幣）！"
+        speaker: L("👑 里程碑達成", "👑 Milestone"),
+        text: L("工坊金庫首次累積滿 1 金幣（100 銀幣）！", "Workshop Vault reached 1 Gold (100 Silver) for the first time!")
       });
     }
   }
@@ -953,8 +1030,8 @@
     const actNum = prog + 1;
     btnChatGuest.textContent =
       phase === "reaction"
-        ? `🍵 沏茶攀談（${chr.name} ‧ 第 ${actNum}/${chr.acts.length} 幕）`
-        : `💬 順口攀談（${chr.name} ‧ 第 ${actNum}/${chr.acts.length} 幕）`;
+        ? L(`🍵 沏茶攀談（${chr.name} ‧ 第 ${actNum}/${chr.acts.length} 幕）`, `🍵 Tea Chat (${chr.name} · Act ${actNum}/${chr.acts.length})`)
+        : L(`💬 順口攀談（${chr.name} ‧ 第 ${actNum}/${chr.acts.length} 幕）`, `💬 Small Talk (${chr.name} · Act ${actNum}/${chr.acts.length})`);
     btnChatGuest.classList.remove("hidden");
   }
 
@@ -980,8 +1057,8 @@
     if (after !== before) {
       historyLog.push({
         type: "choice",
-        speaker: delta < 0 ? "門前夜燈動搖" : "門前夜燈重燃",
-        text: `${reason}（目前夜燈：${after} / ${max}）`
+        speaker: delta < 0 ? L("門前夜燈動搖", "Lantern Extinguished") : L("門前夜燈重燃", "Lantern Relit"),
+        text: L(`${reason}（目前夜燈：${after} / ${max}）`, `${reason} (Lanterns: ${after}/${max})`)
       });
     }
     return after;
@@ -1002,7 +1079,7 @@
   function formatManaPips(cur, max) {
     const safeMax = Math.max(1, max);
     const filled = Math.max(0, Math.min(safeMax, cur));
-    return `魔力 ${"◆".repeat(filled)}${"◇".repeat(safeMax - filled)} ${filled}/${safeMax}`;
+    return `${L("魔力", "Mana")} ${"◆".repeat(filled)}${"◇".repeat(safeMax - filled)} ${filled}/${safeMax}`;
   }
 
   function clearManaDeltaTag() {
@@ -1055,13 +1132,13 @@
     const overflow = Math.max(0, target - richterMaxMana);
     richterMana = clamped;
 
-    const tag = sourceTag || "回魔";
+    const tag = sourceTag || L("回魔", "Mana");
     if (gained > 0 && overflow > 0) {
-      flashManaDelta(`+${gained} ◆ ${tag}(溢${overflow})`, "gain");
+      flashManaDelta(L(`+${gained} ◆ ${tag}(溢${overflow})`, `+${gained} ◆ ${tag} (+${overflow} over)`), "gain");
     } else if (gained > 0) {
       flashManaDelta(`+${gained} ◆ ${tag}`, "gain");
     } else {
-      flashManaDelta(`滿魔 溢${overflow}◆(${tag})`, "overflow");
+      flashManaDelta(L(`滿魔 溢${overflow}◆(${tag})`, `Full (+${overflow}◆ ${tag})`), "overflow");
     }
 
     refreshHud();
@@ -1071,19 +1148,29 @@
     if (showToastOnGain) {
       const label = toastPrefix || tag;
       if (gained > 0 && overflow > 0) {
-        showToast(`✦ ${label}：回魔 +${gained} ◆（溢出 ${overflow} ◆ 流失）`, "synergy");
+        showToast(
+          L(`✦ ${label}：回魔 +${gained} ◆（溢出 ${overflow} ◆ 流失）`, `✦ ${label}: Mana +${gained} ◆ (${overflow} ◆ overflow)`),
+          "synergy"
+        );
       } else if (gained > 0) {
-        showToast(`✦ ${label}：回魔 +${gained} ◆（${richterMana}/${richterMaxMana}）`, "synergy");
+        showToast(
+          L(`✦ ${label}：回魔 +${gained} ◆（${richterMana}/${richterMaxMana}）`, `✦ ${label}: Mana +${gained} ◆ (${richterMana}/${richterMaxMana})`),
+          "synergy"
+        );
       } else {
-        showToast(`✦ ${label}：魔力已滿（${richterMana}/${richterMaxMana}），溢出 ${overflow} ◆ 流失`, "");
+        showToast(
+          L(`✦ ${label}：魔力已滿（${richterMana}/${richterMaxMana}），溢出 ${overflow} ◆ 流失`, `✦ ${label}: Mana full (${richterMana}/${richterMaxMana})`),
+          ""
+        );
       }
     }
     return { gained, overflow };
   }
 
-  function recordMasterpiece({ itemName, guestName, tierId, origin, purity }) {
+  function recordMasterpiece({ itemName, guestName, tierId, origin, originKey, customerId, purity }) {
     if (!Array.isArray(gameState.masterpieces)) gameState.masterpieces = [];
-    const tools = gameState.equippedUpgrades
+    const toolIds = [...gameState.equippedUpgrades];
+    const tools = toolIds
       .map((id) => {
         const u = getUpgradeById(id);
         return u ? u.name : "";
@@ -1092,10 +1179,13 @@
     gameState.masterpieces.unshift({
       itemName,
       guestName,
+      customerId: customerId || (activeCustomer && activeCustomer.id) || "",
       night: gameState.night,
       tierId,
       origin,
+      originKey: originKey || "",
       purity,
+      toolIds,
       tools
     });
     if (gameState.masterpieces.length > 30) {
@@ -1324,12 +1414,18 @@
     const ambIds = ["rain", "storm", "snow", "fog"];
     const ambId = ambIds[(nightNum - 1) % ambIds.length];
     return {
-      title: `第 ${nightNum} 夜｜傳奇工坊無盡營業`,
-      subtitle: `★★★★ 無盡營業（目標 ${formatMoney(quota)}・店租 ${formatMoney(upkeep)}・朝第一枚金幣邁進）`,
+      title: L(`第 ${nightNum} 夜｜傳奇工坊無盡營業`, `Night ${nightNum} | Endless Legend Shift`),
+      subtitle: L(
+        `★★★★ 無盡營業（目標 ${formatMoney(quota)}・店租 ${formatMoney(upkeep)}・朝第一枚金幣邁進）`,
+        `★★★★ Endless Mode (Goal ${formatMoney(quota)} · Rent ${formatMoney(upkeep)} · Road to 1 Gold)`
+      ),
       ambiance: ambId,
       quota,
       upkeep,
-      openingLine: `奧伊薩斯特的寒夜依舊漫長。今晚目標 ${formatMoney(quota)}（打烊店租 ${formatMoney(upkeep)}）——穩紮穩打朝傳說的第一枚金幣前進吧！`,
+      openingLine: L(
+        `奧伊薩斯特的寒夜依舊漫長。今晚目標 ${formatMoney(quota)}（打烊店租 ${formatMoney(upkeep)}）——穩紮穩打朝傳說的第一枚金幣前進吧！`,
+        `The chill nights of Äußerst stretch on. Tonight's goal is ${formatMoney(quota)} (closing rent ${formatMoney(upkeep)})—keep steady toward your first Gold coin!`
+      ),
       orders
     };
   }
@@ -1399,9 +1495,12 @@
       const lanterns = typeof saved.lanterns === "number" ? Math.min(maxL, saved.lanterns) : maxL;
       const mpCount = (saved.masterpieces || []).length;
       const endCount = (saved.unlockedEndings || []).length;
-      const mpNote = mpCount > 0 ? ` ｜ 名作 ${mpCount} 件` : "";
-      const endNote = endCount > 0 ? ` ｜ 結局 ${endCount}/${WORKSHOP_ENDINGS.length || 6}` : "";
-      titleSaveSummary.textContent = `存檔進度：第 ${saved.night} 夜 ｜ 夜燈 ${lanterns}/${maxL} ｜ 金庫 ${formatVaultDisplay(saved.vault)} ｜ 匠譽 ✦${saved.renown || 0} ｜ 器具 ${saved.ownedUpgrades.length}/${UPGRADES.length}${mpNote}${endNote}`;
+      const mpNote = mpCount > 0 ? L(` ｜ 名作 ${mpCount} 件`, ` | Masterworks ${mpCount}`) : "";
+      const endNote = endCount > 0 ? L(` ｜ 結局 ${endCount}/${WORKSHOP_ENDINGS.length || 6}`, ` | Endings ${endCount}/${WORKSHOP_ENDINGS.length || 6}`) : "";
+      titleSaveSummary.textContent = L(
+        `存檔進度：第 ${saved.night} 夜 ｜ 夜燈 ${lanterns}/${maxL} ｜ 金庫 ${formatVaultDisplay(saved.vault)} ｜ 匠譽 ✦${saved.renown || 0} ｜ 器具 ${saved.ownedUpgrades.length}/${UPGRADES.length}${mpNote}${endNote}`,
+        `Saved: Night ${saved.night} | Lanterns ${lanterns}/${maxL} | Vault ${formatVaultDisplay(saved.vault)} | Renown ✦${saved.renown || 0} | Tools ${saved.ownedUpgrades.length}/${UPGRADES.length}${mpNote}${endNote}`
+      );
       titleSaveSummary.classList.remove("hidden");
       btnContinueSound.classList.remove("hidden");
       btnResetSave.classList.remove("hidden");
@@ -1553,8 +1652,10 @@
         this.masterGain.gain.linearRampToValueAtTime(enabled ? 0.85 : 0, now + 0.15);
       }
       this.applyBgmState({ fast: true });
-      btnSound.textContent = enabled ? "音效：開" : "音效：關";
-      btnSound.title = enabled ? "背景音樂與工坊音效已開啟（按 M 或點擊切換）" : "背景音樂與工坊音效已靜音（按 M 或點擊切換）";
+      btnSound.textContent = enabled ? L("音效：開", "SFX: On") : L("音效：關", "SFX: Off");
+      btnSound.title = enabled
+        ? L("背景音樂與工坊音效已開啟（按 M 或點擊切換）", "Music & SFX On (press M or click to toggle)")
+        : L("背景音樂與工坊音效已靜音（按 M 或點擊切換）", "Music & SFX Muted (press M or click to toggle)");
       btnSound.classList.toggle("active", enabled);
     },
 
@@ -1988,7 +2089,10 @@
     const total = Math.max(1, nightQueue.length);
     const cur = Math.min(total, customerIdx + 1);
     const quota = currentNightCfg ? currentNightCfg.quota : 150;
-    nightLabel.textContent = `第 ${gameState.night} 夜 ‧ 客人 ${cur} / ${total}`;
+    nightLabel.textContent = L(
+      `第 ${gameState.night} 夜 ‧ 客人 ${cur} / ${total}`,
+      `Night ${gameState.night} · Order ${cur}/${total}`
+    );
     quotaLabel.textContent = `${formatMoneyShort(nightNet)} / ${formatMoneyShort(quota)}`;
     const pct = Math.max(0, Math.min(100, Math.round((nightNet / Math.max(1, quota)) * 100)));
     quotaFill.style.width = `${pct}%`;
@@ -2002,8 +2106,14 @@
       lanternHudPill.classList.toggle("danger", curLanterns <= 1);
       lanternHudPill.title =
         curLanterns <= 1
-          ? "⚠️ 門前夜燈僅剩最後 1 盞（本輪永不免費重燃）！再爆杖、逾時、黑心棄單、未達標或負債打烊將直接停業！"
-          : `門前夜燈（${curLanterns} / ${maxL}）：本輪永不免費重燃；全數熄滅即停業重來`;
+          ? L(
+              "⚠️ 門前夜燈僅剩最後 1 盞（本輪永不免費重燃）！再爆杖、逾時、黑心棄單、未達標或負債打烊將直接停業！",
+              "⚠️ Only 1 street lantern left (never relit free)! Another shatter, timeout, walkout, missed goal, or debt closes the shop!"
+            )
+          : L(
+              `門前夜燈（${curLanterns} / ${maxL}）：本輪永不免費重燃；全數熄滅即停業重來`,
+              `Street Lanterns (${curLanterns}/${maxL}): never relit free; losing all closes the workshop`
+            );
     }
     refreshRankUi();
     manaHudPill.textContent = formatManaPips(richterMana, richterMaxMana);
@@ -2055,8 +2165,8 @@
     const o = opts || {};
     if (incidentTimer) clearTimeout(incidentTimer);
     incidentCard.className = "incident-card" + (o.variant ? ` variant-${o.variant}` : "");
-    if (incEyebrow) incEyebrow.textContent = o.eyebrow || "INCIDENT // 工坊事故";
-    if (incTitle) incTitle.textContent = o.title || "委託失敗";
+    if (incEyebrow) incEyebrow.textContent = o.eyebrow || L("INCIDENT // 工坊事故", "INCIDENT // BENCH FAILURE");
+    if (incTitle) incTitle.textContent = o.title || L("委託失敗", "Order Failed");
     if (incSub) incSub.textContent = o.sub || "";
 
     const lostLantern = typeof o.lanternBefore === "number" && typeof o.lanternAfter === "number" && o.lanternAfter < o.lanternBefore;
@@ -2077,8 +2187,14 @@
         }
         incLanternNote.textContent =
           o.lanternAfter <= 0
-            ? `🏮 門前夜燈 ${o.lanternBefore} → 0（最後一盞夜燈熄滅……）`
-            : `🏮 門前夜燈 ${o.lanternBefore} → ${o.lanternAfter}（僅餘最後一盞孤燈）`;
+            ? L(
+                `🏮 門前夜燈 ${o.lanternBefore} → 0（最後一盞夜燈熄滅……）`,
+                `🏮 Street Lanterns ${o.lanternBefore} → 0 (The final lantern goes dark...)`
+              )
+            : L(
+                `🏮 門前夜燈 ${o.lanternBefore} → ${o.lanternAfter}（僅餘最後一盞孤燈）`,
+                `🏮 Street Lanterns ${o.lanternBefore} → ${o.lanternAfter} (Only one lone lantern remains)`
+              );
         incLanternWrap.classList.remove("hidden");
       } else {
         incLanternWrap.classList.add("hidden");
@@ -2181,14 +2297,15 @@
 
   function showDialogueLine(speaker, text) {
     if (typeTimer) clearInterval(typeTimer);
-    speakerTag.textContent = speaker || "旁白";
+    const spk = speaker || L("旁白", "Narrator");
+    speakerTag.textContent = spk;
     fullText = text || "";
     charPos = 0;
     isTyping = true;
     dialogueText.textContent = "";
     nextIndicator.classList.remove("visible");
 
-    historyLog.push({ type: "dialogue", speaker: speaker || "旁白", text: fullText });
+    historyLog.push({ type: "dialogue", speaker: spk, text: fullText });
 
     typeTimer = setInterval(() => {
       charPos += 2;
@@ -2302,7 +2419,10 @@
       btnWbDrawPile.classList.add("reshuffled");
     }
     if (phase === "workbench") {
-      showToast(`↻ 抽牌堆用盡，重洗 ${countMoved} 張棄牌回抽牌堆`, "");
+      showToast(
+        L(`↻ 抽牌堆用盡，重洗 ${countMoved} 張棄牌回抽牌堆`, `↻ Draw pile empty — reshuffled ${countMoved} cards`),
+        ""
+      );
     }
   }
 
@@ -2360,12 +2480,14 @@
       let refluxNote = "";
       if (curIdx >= 1 && !engraverManaAwarded && hasEquipped("engraver")) {
         engraverManaAwarded = true;
-        const mRes = gainRichterMana(1, "銘文組回魔", {
+        const mRes = gainRichterMana(1, L("銘文組回魔", "Engraver"), {
           showToastOnGain: true,
-          toastPrefix: "協會特許銘文組"
+          toastPrefix: L("協會特許銘文組", "Chartered Engraver")
         });
         refluxNote =
-          mRes.gained > 0 ? `｜✨銘文回魔 +${mRes.gained} ◆` : "｜✨魔力已滿";
+          mRes.gained > 0
+            ? L(`｜✨銘文回魔 +${mRes.gained} ◆`, ` | ✨Engraver +${mRes.gained} ◆`)
+            : L("｜✨魔力已滿", " | ✨Mana Full");
       }
       if (!silentBanner) {
         if (tier.id === "legendary") {
@@ -2374,16 +2496,18 @@
           SoundEngine.playSfx("thunder");
           triggerShake();
           showEpicBanner(
-            orderSerendipityLegend ? "SERENDIPITY // 靈光一閃・機緣傳世" : "AÜSSERST MIRACLE // 極致鍛鍊・傳世誕生",
-            `✧ 傳世奇蹟誕生！（匠譽 +2）${refluxNote}`,
+            orderSerendipityLegend
+              ? L("SERENDIPITY // 靈光一閃・機緣傳世", "SERENDIPITY // MASTERWORK SPARK")
+              : L("ÄUSSERST MIRACLE // 極致鍛鍊・傳世誕生", "ÄUSSERST MIRACLE // TRUE MASTERWORK"),
+            L(`✧ 傳世奇蹟誕生！（匠譽 +2）${refluxNote}`, `✧ Masterwork Born! (Renown +2)${refluxNote}`),
             "storm"
           );
         } else if (tier.id === "masterwork") {
           flashRune("icefire");
           SoundEngine.playSfx("rune");
           showEpicBanner(
-            "MASTERWORK // 鍛鍊成器・逸品誕生",
-            `✦ 逸品達成！（匠譽 +1・工資 ×1.25）${refluxNote}`,
+            L("MASTERWORK // 鍛鍊成器・逸品誕生", "FINE CRAFT // ARTISAN GRADE"),
+            L(`✦ 逸品達成！（匠譽 +1・工資 ×1.25）${refluxNote}`, `✦ Fine Craft! (Renown +1 · Fee ×1.25)${refluxNote}`),
             "storm"
           );
         }
@@ -2401,8 +2525,14 @@
       itemPressure = Math.min(maxPressure - 15, 75);
       SoundEngine.playSfx("bell");
       flashRune();
-      setWorkbenchAlert("🕯️ 蜂蠟暖燈座護持：及時收手穩住爆裂徵兆，魔壓回落至 75（本單限 1 次）！", "synergy");
-      showToast("🕯️ 暖燈護持！免爆回落至 75 魔壓", "synergy");
+      setWorkbenchAlert(
+        L(
+          "🕯️ 蜂蠟暖燈座護持：及時收手穩住爆裂徵兆，魔壓回落至 75（本單限 1 次）！",
+          "🕯️ Beeswax Bench Lamp saved the core! Pressure steadied back to 75 (once per order)."
+        ),
+        "synergy"
+      );
+      showToast(L("🕯️ 暖燈護持！免爆回落至 75 魔壓", "🕯️ Lamp Shield! Pressure reset to 75"), "synergy");
       return false;
     }
     handleItemBroken();
@@ -2433,17 +2563,29 @@
     gameState.runBrokenCount = (gameState.runBrokenCount || 0) + 1;
     gameState.runClosureReason = {
       type: "shatter",
-      detail: `因「${brokenItem.itemName}」魔核過載爆裂損毀（重賠 ${formatMoneyShort(indemnity)}）`,
+      detail: L(
+        `因「${brokenItem.itemName}」魔核過載爆裂損毀（重賠 ${formatMoneyShort(indemnity)}）`,
+        `"${brokenItem.itemName}" overloaded and shattered (Indemnity -${formatMoneyShort(indemnity)})`
+      ),
       night: gameState.night
     };
 
     const lanternBefore = typeof gameState.lanterns === "number" ? gameState.lanterns : (CONFIG.maxLanterns || 2);
-    const remLanterns = changeLanterns(-1, `魔壓爆裂損毀「${brokenItem.itemName}」`);
+    const remLanterns = changeLanterns(
+      -1,
+      L(`魔壓爆裂損毀「${brokenItem.itemName}」`, `Core shatter destroyed "${brokenItem.itemName}"`)
+    );
     saveState();
     refreshHud();
     renderWorkbenchMetersAndBlueprint();
     if (wbSvgMount) wbSvgMount.classList.add("in-shatter");
-    setWorkbenchAlert(`💥 魔壓突破 ${maxPressure} 上限！魔導具當場爆裂損毀！`, "danger");
+    setWorkbenchAlert(
+      L(
+        `💥 魔壓突破 ${maxPressure} 上限！魔導具當場爆裂損毀！`,
+        `💥 Pressure burst past ${maxPressure}! The magic tool shattered on the bench!`
+      ),
+      "danger"
+    );
 
     SoundEngine.setBgmMood(remLanterns <= 0 || gameState.night === 4 ? "ambient" : "daily");
     SoundEngine.playSfx("shatter");
@@ -2451,20 +2593,26 @@
     triggerFailureVignette("shatter");
     triggerShake();
 
-    const debtNote = gameState.vault < 0 ? `｜⚠️ 欠款 ${formatMoneyShort(Math.abs(gameState.vault))}` : "";
+    const debtNote =
+      gameState.vault < 0
+        ? L(`｜⚠️ 欠款 ${formatMoneyShort(Math.abs(gameState.vault))}`, ` | ⚠️ Debt ${formatMoneyShort(Math.abs(gameState.vault))}`)
+        : "";
     showIncidentOverlay({
       variant: "shatter",
-      eyebrow: "INCIDENT // 魔核過載爆裂",
-      title: `💥「${brokenItem.itemName}」當場爆裂損毀`,
-      sub: `重賠 ${formatMoneyShort(indemnity)}${debtNote}`,
+      eyebrow: L("INCIDENT // 魔核過載爆裂", "INCIDENT // CORE OVERLOAD SHATTER"),
+      title: L(`💥「${brokenItem.itemName}」當場爆裂損毀`, `💥 "${brokenItem.itemName}" Shattered`),
+      sub: L(`重賠 ${formatMoneyShort(indemnity)}${debtNote}`, `Indemnity -${formatMoneyShort(indemnity)}${debtNote}`),
       lanternBefore,
       lanternAfter: remLanterns
     });
 
     historyLog.push({
       type: "choice",
-      speaker: `修繕爆裂｜${brokenItem.guestName}`,
-      text: `${brokenItem.itemName} 魔壓突破上限損毀（賠償 ${Math.round(indRate * 100)}%，淨損 ${formatSignedMoney(net)}，金庫 ${formatVaultDisplay(gameState.vault)}，夜燈剩 ${remLanterns}）`
+      speaker: L(`修繕爆裂｜${brokenItem.guestName}`, `Shatter | ${brokenItem.guestName}`),
+      text: L(
+        `${brokenItem.itemName} 魔壓突破上限損毀（賠償 ${Math.round(indRate * 100)}%，淨損 ${formatSignedMoney(net)}，金庫 ${formatVaultDisplay(gameState.vault)}，夜燈剩 ${remLanterns}）`,
+        `${brokenItem.itemName} shattered from overload (${Math.round(indRate * 100)}% indemnity, ${formatSignedMoney(net)}, Vault ${formatVaultDisplay(gameState.vault)}, Lanterns ${remLanterns})`
+      )
     });
 
     pendingRichterFailLine = remLanterns > 0 ? getRichterFailMurmur("broken", remLanterns) : null;
@@ -2496,36 +2644,54 @@
     gameState.runBrokenCount = (gameState.runBrokenCount || 0) + 1;
     gameState.runClosureReason = {
       type: "timeout",
-      detail: `因「${timedOutItem.itemName}」工期逾時未能完修遭退單（誤工賠 ${formatMoneyShort(breachFee)}）`,
+      detail: L(
+        `因「${timedOutItem.itemName}」工期逾時未能完修遭退單（誤工賠 ${formatMoneyShort(breachFee)}）`,
+        `Missed deadline on "${timedOutItem.itemName}" (Breach fee -${formatMoneyShort(breachFee)})`
+      ),
       night: gameState.night
     };
 
     const lanternBefore = typeof gameState.lanterns === "number" ? gameState.lanterns : (CONFIG.maxLanterns || 2);
-    const remLanterns = changeLanterns(-1, `工期逾時未能完修「${timedOutItem.itemName}」`);
+    const remLanterns = changeLanterns(
+      -1,
+      L(`工期逾時未能完修「${timedOutItem.itemName}」`, `Missed deadline on "${timedOutItem.itemName}"`)
+    );
     saveState();
     refreshHud();
     if (wbSvgMount) wbSvgMount.classList.add("in-timeout");
-    setWorkbenchAlert(`⌛ 已達 ${maxTurns} 回合工期上限仍未完修，遭客人強制退單！`, "danger");
+    setWorkbenchAlert(
+      L(
+        `⌛ 已達 ${maxTurns} 回合工期上限仍未完修，遭客人強制退單！`,
+        `⌛ Reached the ${maxTurns}-turn deadline unfinished — client canceled the contract!`
+      ),
+      "danger"
+    );
 
     SoundEngine.setBgmMood(remLanterns <= 0 || gameState.night === 4 ? "ambient" : "daily");
     SoundEngine.playSfx("extinguish");
     triggerFailureVignette("timeout");
     triggerShake();
 
-    const debtNote = gameState.vault < 0 ? `｜⚠️ 欠款 ${formatMoneyShort(Math.abs(gameState.vault))}` : "";
+    const debtNote =
+      gameState.vault < 0
+        ? L(`｜⚠️ 欠款 ${formatMoneyShort(Math.abs(gameState.vault))}`, ` | ⚠️ Debt ${formatMoneyShort(Math.abs(gameState.vault))}`)
+        : "";
     showIncidentOverlay({
       variant: "timeout",
-      eyebrow: "TIMEOUT // 工期逾時失約",
-      title: `⌛「${timedOutItem.itemName}」未能按時履約`,
-      sub: `誤工賠償 ${formatMoneyShort(breachFee)}${debtNote}`,
+      eyebrow: L("TIMEOUT // 工期逾時失約", "TIMEOUT // DEADLINE MISSED"),
+      title: L(`⌛「${timedOutItem.itemName}」未能按時履約`, `⌛ "${timedOutItem.itemName}" Unfinished`),
+      sub: L(`誤工賠償 ${formatMoneyShort(breachFee)}${debtNote}`, `Breach Fee -${formatMoneyShort(breachFee)}${debtNote}`),
       lanternBefore,
       lanternAfter: remLanterns
     });
 
     historyLog.push({
       type: "choice",
-      speaker: `逾時退單｜${timedOutItem.guestName}`,
-      text: `${timedOutItem.itemName} 未能在 ${maxTurns} 回合工期內完修遭退單（誤工賠 35%，淨損 ${formatSignedMoney(net)}，金庫 ${formatVaultDisplay(gameState.vault)}，夜燈剩 ${remLanterns}）`
+      speaker: L(`逾時退單｜${timedOutItem.guestName}`, `Timeout | ${timedOutItem.guestName}`),
+      text: L(
+        `${timedOutItem.itemName} 未能在 ${maxTurns} 回合工期內完修遭退單（誤工賠 35%，淨損 ${formatSignedMoney(net)}，金庫 ${formatVaultDisplay(gameState.vault)}，夜燈剩 ${remLanterns}）`,
+        `${timedOutItem.itemName} missed the ${maxTurns}-turn deadline (35% breach fee, ${formatSignedMoney(net)}, Vault ${formatVaultDisplay(gameState.vault)}, Lanterns ${remLanterns})`
+      )
     });
 
     pendingRichterFailLine = remLanterns > 0 ? getRichterFailMurmur("timeout", remLanterns) : null;
@@ -2540,7 +2706,10 @@
       applyPortraits("richter_dim", timedOutItem.guestKey);
       showDialogueLine(
         timedOutItem.guestName,
-        "「太慢了，利希塔……天都快亮了卻連基本結構都沒修好，誤工賠償我就直接扣下了！」"
+        L(
+          "「太慢了，利希塔……天都快亮了卻連基本結構都沒修好，誤工賠償我就直接扣下了！」",
+          "\"Too slow, Richter... Dawn's nearly here and even the core structure isn't mended. I'm docking the breach fee!\""
+        )
       );
       updateChatButtonVisibility();
     }, 820);
@@ -2569,7 +2738,7 @@
 
     let mood = "happy";
     let emoji = "😊";
-    let msg = "這價錢很公道！";
+    let msg = L("這價錢很公道！", "Fair quote!");
     let dealChance = 100;
     const happyCutoff = hasEquipped("tea")
       ? effMax
@@ -2591,19 +2760,22 @@
     if (over > gambleBand) {
       mood = "angry";
       emoji = "😠";
-      msg = "太黑心了，鐵定翻臉走人！";
+      msg = L("太黑心了，鐵定翻臉走人！", "Outrageous — guaranteed walkout!");
       dealChance = 0;
     } else if (over > tenseBand) {
       mood = "gamble";
       emoji = "😰";
       dealChance = Math.max(10, Math.min(92, PROB.haggleGambleRate + haggleBoostTotal));
-      msg = "開價偏高！成交要看運氣。";
+      msg = L("開價偏高！成交要看運氣。", "Steep quote! Risky gamble.");
     } else if (over > 0) {
       mood = "tense";
       emoji = "😐";
       const cap = bargainUsed ? 96 : 100;
       dealChance = Math.max(15, Math.min(cap, PROB.haggleTenseRate + haggleBoostTotal));
-      msg = dealChance === 100 ? "手藝與誠意打動客人，爽快成交！" : "有點貴……有風險嫌貴棄單。";
+      msg =
+        dealChance === 100
+          ? L("手藝與誠意打動客人，爽快成交！", "Craft & trust won them over!")
+          : L("有點貴……有風險嫌貴棄單。", "A bit pricey — slight walkout risk.");
     }
 
     // 乾淨白話算式：報價 + 成色心意 (+ 算盤 / 舊識 / 夜約 / 特約) = 淨利
@@ -2647,53 +2819,57 @@
 
     if (card.ventPressureToRepairPct) {
       const rep = Math.round(itemPressure * card.ventPressureToRepairPct * rMult);
-      parts.push(`清空魔壓 → 修 +${rep}`);
+      parts.push(L(`清空魔壓 → 修 +${rep}`, `Vent All → Rep +${rep}`));
     } else if (card.repair) {
       if (card.repair > 0) {
         const rep = Math.round(card.repair * rMult);
-        parts.push(`修 +${rep}${rMult > 1 ? "▲" : ""}`);
+        parts.push(`${L("修", "Rep")} +${rep}${rMult > 1 ? "▲" : ""}`);
       } else {
-        parts.push(`修 ${card.repair}`);
+        parts.push(`${L("修", "Rep")} ${card.repair}`);
       }
     }
     if (card.purityToRepairPct) {
       const projectedPurity = Math.min(getMaxPurity(), itemPurity + Math.round((card.purity || 0) * pMult));
       const rep = Math.round(projectedPurity * card.purityToRepairPct * rMult);
-      parts.push(`成色轉修 +${rep}`);
+      parts.push(L(`成色轉修 +${rep}`, `Qual→Rep +${rep}`));
     }
     if (card.pressure) {
       if (card.pressure > 0 && (pressureLockedThisTurn || isAnchorProtected())) {
-        parts.push("鎖壓(0)");
+        parts.push(L("鎖壓(0)", "Lock(0)"));
       } else {
-        parts.push(`壓 ${card.pressure > 0 ? `+${card.pressure}` : card.pressure}`);
+        parts.push(`${L("壓", "Pres")} ${card.pressure > 0 ? `+${card.pressure}` : card.pressure}`);
       }
     }
     if (card.purity) {
       if (card.purity > 0) {
         const pur = Math.round(card.purity * pMult);
-        parts.push(`成色 +${pur}${pMult > 1 ? "▲" : ""}`);
+        parts.push(`${L("成色", "Qual")} +${pur}${pMult > 1 ? "▲" : ""}`);
       } else {
-        parts.push(`成色 ${card.purity}`);
+        parts.push(`${L("成色", "Qual")} ${card.purity}`);
       }
     }
     if (card.purityPerPlayed) {
       const extra = Math.round(card.purityPerPlayed * cardsPlayedThisTurn * pMult);
-      parts.push(`連牌成色 +${extra}`);
+      parts.push(L(`連牌成色 +${extra}`, `Chain +${extra}Q`));
     }
     if (card.forgeBonusPurity) {
       const bonus = Math.round(card.forgeBonusPurity * pMult);
-      parts.push(isInForgeZone() ? `高壓再 +${bonus}★` : `高壓區再+${card.forgeBonusPurity}`);
+      parts.push(
+        isInForgeZone()
+          ? L(`高壓再 +${bonus}★`, `Hi-Pres +${bonus}★`)
+          : L(`高壓區再+${card.forgeBonusPurity}`, `Hi-Pres +${card.forgeBonusPurity}`)
+      );
     }
-    if (card.draw) parts.push(`抽 ${card.draw} 牌`);
+    if (card.draw) parts.push(L(`抽 ${card.draw} 牌`, `Draw ${card.draw}`));
     if (card.energyGain) parts.push(`+${card.energyGain}⚡`);
-    if (card.nextRepairMult) parts.push(`下修 ×${card.nextRepairMult}`);
-    if (card.lockPressureTurn) parts.push("本回鎖壓");
-    if (card.nullifyIntent) parts.push("抵消反動");
-    if (card.doubleNextCard) parts.push("下牌連發×2");
-    if (card.budgetBoostPct) parts.push(`預算 +${card.budgetBoostPct}%`);
+    if (card.nextRepairMult) parts.push(L(`下修 ×${card.nextRepairMult}`, `Next Rep ×${card.nextRepairMult}`));
+    if (card.lockPressureTurn) parts.push(L("本回鎖壓", "Lock Pres"));
+    if (card.nullifyIntent) parts.push(L("抵消反動", "No Backlash"));
+    if (card.doubleNextCard) parts.push(L("下牌連發×2", "Next Card ×2"));
+    if (card.budgetBoostPct) parts.push(L(`預算 +${card.budgetBoostPct}%`, `Budget +${card.budgetBoostPct}%`));
 
     const text = parts.join(" ‧ ");
-    return isDoubled && !card.doubleNextCard ? `【×2】${text}` : text;
+    return isDoubled && !card.doubleNextCard ? `[×2] ${text}` : text;
   }
 
   function renderWorkbenchSynergies() {
@@ -2701,38 +2877,70 @@
     const curRank = getAssociationRank();
     const rankHaggle = getRankHaggleBonus();
     if (rankHaggle > 0) {
-      parts.push(`<span class="buff-pill" title="${curRank.fullName}特權：全體客人偏高價成交率 +${rankHaggle}%">${curRank.icon} 口碑+${rankHaggle}%</span>`);
+      parts.push(
+        `<span class="buff-pill" title="${L(
+          `${curRank.fullName}特權：全體客人偏高價成交率 +${rankHaggle}%`,
+          `${curRank.fullName}: High-Price deal rate +${rankHaggle}%`
+        )}">${curRank.icon} ${L("口碑", "Deal")}+${rankHaggle}%</span>`
+      );
     }
     if (curRank.tier >= 2 && !nightFirstSpellDiscountUsed) {
-      parts.push(`<span class="buff-pill" title="二級匠師特權：本夜首次施展利希塔法術耗魔 -1 ◆">🥈 首法術-1◆</span>`);
+      parts.push(
+        `<span class="buff-pill" title="${L(
+          "二級匠師特權：本夜首次施展利希塔法術耗魔 -1 ◆",
+          "2nd-Class Perk: First Richter spell tonight costs -1 ◆"
+        )}">🥈 ${L("首法術-1◆", "1st Spell -1◆")}</span>`
+      );
     }
     if (hasEquipped("wax_lamp") && !waxLampShieldUsed) {
-      parts.push(`<span class="buff-pill" title="蜂蠟暖燈座：本單首次超壓免爆回落至 75">🕯️ 暖燈防爆×1</span>`);
+      parts.push(
+        `<span class="buff-pill" title="${L(
+          "蜂蠟暖燈座：本單首次超壓免爆回落至 75",
+          "Beeswax Lamp: Prevents 1st shatter this order (resets Pressure to 75)"
+        )}">🕯️ ${L("暖燈防爆×1", "Lamp Shield ×1")}</span>`
+      );
     }
     if (hasEquipped("oilstone")) {
-      parts.push(`<span class="buff-pill" title="北境細磨油石：高壓區成色加成升至 +50%">🪨 高壓+50%</span>`);
+      parts.push(
+        `<span class="buff-pill" title="${L(
+          "北境細磨油石：高壓區成色加成升至 +50%",
+          "Honing Stone: High-Pressure Quality bonus raised to +50%"
+        )}">🪨 ${L("高壓+50%", "Hi-Pres +50%")}</span>`
+      );
     }
     if (hasEquipped("brass_abacus")) {
-      parts.push(`<span class="buff-pill" title="商會黃銅算盤：每筆完修委託工資額外 +10%">🧮 工資+10%</span>`);
+      parts.push(
+        `<span class="buff-pill" title="${L(
+          "商會黃銅算盤：每筆完修委託工資額外 +10%",
+          "Brass Abacus: +10% repair pay on every completed order"
+        )}">🧮 ${L("工資+10%", "Pay +10%")}</span>`
+      );
     }
     if (hasEquipped("monocle")) {
-      parts.push(`<span class="buff-pill" title="精密鑑定單片鏡：高壓機緣傳世感應率翻倍">🔍 機緣×2</span>`);
+      parts.push(
+        `<span class="buff-pill" title="${L(
+          "精密鑑定單片鏡：高壓機緣傳世感應率翻倍",
+          "Loupe Monocle: Doubles High-Pressure Masterwork Spark chance"
+        )}">🔍 ${L("機緣×2", "Spark ×2")}</span>`
+      );
     }
-    if (doubleNextCard) parts.push(`<span class="buff-pill">🔥 下牌連發 ×2</span>`);
-    if (nextRepairMult > 1) parts.push(`<span class="buff-pill">🔍 下修 ×${nextRepairMult}</span>`);
+    if (doubleNextCard) parts.push(`<span class="buff-pill">🔥 ${L("下牌連發 ×2", "Next ×2")}</span>`);
+    if (nextRepairMult > 1) parts.push(`<span class="buff-pill">🔍 ${L(`下修 ×${nextRepairMult}`, `Next Rep ×${nextRepairMult}`)}</span>`);
     if (turnPurityBonus > 0 || stardustTurnMult) {
       const bonusPct = Math.round(((turnPurityBonus || 0) + (stardustTurnMult ? 0.5 : 0)) * 100);
-      parts.push(`<span class="buff-pill">✨ 本回成色 +${bonusPct}%</span>`);
+      parts.push(`<span class="buff-pill">✨ ${L(`本回成色 +${bonusPct}%`, `Qual +${bonusPct}%`)}</span>`);
     }
-    if (pressureLockedThisTurn) parts.push(`<span class="buff-pill">🗜️ 本回魔壓鎖定</span>`);
-    if (anchorTurnsLeft > 0) parts.push(`<span class="buff-pill">🪨 岩心免反動（剩 ${anchorTurnsLeft} 回）</span>`);
-    if (brandyActive) parts.push(`<span class="buff-pill">🥂 陳釀議價 +22%</span>`);
-    if (sealWaxActive) parts.push(`<span class="buff-pill">🕯️ 封蠟 +15%預算</span>`);
+    if (pressureLockedThisTurn) parts.push(`<span class="buff-pill">🗜️ ${L("本回魔壓鎖定", "Pres Locked")}</span>`);
+    if (anchorTurnsLeft > 0) parts.push(`<span class="buff-pill">🪨 ${L(`岩心免反動（剩 ${anchorTurnsLeft} 回）`, `Anchor (${anchorTurnsLeft}t)`)}</span>`);
+    if (brandyActive) parts.push(`<span class="buff-pill">🥂 ${L("陳釀議價 +22%", "Brandy +22%")}</span>`);
+    if (sealWaxActive) parts.push(`<span class="buff-pill">🕯️ ${L("封蠟 +15%預算", "Wax +15%")}</span>`);
     if (nightEventBuff && nightEventBuff.label) {
       parts.push(`<span class="buff-pill">🌟 ${nightEventBuff.label}</span>`);
     }
     if (activeCommissionMod) {
-      parts.push(`<span class="buff-pill" title="${activeCommissionMod.riskText} → ${activeCommissionMod.rewardText}">📋 特約：${activeCommissionMod.icon} ${activeCommissionMod.name}（${activeCommissionMod.rewardText}）</span>`);
+      parts.push(
+        `<span class="buff-pill" title="${activeCommissionMod.riskText} → ${activeCommissionMod.rewardText}">📋 ${L("特約：", "Special: ")}${activeCommissionMod.icon} ${activeCommissionMod.name} (${activeCommissionMod.rewardText})</span>`
+      );
     }
 
     if (parts.length === 0) {
@@ -2746,15 +2954,15 @@
   function renderWorkbenchMetersAndBlueprint() {
     const isLastTurn = turnNumber >= maxTurns;
     wbTurnBadge.textContent = isLastTurn
-      ? `⏳ 末回（${turnNumber} / ${maxTurns}）`
-      : `第 ${turnNumber} / ${maxTurns} 回合`;
+      ? L(`⏳ 末回（${turnNumber} / ${maxTurns}）`, `⏳ Final (${turnNumber}/${maxTurns})`)
+      : L(`第 ${turnNumber} / ${maxTurns} 回合`, `Turn ${turnNumber}/${maxTurns}`);
     wbTurnBadge.classList.toggle("last-turn", isLastTurn);
     if (btnWbDrawPile) {
-      btnWbDrawPile.textContent = `📚 抽牌 ${drawPile.length}`;
+      btnWbDrawPile.textContent = L(`📚 抽牌 ${drawPile.length}`, `📚 Draw ${drawPile.length}`);
       btnWbDrawPile.classList.toggle("is-empty", drawPile.length === 0);
     }
     if (btnWbDiscardPile) {
-      btnWbDiscardPile.textContent = `🗂️ 棄牌 ${discardPile.length}`;
+      btnWbDiscardPile.textContent = L(`🗂️ 棄牌 ${discardPile.length}`, `🗂️ Disc ${discardPile.length}`);
     }
 
     // Intent banner
@@ -2763,16 +2971,25 @@
       wbIntentBanner.className = "wb-intent-banner kind-overload";
       wbIntentText.textContent =
         itemRepair >= repairTarget
-          ? `⏳ 工期最後回合：可打完剩餘手牌後「💰 敲定收銀」交件！`
-          : `⏳ 工期最後回合：務必在本回合推滿修復進度，否則將逾時退單！`;
-      wbIntentBanner.title = "此為本筆委託最後回合，無法再延展工期！";
+          ? L(
+              `⏳ 工期最後回合：可打完剩餘手牌後「💰 敲定收銀」交件！`,
+              `⏳ Final Turn: Play remaining cards, then click "💰 Close Deal"!`
+            )
+          : L(
+              `⏳ 工期最後回合：務必在本回合推滿修復進度，否則將逾時退單！`,
+              `⏳ Final Turn: Fill the Repair bar this turn or suffer a timeout breach!`
+            );
+      wbIntentBanner.title = L("此為本筆委託最後回合，無法再延展工期！", "This is the final turn for this contract.");
     } else if (intentNullified || isAnchorProtected()) {
       wbIntentBanner.className = "wb-intent-banner nullified";
-      wbIntentText.textContent = `✅ 本回合反動已化解（原：${intent.icon} ${intent.name}）`;
-      wbIntentBanner.title = "本回合結束不會觸發魔導具反動！";
+      wbIntentText.textContent = L(
+        `✅ 本回合反動已化解（原：${intent.icon} ${intent.name}）`,
+        `✅ Backlash Nullified (was: ${intent.icon} ${intent.name})`
+      );
+      wbIntentBanner.title = L("本回合結束不會觸發魔導具反動！", "No item backlash will trigger at end of turn!");
     } else {
       wbIntentBanner.className = `wb-intent-banner kind-${intent.kind || "overload"}`;
-      wbIntentText.textContent = `${intent.icon} ${intent.name}：${intent.short}`;
+      wbIntentText.textContent = `${intent.icon} ${intent.name}: ${intent.short}`;
       wbIntentBanner.title = intent.desc;
     }
 
@@ -2787,8 +3004,8 @@
     const repPct = Math.min(100, Math.round((itemRepair / Math.max(1, repairTarget)) * 100));
     wbRepairVal.textContent =
       itemRepair >= repairTarget
-        ? `${repairTarget} / ${repairTarget}（已完修）`
-        : `${itemRepair} / ${repairTarget}（${repPct}%）`;
+        ? L(`${repairTarget} / ${repairTarget}（已完修）`, `${repairTarget}/${repairTarget} (Done)`)
+        : `${itemRepair}/${repairTarget} (${repPct}%)`;
     wbRepairFill.style.width = `${repPct}%`;
     wbRepairFill.classList.toggle("done", itemRepair >= repairTarget);
 
@@ -2811,23 +3028,29 @@
       wbForgeZoneTag.classList.toggle("active", inForge);
       wbForgeZoneTag.textContent = inForge
         ? serPct > 0
-          ? `★ 高壓區：成色+${fBonusPct}%・傳世機緣 ${serPct}%`
-          : `★ 高壓區：成色 +${fBonusPct}%`
-        : `${fMin}～${maxPressure - 1} 高壓成色+${fBonusPct}%`;
+          ? L(`★ 高壓區：成色+${fBonusPct}%・傳世機緣 ${serPct}%`, `★ Hi-Pres: Qual+${fBonusPct}% · Spark ${serPct}%`)
+          : L(`★ 高壓區：成色 +${fBonusPct}%`, `★ Hi-Pres: Qual +${fBonusPct}%`)
+        : L(`${fMin}～${maxPressure - 1} 高壓成色+${fBonusPct}%`, `${fMin}–${maxPressure - 1} Qual+${fBonusPct}%`);
     }
 
     // 3. Purity Meter + 3-Tier Quality (完修 / 逸品 80 / 傳世 140)
     const maxPur = getMaxPurity();
     const qTier = getQualityTier(itemPurity);
     const purPct = Math.min(100, Math.round((itemPurity / maxPur) * 100));
-    wbQualityTag.textContent = qTier.id === "standard" ? "完修（履約）" : `${qTier.label} ×${qTier.multiplier}`;
+    wbQualityTag.textContent =
+      qTier.id === "standard"
+        ? L("完修（履約）", "Standard")
+        : `${qTier.label} ×${qTier.multiplier}`;
     wbQualityTag.className = `quality-tier-tag tier-${qTier.id}`;
-    wbPurityVal.textContent = `${itemPurity} / ${maxPur}（逸品 80 / 傳世 ${maxPur}）`;
+    wbPurityVal.textContent = L(
+      `${itemPurity} / ${maxPur}（逸品 80 / 傳世 ${maxPur}）`,
+      `${itemPurity}/${maxPur} (Fine 80 / MW ${maxPur})`
+    );
     wbPurityFill.style.width = `${purPct}%`;
   }
 
   function renderWorkbenchHand() {
-    wbEnergyPill.textContent = `⚡ 精力 ${"◆".repeat(Math.min(6, turnEnergy))}${"◇".repeat(Math.max(0, maxTurnEnergy - turnEnergy))} ${turnEnergy}/${maxTurnEnergy}`;
+    wbEnergyPill.textContent = `${L("⚡ 精力", "⚡ AP")} ${"◆".repeat(Math.min(6, turnEnergy))}${"◇".repeat(Math.max(0, maxTurnEnergy - turnEnergy))} ${turnEnergy}/${maxTurnEnergy}`;
     wbEnergyPill.classList.toggle("empty", turnEnergy <= 0);
 
     const isLastTurn = turnNumber >= maxTurns;
@@ -2835,20 +3058,29 @@
     if (isLastTurn) {
       if (isRepaired) {
         btnEndTurn.disabled = true;
-        btnEndTurn.textContent = "⏳ 末回・請收銀";
+        btnEndTurn.textContent = L("⏳ 末回・請收銀", "⏳ Close Deal");
         btnEndTurn.classList.remove("timeout-btn", "pulse-suggest");
-        btnEndTurn.title = "已達最後回合且完成修復，請於下方點擊「敲定收銀」交件！";
+        btnEndTurn.title = L(
+          "已達最後回合且完成修復，請於下方點擊「敲定收銀」交件！",
+          "Final turn reached and repaired — click Close Deal below!"
+        );
       } else {
         btnEndTurn.disabled = false;
-        btnEndTurn.textContent = "⌛ 逾時放棄退單";
+        btnEndTurn.textContent = L("⌛ 逾時放棄退單", "⌛ Forfeit (Timeout)");
         btnEndTurn.classList.add("timeout-btn");
-        btnEndTurn.title = "無法於工期內修完：點擊將賠付誤工違約金並熄滅 1 盞夜燈。";
+        btnEndTurn.title = L(
+          "無法於工期內修完：點擊將賠付誤工違約金並熄滅 1 盞夜燈。",
+          "Cannot finish in time: click to forfeit, pay breach fee, and lose 1 lantern."
+        );
       }
     } else {
       btnEndTurn.disabled = false;
-      btnEndTurn.textContent = "結束回合 →";
+      btnEndTurn.textContent = L("結束回合 →", "End Turn →");
       btnEndTurn.classList.remove("timeout-btn");
-      btnEndTurn.title = "棄掉剩餘手牌、結算魔導具反動並進入下一回合";
+      btnEndTurn.title = L(
+        "棄掉剩餘手牌、結算魔導具反動並進入下一回合",
+        "Discard remaining hand, endure item backlash, and start next turn"
+      );
     }
 
     wbHandRow.innerHTML = "";
@@ -2856,8 +3088,15 @@
 
     if (handCards.length === 0) {
       wbHandRow.innerHTML = isLastTurn
-        ? `<div class="hand-empty-note">${isRepaired ? "末回手牌已出盡，請點擊下方「💰 敲定收銀」交付成品！" : "末回手牌已出盡且尚未完修（可施展法術／秘藥補救，或點擊右上角逾時退單）"}</div>`
-        : `<div class="hand-empty-note">本回合手牌已出盡，請點擊右上角「結束回合 →」抽取新牌（或施展法術／秘藥過牌）</div>`;
+        ? `<div class="hand-empty-note">${
+            isRepaired
+              ? L("末回手牌已出盡，請點擊下方「💰 敲定收銀」交付成品！", "No cards left on the final turn — click '💰 Close Deal' below!")
+              : L("末回手牌已出盡且尚未完修（可施展法術／秘藥補救，或點擊右上角逾時退單）", "No cards left and unfinished — use a spell/elixir or click Forfeit above.")
+          }</div>`
+        : `<div class="hand-empty-note">${L(
+            "本回合手牌已出盡，請點擊右上角「結束回合 →」抽取新牌（或施展法術／秘藥過牌）",
+            "Hand empty — click 'End Turn →' to draw a fresh hand (or use spells/elixirs)."
+          )}</div>`;
       btnEndTurn.classList.toggle("pulse-suggest", !isLastTurn || !isRepaired);
       return;
     }
@@ -2887,14 +3126,25 @@
         (entry.frozen ? " is-frozen" : "") +
         (isBoosted && canPlay ? " is-boosted" : "");
       btn.disabled = !canPlay;
-      btn.title = `${card.icon} ${card.name}（${catMeta.icon} ${catMeta.label}）\n${card.desc}${entry.frozen ? "\n❄️ 受寒霜凍結：本回合耗能 +1" : ""}`;
+      btn.title = `${card.icon} ${card.name} (${catMeta.icon} ${catMeta.label})\n${card.desc}${
+        entry.frozen ? L("\n❄️ 受寒霜凍結：本回合耗能 +1", "\n❄️ Frozen by Hoarfrost: +1⚡ cost this turn") : ""
+      }`;
 
       const energyCls = entry.frozen ? "frozen" : effEnergy === 0 ? "free" : "";
       const energyLabel = entry.frozen ? `❄️ ${effEnergy}⚡` : `${effEnergy}⚡`;
       const liveDesc = describeCardLive(card, entry);
       const srcCls = card.fromEquip ? "equip" : card.forged ? "forged" : "";
-      const srcNote = card.fromEquip ? "✦ 器具牌" : card.forged ? "⚒️ 精煉+" : "基礎工法";
-      const boostHint = isBoosted && canPlay ? (doubleNextCard ? "🔥 連發×2" : `🔍 修復×${nextRepairMult}`) : "";
+      const srcNote = card.fromEquip
+        ? L("✦ 器具牌", "✦ Tool Card")
+        : card.forged
+          ? L("⚒️ 精煉+", "⚒️ Forged+")
+          : L("基礎工法", "Base");
+      const boostHint =
+        isBoosted && canPlay
+          ? doubleNextCard
+            ? L("🔥 連發×2", "🔥 Cast ×2")
+            : L(`🔍 修復×${nextRepairMult}`, `🔍 Rep ×${nextRepairMult}`)
+          : "";
 
       btn.innerHTML = `
         <div class="cc-top">
@@ -2954,7 +3204,7 @@
       resonanceBacklash = curIntent.sameTypeBacklash;
       triggerShake();
       SoundEngine.playSfx("error");
-      logNotes.push(`🌀 同色連出共振反彈 +${resonanceBacklash} 壓！`);
+      logNotes.push(L(`🌀 同色連出共振反彈 +${resonanceBacklash} 壓！`, `🌀 Same-type resonance +${resonanceBacklash} Pres!`));
     }
 
     const playedBeforeThis = cardsPlayedThisTurn;
@@ -2964,7 +3214,7 @@
     const castTimes = doubleNextCard && !card.doubleNextCard ? 2 : 1;
     if (castTimes === 2) {
       doubleNextCard = false;
-      logNotes.push("🔥 雙倍連發");
+      logNotes.push(L("🔥 雙倍連發", "🔥 Double Cast"));
     }
 
     let totalRep = 0;
@@ -2975,7 +3225,7 @@
     if (hasEquipped("wholesale") && effEnergy === 0 && !wholesaleZeroDrawUsed) {
       wholesaleZeroDrawUsed = true;
       totalDraw += drawCards(1);
-      logNotes.push("備料箱順手抽1牌");
+      logNotes.push(L("備料箱順手抽1牌", "Crate Draw +1"));
     }
 
     for (let t = 0; t < castTimes; t++) {
@@ -3030,7 +3280,7 @@
 
       if (card.forgeBonusPurity && wasInForge) {
         totalPur += addItemPurity(card.forgeBonusPurity * pMult);
-        logNotes.push("高壓金墨淬成★");
+        logNotes.push(L("高壓金墨淬成★", "Gilt Hi-Pres ★"));
       }
 
       if (card.purityToRepairPct) {
@@ -3061,12 +3311,12 @@
     if (hasEquipped("amber_varnish") && cardsPlayedThisTurn === 3 && !varnishThirdTriggeredThisTurn) {
       varnishThirdTriggeredThisTurn = true;
       totalPur += addItemPurity(10);
-      logNotes.push("琥珀封釉 成色+10");
+      logNotes.push(L("琥珀封釉 成色+10", "Varnish Qual +10"));
     }
 
     // 高壓機緣靈光（可遇不可求的傳世誕生！）
     if (tryTriggerSerendipityLegend()) {
-      logNotes.push("✧ 靈光一閃！高壓機緣傳世！");
+      logNotes.push(L("✧ 靈光一閃！高壓機緣傳世！", "✧ Serendipity! Masterwork Spark!"));
     }
 
     checkQualityMilestone(false);
@@ -3079,16 +3329,25 @@
     }
 
     const resBits = [];
-    if (totalRep !== 0) resBits.push(`修復 ${totalRep > 0 ? `+${totalRep}` : totalRep}`);
-    if (totalPur !== 0) resBits.push(`成色 ${totalPur > 0 ? `+${totalPur}` : totalPur}`);
-    if (totalDraw > 0) resBits.push(`抽 ${totalDraw} 牌`);
-    if (logNotes.length) resBits.push(logNotes.join("、"));
+    if (totalRep !== 0) resBits.push(`${L("修復", "Rep")} ${totalRep > 0 ? `+${totalRep}` : totalRep}`);
+    if (totalPur !== 0) resBits.push(`${L("成色", "Qual")} ${totalPur > 0 ? `+${totalPur}` : totalPur}`);
+    if (totalDraw > 0) resBits.push(L(`抽 ${totalDraw} 牌`, `Draw ${totalDraw}`));
+    if (logNotes.length) resBits.push(logNotes.join(L("、", ", ")));
     if (waxLampRescuedNow) {
       waxLampRescuedNow = false;
-      setWorkbenchAlert("🕯️ 蜂蠟暖燈座護持：及時收手穩住爆裂徵兆，魔壓回落至 75（本單限 1 次）！", "synergy");
+      setWorkbenchAlert(
+        L(
+          "🕯️ 蜂蠟暖燈座護持：及時收手穩住爆裂徵兆，魔壓回落至 75（本單限 1 次）！",
+          "🕯️ Beeswax Bench Lamp saved the core! Pressure steadied back to 75 (once per order)."
+        ),
+        "synergy"
+      );
     } else {
       setWorkbenchAlert(
-        `${card.icon} 打出【${card.name}】${resBits.length ? `：${resBits.join("｜")}` : "！"}`,
+        L(
+          `${card.icon} 打出【${card.name}】${resBits.length ? `：${resBits.join("｜")}` : "！"}`,
+          `${card.icon} Played ${card.name}${resBits.length ? `: ${resBits.join(" | ")}` : "!"}`
+        ),
         logNotes.length || totalPur >= 20 ? "synergy" : ""
       );
     }
@@ -3100,7 +3359,13 @@
     if (!activeCustomer || phase !== "workbench" || workbenchActionLocked) return;
     if (turnNumber >= maxTurns) {
       if (itemRepair >= repairTarget) {
-        setWorkbenchAlert("⏳ 已達工期最後回合且已完修，請點擊下方「💰 敲定收銀」交件！", "synergy");
+        setWorkbenchAlert(
+          L(
+            "⏳ 已達工期最後回合且已完修，請點擊下方「💰 敲定收銀」交件！",
+            "⏳ Final turn reached & repaired — click '💰 Close Deal' below!"
+          ),
+          "synergy"
+        );
         return;
       }
       handleOrderTimeout();
@@ -3114,26 +3379,29 @@
       const notes = [];
       if (intent.pressureDelta > 0 && !pressureLockedThisTurn) {
         itemPressure += intent.pressureDelta;
-        notes.push(`魔壓 +${intent.pressureDelta}`);
+        notes.push(L(`魔壓 +${intent.pressureDelta}`, `Pres +${intent.pressureDelta}`));
       }
       if (intent.purityDelta) {
         itemPurity = Math.max(0, itemPurity + intent.purityDelta);
-        notes.push(`成色 ${intent.purityDelta}`);
+        notes.push(L(`成色 ${intent.purityDelta}`, `Qual ${intent.purityDelta}`));
       }
       if (intent.freezeCards > 0 && !hasEquipped("bellows")) {
         pendingFreezeNextTurn = intent.freezeCards;
-        notes.push(`下回凍結 ${intent.freezeCards} 張手牌`);
+        notes.push(L(`下回凍結 ${intent.freezeCards} 張手牌`, `Froze ${intent.freezeCards} card next turn`));
       } else if (intent.freezeCards > 0 && hasEquipped("bellows")) {
-        notes.push("鼓風機驅散寒霜！");
+        notes.push(L("鼓風機驅散寒霜！", "Bellows melted frost!"));
       }
       if (notes.length) {
-        endMsg = `${intent.icon} 魔導具反動【${intent.name}】：${notes.join("、")}！`;
+        endMsg = L(
+          `${intent.icon} 魔導具反動【${intent.name}】：${notes.join("、")}！`,
+          `${intent.icon} Backlash (${intent.name}): ${notes.join(", ")}!`
+        );
         endMode = intent.pressureDelta >= 20 ? "danger" : "";
       }
       if (checkPressureExplosion()) return;
       SoundEngine.playSfx(intent.pressureDelta >= 20 ? "earth" : "tick");
     } else {
-      endMsg = "✅ 本回合安穩化解魔導具反動，重新整理手牌！";
+      endMsg = L("✅ 本回合安穩化解魔導具反動，重新整理手牌！", "✅ Item backlash safely negated — drawing new hand!");
       endMode = "synergy";
       SoundEngine.playSfx("tick");
     }
@@ -3163,7 +3431,10 @@
     gazeUsedThisTurn = false;
 
     drawCards(CONFIG.handSize || 5);
-    const reshuffleSuffix = lastReshuffledCount > 0 ? `｜↻ 重洗 ${lastReshuffledCount} 張棄牌` : "";
+    const reshuffleSuffix =
+      lastReshuffledCount > 0
+        ? L(`｜↻ 重洗 ${lastReshuffledCount} 張棄牌`, ` | ↻ Reshuffled ${lastReshuffledCount}`)
+        : "";
     if (pendingFreezeNextTurn > 0 && handCards.length > 0) {
       const fIdx = Math.floor(Math.random() * handCards.length);
       handCards[fIdx].frozen = true;
@@ -3172,15 +3443,30 @@
 
     if (waxLampRescuedNow) {
       waxLampRescuedNow = false;
-      setWorkbenchAlert(`🕯️ 蜂蠟暖燈座護持：反動瞬間穩住爆裂徵兆，魔壓回落至 75（本單限 1 次）！${reshuffleSuffix}`, "synergy");
+      setWorkbenchAlert(
+        L(
+          `🕯️ 蜂蠟暖燈座護持：反動瞬間穩住爆裂徵兆，魔壓回落至 75（本單限 1 次）！${reshuffleSuffix}`,
+          `🕯️ Beeswax Lamp caught the backlash spike! Pressure reset to 75.${reshuffleSuffix}`
+        ),
+        "synergy"
+      );
     } else if (turnNumber >= maxTurns) {
       setWorkbenchAlert(
-        `${endMsg ? `${endMsg}｜` : ""}⏳ 已進入最後第 ${turnNumber}/${maxTurns} 回合，務必收尾完修並敲定收銀！${reshuffleSuffix}`,
+        L(
+          `${endMsg ? `${endMsg}｜` : ""}⏳ 已進入最後第 ${turnNumber}/${maxTurns} 回合，務必收尾完修並敲定收銀！${reshuffleSuffix}`,
+          `${endMsg ? `${endMsg} | ` : ""}⏳ Final Turn (${turnNumber}/${maxTurns}) — finish repairing and Close Deal!${reshuffleSuffix}`
+        ),
         "danger"
       );
     } else {
       setWorkbenchAlert(
-        `${endMsg || `第 ${turnNumber} / ${maxTurns} 回合開始，已補滿精力並抽取 ${handCards.length} 張手牌。`}${reshuffleSuffix}`,
+        `${
+          endMsg ||
+          L(
+            `第 ${turnNumber} / ${maxTurns} 回合開始，已補滿精力並抽取 ${handCards.length} 張手牌。`,
+            `Turn ${turnNumber}/${maxTurns} — Energy refilled, drew ${handCards.length} cards.`
+          )
+        }${reshuffleSuffix}`,
         endMode
       );
     }
@@ -3200,7 +3486,7 @@
       if (!cid) {
         btn.className = "wb-cons-btn empty";
         btn.disabled = true;
-        btn.textContent = `空槽 ${i + 1}`;
+        btn.textContent = L(`空槽 ${i + 1}`, `Slot ${i + 1}`);
       } else {
         const item = getConsumableById(cid);
         const alreadyActive =
@@ -3213,7 +3499,7 @@
         btn.dataset.consSlot = String(i);
         btn.dataset.consId = cid;
         btn.disabled = alreadyActive;
-        btn.title = item ? `${item.name}：${item.desc}` : "";
+        btn.title = item ? `${item.name}: ${item.desc}` : "";
         btn.textContent = item ? `${item.icon} ${item.name}` : cid;
         btn.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -3244,30 +3530,51 @@
       itemPressure = Math.max(0, itemPressure - 32);
       pressureLockedThisTurn = true;
       SoundEngine.playSfx("tap");
-      setWorkbenchAlert("🌲 塗抹北境精煉松脂：魔壓 -32，且本回合後續出牌與反動鎖定不升壓！", "synergy");
-      showToast("🌲 北境精煉松脂！魔壓 -32・本回鎖壓", "synergy");
+      setWorkbenchAlert(
+        L(
+          "🌲 塗抹北境精煉松脂：魔壓 -32，且本回合後續出牌與反動鎖定不升壓！",
+          "🌲 Applied Refined Pine Resin: Pressure -32 and Pressure locked for this turn!"
+        ),
+        "synergy"
+      );
+      showToast(L("🌲 北境精煉松脂！魔壓 -32・本回鎖壓", "🌲 Pine Resin! Pres -32 · Locked"), "synergy");
     } else if (cid === "mint_snuff") {
-      const mRes = gainRichterMana(1, "薄荷鼻煙");
+      const mRes = gainRichterMana(1, L("薄荷鼻煙", "Mint Snuff"));
       const drawn = drawCards(2);
       flashRune();
       SoundEngine.playSfx("rune");
       const manaNote =
         mRes.gained > 0
-          ? `回魔 +${mRes.gained} ◆（${richterMana}/${richterMaxMana}）`
-          : `魔力已滿（溢出 ${mRes.overflow} ◆ 流失）`;
-      setWorkbenchAlert(`🌿 輕吸薄荷醒神鼻煙：${manaNote}，並補抽 ${drawn} 張手牌！`, "synergy");
-      showToast(`🌿 薄荷鼻煙！${mRes.gained > 0 ? `回魔 +${mRes.gained} ◆` : "滿魔流失"}・抽 ${drawn} 牌`, "synergy");
+          ? L(`回魔 +${mRes.gained} ◆（${richterMana}/${richterMaxMana}）`, `Mana +${mRes.gained} ◆ (${richterMana}/${richterMaxMana})`)
+          : L(`魔力已滿（溢出 ${mRes.overflow} ◆ 流失）`, `Mana Full (${mRes.overflow} ◆ overflow)`);
+      setWorkbenchAlert(
+        L(`🌿 輕吸薄荷醒神鼻煙：${manaNote}，並補抽 ${drawn} 張手牌！`, `🌿 Peppermint Snuff: ${manaNote}, drew ${drawn} cards!`),
+        "synergy"
+      );
+      showToast(
+        L(
+          `🌿 薄荷鼻煙！${mRes.gained > 0 ? `回魔 +${mRes.gained} ◆` : "滿魔流失"}・抽 ${drawn} 牌`,
+          `🌿 Mint Snuff! ${mRes.gained > 0 ? `Mana +${mRes.gained} ◆` : "Mana Full"} · Draw ${drawn}`
+        ),
+        "synergy"
+      );
     } else if (cid === "guild_seal_wax") {
       sealWaxActive = true;
       SoundEngine.playSfx("bell");
-      setWorkbenchAlert("🕯️ 蓋上協會檢定封蠟：本單客人預算 +15%、偏高價成交率 +15%！", "synergy");
-      showToast("🕯️ 協會封蠟生效！預算與議價雙升", "synergy");
+      setWorkbenchAlert(
+        L("🕯️ 蓋上協會檢定封蠟：本單客人預算 +15%、偏高價成交率 +15%！", "🕯️ Guild Assay Wax applied: Client budget +15% & High-Price deal +15%!"),
+        "synergy"
+      );
+      showToast(L("🕯️ 協會封蠟生效！預算與議價雙升", "🕯️ Assay Wax! Budget & Deal +15%"), "synergy");
     } else if (cid === "stardust_powder") {
       stardustTurnMult = true;
       flashRune();
       SoundEngine.playSfx("rune");
-      setWorkbenchAlert("🧪 灑上星塵濃縮魔粉：本回合所有工法牌獲得的成色額外 +50%（加算）！", "synergy");
-      showToast("🧪 星塵魔粉！本回合成色 +50%", "synergy");
+      setWorkbenchAlert(
+        L("🧪 灑上星塵濃縮魔粉：本回合所有工法牌獲得的成色額外 +50%（加算）！", "🧪 Stardust Polish: +50% Quality on all cards played this turn!"),
+        "synergy"
+      );
+      showToast(L("🧪 星塵魔粉！本回合成色 +50%", "🧪 Stardust Polish! Qual +50%"), "synergy");
     } else if (cid === "earth_anchor") {
       anchorTurnsLeft = 2;
       itemPressure = 0;
@@ -3276,21 +3583,30 @@
       flashEarthMagic();
       SoundEngine.playSfx("earth");
       triggerShake();
-      setWorkbenchAlert("🪨 矮人岩心定錨啟動：魔壓歸零、解凍全手牌，連續 2 回合免疫反動與共振！", "synergy");
-      showToast("🪨 岩心定錨！魔壓歸零・連 2 回免反動", "synergy");
+      setWorkbenchAlert(
+        L("🪨 矮人岩心定錨啟動：魔壓歸零、解凍全手牌，連續 2 回合免疫反動與共振！", "🪨 Dwarven Core Anchor: Pressure → 0, thawed hand, 2 turns immune to backlash!"),
+        "synergy"
+      );
+      showToast(L("🪨 岩心定錨！魔壓歸零・連 2 回免反動", "🪨 Core Anchor! Pres 0 · 2t Shield"), "synergy");
     } else if (cid === "imperial_brandy") {
       brandyActive = true;
       SoundEngine.playSfx("bell");
-      setWorkbenchAlert("🥂 斟上帝國陳釀白蘭地：本單客人預算 +22%、偏高價成交率 +22%！", "synergy");
-      showToast("🥂 帝國陳釀生效！開價上限與議價大增", "synergy");
+      setWorkbenchAlert(
+        L("🥂 斟上帝國陳釀白蘭地：本單客人預算 +22%、偏高價成交率 +22%！", "🥂 Imperial Vintage Brandy poured: Client budget +22% & High-Price deal +22%!"),
+        "synergy"
+      );
+      showToast(L("🥂 帝國陳釀生效！開價上限與議價大增", "🥂 Vintage Brandy! Budget & Deal +22%"), "synergy");
     } else if (cid === "mana_vial") {
-      const mRes = gainRichterMana(2, "魔力晶瓶");
+      const mRes = gainRichterMana(2, L("魔力晶瓶", "Mana Vial"));
       turnEnergy += 1;
       flashRune();
       SoundEngine.playSfx("rune");
-      const overNote = mRes.overflow > 0 ? `（溢出 ${mRes.overflow} ◆ 流失）` : "";
-      setWorkbenchAlert(`🔮 飲下濃縮魔力晶瓶：回魔 +${mRes.gained} ◆${overNote}，且本回合額外 +1 精力！`, "synergy");
-      showToast(`🔮 魔力晶瓶！回魔 +${mRes.gained} ◆・本回 +1⚡`, "synergy");
+      const overNote = mRes.overflow > 0 ? L(`（溢出 ${mRes.overflow} ◆ 流失）`, ` (${mRes.overflow} ◆ overflow)`) : "";
+      setWorkbenchAlert(
+        L(`🔮 飲下濃縮魔力晶瓶：回魔 +${mRes.gained} ◆${overNote}，且本回合額外 +1 精力！`, `🔮 Condensed Mana Vial: Mana +${mRes.gained} ◆${overNote} and +1⚡ AP this turn!`),
+        "synergy"
+      );
+      showToast(L(`🔮 魔力晶瓶！回魔 +${mRes.gained} ◆・本回 +1⚡`, `🔮 Mana Vial! +${mRes.gained} ◆ · +1⚡`), "synergy");
     } else if (cid === "bottled_lightning") {
       const repGain = addItemRepair(30);
       const purGain = addItemPurity(16);
@@ -3299,14 +3615,20 @@
       SoundEngine.playSfx("thunder");
       triggerShake();
       checkQualityMilestone(false);
-      setWorkbenchAlert(`⚡ 拔開北境封雷瓶：天雷直灌修復 +${repGain}、成色 +${purGain}（零魔壓增幅）！`, "synergy");
-      showToast(`⚡ 北境封雷瓶！修復 +${repGain}・成色 +${purGain}`, "synergy");
+      setWorkbenchAlert(
+        L(`⚡ 拔開北境封雷瓶：天雷直灌修復 +${repGain}、成色 +${purGain}（零魔壓增幅）！`, `⚡ Northern Bottled Bolt: Repair +${repGain}, Quality +${purGain} (0 Pressure)!`),
+        "synergy"
+      );
+      showToast(L(`⚡ 北境封雷瓶！修復 +${repGain}・成色 +${purGain}`, `⚡ Bottled Bolt! Rep +${repGain} · Qual +${purGain}`), "synergy");
     }
 
     historyLog.push({
       type: "choice",
-      speaker: "使用臨場秘藥",
-      text: `於「${activeCustomer.itemName}」發動【${item.icon} ${item.name}】— ${item.short}`
+      speaker: L("使用臨場秘藥", "Elixir Used"),
+      text: L(
+        `於「${activeCustomer.itemName}」發動【${item.icon} ${item.name}】— ${item.short}`,
+        `Used ${item.icon} ${item.name} on "${activeCustomer.itemName}" — ${item.short}`
+      )
     });
 
     renderWorkbenchAll();
@@ -3333,16 +3655,19 @@
       btn.dataset.richterAction = act.id;
       btn.className = "richter-act-btn" + (isArmed ? " armed" : "");
       btn.disabled = disabled;
-      const perkNote = discounted ? "（二級匠師首法術 -1◆）" : "";
-      btn.title = `${act.icon} ${act.name}（耗 ${effCost} ◆，免精力${perkNote}）\n${act.desc}`;
+      const perkNote = discounted ? L("（二級匠師首法術 -1◆）", " (2nd-Class 1st spell -1◆)") : "";
+      btn.title = L(
+        `${act.icon} ${act.name}（耗 ${effCost} ◆，免精力${perkNote}）\n${act.desc}`,
+        `${act.icon} ${act.name} (Cost ${effCost} ◆, 0⚡${perkNote})\n${act.desc}`
+      );
 
       const costText = isArmed
-        ? "✓ 已施展"
+        ? L("✓ 已施展", "✓ Cast")
         : effCost === 0
-          ? "免費（二級）"
+          ? L("免費（二級）", "Free (2nd)")
           : discounted
-            ? `耗 ${effCost} ◆（二級-1）`
-            : `耗 ${effCost} ◆`;
+            ? L(`耗 ${effCost} ◆（二級-1）`, `${effCost} ◆ (2nd -1)`)
+            : L(`耗 ${effCost} ◆`, `Cost ${effCost} ◆`);
 
       btn.innerHTML = `
         <span class="ra-top">${act.icon} ${act.name}</span>
@@ -3380,8 +3705,14 @@
       flashEarthMagic();
       SoundEngine.playSfx("earth");
       triggerShake();
-      setWorkbenchAlert(`🪨 操縱大地（-${effCost} ◆${usedRankDiscount ? " ‧ 二級特權" : ""}）：魔壓 -40・修復 +${rep}・本回免反動！`, "synergy");
-      showToast(`🪨 操縱大地！壓 -40・修 +${rep}`, "synergy");
+      setWorkbenchAlert(
+        L(
+          `🪨 操縱大地（-${effCost} ◆${usedRankDiscount ? " ‧ 二級特權" : ""}）：魔壓 -40・修復 +${rep}・本回免反動！`,
+          `🪨 Shape Earth (-${effCost} ◆${usedRankDiscount ? " · 2nd-Class" : ""}): Pres -40 · Rep +${rep} · Backlash blocked!`
+        ),
+        "synergy"
+      );
+      showToast(L(`🪨 操縱大地！壓 -40・修 +${rep}`, `🪨 Shape Earth! Pres -40 · Rep +${rep}`), "synergy");
     } else if (actionId === "gaze") {
       if (gazeUsedThisTurn) return;
       if (!spendRichterMana(effCost)) return;
@@ -3393,8 +3724,14 @@
 
       flashRune();
       SoundEngine.playSfx("rune");
-      setWorkbenchAlert(`👁️ 魔力凝視（-${effCost} ◆${usedRankDiscount ? " ‧ 二級特權" : ""}）：抽 ${drawn} 牌・本回合所有牌成色 +50%！`, "synergy");
-      showToast(`👁️ 魔力凝視！抽 ${drawn} 牌・成色 +50%`, "synergy");
+      setWorkbenchAlert(
+        L(
+          `👁️ 魔力凝視（-${effCost} ◆${usedRankDiscount ? " ‧ 二級特權" : ""}）：抽 ${drawn} 牌・本回合所有牌成色 +50%！`,
+          `👁️ Mana Sight (-${effCost} ◆${usedRankDiscount ? " · 2nd-Class" : ""}): Drew ${drawn} · +50% Quality this turn!`
+        ),
+        "synergy"
+      );
+      showToast(L(`👁️ 魔力凝視！抽 ${drawn} 牌・成色 +50%`, `👁️ Mana Sight! Draw ${drawn} · Qual +50%`), "synergy");
     } else if (actionId === "bargain") {
       if (bargainUsed) return;
       if (!spendRichterMana(effCost)) return;
@@ -3402,8 +3739,14 @@
       if (usedRankDiscount) nightFirstSpellDiscountUsed = true;
 
       SoundEngine.playSfx("tick");
-      setWorkbenchAlert(`💬 務實周旋（${effCost === 0 ? "免費 ‧ 二級特權" : `-${effCost} ◆`}）：本單客人預算 +18%・偏高價成交率 +28%！`, "synergy");
-      showToast("💬 務實周旋！預算與議價率提升", "synergy");
+      setWorkbenchAlert(
+        L(
+          `💬 務實周旋（${effCost === 0 ? "免費 ‧ 二級特權" : `-${effCost} ◆`}）：本單客人預算 +18%・偏高價成交率 +28%！`,
+          `💬 Pragmatic Pitch (${effCost === 0 ? "Free · 2nd-Class" : `-${effCost} ◆`}): Client budget +18% · High-Price deal +28%!`
+        ),
+        "synergy"
+      );
+      showToast(L("💬 務實周旋！預算與議價率提升", "💬 Pragmatic Pitch! Budget & Deal up"), "synergy");
     }
 
     renderWorkbenchAll();
@@ -3415,7 +3758,10 @@
     wbMoodEmoji.textContent = ev.emoji;
     wbMoodText.textContent = ev.msg;
     wbMoodRow.className = `wb-mood-row ${ev.mood}`;
-    wbDealRate.textContent = ev.dealChance === 0 ? "必棄單 0%" : `成交率 ${ev.dealChance}%`;
+    wbDealRate.textContent =
+      ev.dealChance === 0
+        ? L("必棄單 0%", "Walkout 0%")
+        : L(`成交率 ${ev.dealChance}%`, `Deal ${ev.dealChance}%`);
     wbDealRate.className =
       "deal-rate-pill " +
       (ev.dealChance === 100
@@ -3431,20 +3777,26 @@
 
     if (ev.dealChance === 0) {
       const walkoutPenalty = Math.max(10, Math.round((activeSuggestPrice * 0.25) / 10) * 10);
-      wbProfitLine.textContent = `必遭翻臉棄單！（違約退賠 ${formatMoneyShort(walkoutPenalty)}＋夜燈 -1！）`;
+      wbProfitLine.textContent = L(
+        `必遭翻臉棄單！（違約退賠 ${formatMoneyShort(walkoutPenalty)}＋夜燈 -1！）`,
+        `Guaranteed Walkout! (Penalty -${formatMoneyShort(walkoutPenalty)} + Lantern -1!)`
+      );
       wbProfitLine.className = "wb-profit-line negative";
     } else {
       const parts = [];
-      if (ev.qualityBonus > 0) parts.push(`${ev.qTier.short}心意 +${formatMoneyShort(ev.qualityBonus)}`);
-      if (ev.abacusBonus > 0) parts.push(`算盤 +${formatMoneyShort(ev.abacusBonus)}`);
-      if (ev.bondBonus > 0) parts.push(`舊識 +${formatMoneyShort(ev.bondBonus)}`);
-      if (ev.eventBonus > 0) parts.push(`夜約 +${formatMoneyShort(ev.eventBonus)}`);
-      if (ev.commBonus > 0) parts.push(`特約 +${formatMoneyShort(ev.commBonus)}`);
-      const detailStr = parts.length ? `（${parts.join("、")}）` : "";
-      const prefix = ev.dealChance < 100 ? "成交淨利：" : "預估淨利：";
+      if (ev.qualityBonus > 0) parts.push(L(`${ev.qTier.short}心意 +${formatMoneyShort(ev.qualityBonus)}`, `${ev.qTier.short} +${formatMoneyShort(ev.qualityBonus)}`));
+      if (ev.abacusBonus > 0) parts.push(L(`算盤 +${formatMoneyShort(ev.abacusBonus)}`, `Abacus +${formatMoneyShort(ev.abacusBonus)}`));
+      if (ev.bondBonus > 0) parts.push(L(`舊識 +${formatMoneyShort(ev.bondBonus)}`, `Bond +${formatMoneyShort(ev.bondBonus)}`));
+      if (ev.eventBonus > 0) parts.push(L(`夜約 +${formatMoneyShort(ev.eventBonus)}`, `Pact +${formatMoneyShort(ev.eventBonus)}`));
+      if (ev.commBonus > 0) parts.push(L(`特約 +${formatMoneyShort(ev.commBonus)}`, `Special +${formatMoneyShort(ev.commBonus)}`));
+      const detailStr = parts.length ? ` (${parts.join(L("、", ", "))})` : "";
+      const prefix = ev.dealChance < 100 ? L("成交淨利：", "If Deal: ") : L("預估淨利：", "Est. Net: ");
       const failWarn =
         ev.dealChance < 100
-          ? `｜談崩賠 ${formatMoneyShort(Math.max(10, Math.round((activeSuggestPrice * 0.25) / 10) * 10))}`
+          ? L(
+              `｜談崩賠 ${formatMoneyShort(Math.max(10, Math.round((activeSuggestPrice * 0.25) / 10) * 10))}`,
+              ` | Fail -${formatMoneyShort(Math.max(10, Math.round((activeSuggestPrice * 0.25) / 10) * 10))}`
+            )
           : "";
       wbProfitLine.textContent = `${prefix}${formatSignedMoney(ev.estNet)}${detailStr}${failWarn}`;
       wbProfitLine.className = "wb-profit-line" + (ev.estNet < 0 ? " negative" : "");
@@ -3458,21 +3810,36 @@
       const turnsRem = Math.max(0, maxTurns - turnNumber);
       wbSummaryText.textContent =
         turnsRem === 0
-          ? `⏳ 最後回合！尚差 ${remain} 修復，未完修將逾時退單扣夜燈！`
-          : `尚差 ${remain} 修復（剩 ${turnsRem} 回合｜${fMin}～${maxPressure - 1} 高壓成色 +${fPct}%）`;
-      btnConfirmWork.textContent = "💰 敲定收銀";
+          ? L(
+              `⏳ 最後回合！尚差 ${remain} 修復，未完修將逾時退單扣夜燈！`,
+              `⏳ Final Turn! Need ${remain} more Repair or suffer a timeout & lose a lantern!`
+            )
+          : L(
+              `尚差 ${remain} 修復（剩 ${turnsRem} 回合｜${fMin}～${maxPressure - 1} 高壓成色 +${fPct}%）`,
+              `Need ${remain} Repair (${turnsRem}t left | ${fMin}–${maxPressure - 1} Hi-Pres +${fPct}% Qual)`
+            );
+      btnConfirmWork.textContent = L("💰 敲定收銀", "💰 Close Deal");
     } else {
-      const roughHint = itemPurity <= (CONFIG.roughPurityMax || 24) ? "（略顯粗糙但已履約）" : "";
+      const roughHint =
+        itemPurity <= (CONFIG.roughPurityMax || 24)
+          ? L("（略顯粗糙但已履約）", " (Rough, contract met)")
+          : "";
       wbSummaryText.textContent =
         turnNumber >= maxTurns
-          ? `✓ 已完修（${ev.qTier.label}${roughHint}）！已至最後回合，打完餘牌即可收銀！`
-          : `✓ 已完修（${ev.qTier.label}${roughHint}）！可直接履約收銀，或趁剩餘工期推向逸品／傳世！`;
+          ? L(
+              `✓ 已完修（${ev.qTier.label}${roughHint}）！已至最後回合，打完餘牌即可收銀！`,
+              `✓ Repaired (${ev.qTier.label}${roughHint})! Final turn — play remaining cards & Close Deal!`
+            )
+          : L(
+              `✓ 已完修（${ev.qTier.label}${roughHint}）！可直接履約收銀，或趁剩餘工期推向逸品／傳世！`,
+              `✓ Repaired (${ev.qTier.label}${roughHint})! Cash out now or push for Fine / Masterwork!`
+            );
       btnConfirmWork.textContent =
         ev.dealChance === 100
-          ? "💰 敲定收銀（100%）"
+          ? L("💰 敲定收銀（100%）", "💰 Close Deal (100%)")
           : ev.dealChance > 0
-            ? `🎲 敲定議價（${ev.dealChance}%）`
-            : "⚠️ 放棄收銀（必拒）";
+            ? L(`🎲 敲定議價（${ev.dealChance}%）`, `🎲 Haggle (${ev.dealChance}%)`)
+            : L("⚠️ 放棄收銀（必拒）", "⚠️ Bad Quote (0%)");
     }
   }
 
@@ -3551,8 +3918,8 @@
     const stepStr = formatMoneyShort(activePriceStep);
     btnPriceDown.textContent = `−${stepStr}`;
     btnPriceUp.textContent = `＋${stepStr}`;
-    btnPriceDown.setAttribute("aria-label", `降價 ${formatMoney(activePriceStep)}`);
-    btnPriceUp.setAttribute("aria-label", `漲價 ${formatMoney(activePriceStep)}`);
+    btnPriceDown.setAttribute("aria-label", L(`降價 ${formatMoney(activePriceStep)}`, `Lower quote ${formatMoney(activePriceStep)}`));
+    btnPriceUp.setAttribute("aria-label", L(`漲價 ${formatMoney(activePriceStep)}`, `Raise quote ${formatMoney(activePriceStep)}`));
 
     const rMeta = getRarityMeta(activeRarity);
     workbenchPanel.className = `workbench-panel rarity-${activeRarity}`;
@@ -3562,7 +3929,7 @@
     wbRarityBadge.className = `rarity-pill rarity-${activeRarity}`;
     wbRarityBadge.textContent = rMeta.badge;
 
-    wbGuestTag.textContent = `委託人：${customer.guestName}`;
+    wbGuestTag.textContent = L(`委託人：${customer.guestName}`, `Client: ${customer.guestName}`);
     wbItemName.textContent = customer.itemName;
     wbItemLore.textContent = customer.itemLore || "";
     wbSvgMount.innerHTML = BLUEPRINTS[customer.blueprint] || BLUEPRINTS.wood_staff || "";
@@ -3573,7 +3940,10 @@
 
     const fPct = Math.round(getForgeZonePurityPct() * 100);
     setWorkbenchAlert(
-      `第 1 / ${maxTurns} 回合開工（起手 ${handCards.length} 張牌）！修滿即履約；控壓進 ${CONFIG.forgeZoneMin || 65}～${maxPressure - 1} 享成色 +${fPct}%！`
+      L(
+        `第 1 / ${maxTurns} 回合開工（起手 ${handCards.length} 張牌）！修滿即履約；控壓進 ${CONFIG.forgeZoneMin || 65}～${maxPressure - 1} 享成色 +${fPct}%！`,
+        `Turn 1/${maxTurns} (opening hand: ${handCards.length})! Fill Repair to deliver; Pressure ${CONFIG.forgeZoneMin || 65}–${maxPressure - 1} grants +${fPct}% Quality!`
+      )
     );
 
     renderWorkbenchAll();
@@ -3611,20 +3981,30 @@
     const effCost = getUpgradeEffectiveCost(upg);
     const isOnSale = !owned && effCost < upg.cost;
     const fold = Math.round(nightDiscountRate * 10);
+    const pctOff = Math.round((1 - nightDiscountRate) * 100);
     const priceLabel = isOnSale
-      ? `今夜 ${fold} 折特惠 ${formatMoney(effCost)}（原價 ${formatMoney(upg.cost)}）`
-      : `售價 ${formatMoney(upg.cost, { full: true })}`;
-    const statusText = equipped ? "已裝備於案頭" : owned ? "已收藏（未上陣）" : "未收藏";
+      ? L(
+          `今夜 ${fold} 折特惠 ${formatMoney(effCost)}（原價 ${formatMoney(upg.cost)}）`,
+          `Tonight ${pctOff}% Off: ${formatMoney(effCost)} (was ${formatMoney(upg.cost)})`
+        )
+      : L(`售價 ${formatMoney(upg.cost, { full: true })}`, `Price ${formatMoney(upg.cost, { full: true })}`);
+    const statusText = equipped
+      ? L("已裝備於案頭", "Equipped on Bench")
+      : owned
+        ? L("已收藏（未上陣）", "Owned (In Storage)")
+        : L("未收藏", "Not Owned");
     const card = upg.grantCard ? getCardById(upg.grantCard) : null;
     const cardLine = card
-      ? `<div style="margin-top:4px;"><strong>注入工法牌：</strong>${card.icon} ${card.name}（${card.energy}⚡）— ${card.desc}</div>`
+      ? `<div style="margin-top:4px;"><strong>${L("注入工法牌：", "Signature Card: ")}</strong>${card.icon} ${card.name} (${card.energy}⚡) — ${card.desc}</div>`
       : "";
     openItemCardModal({
       rarity: upg.rarity || "r",
       art: upg.art,
       title: upg.name,
-      meta: `${rMeta.category} ｜ ${priceLabel} ｜ ${statusText}`,
-      effectHtml: `<div><strong>工坊效用：</strong>${upg.desc}</div>${cardLine}${upg.artisanNote ? `<div class="ic-effect-syn">📜 匠師札記：${upg.artisanNote}</div>` : ""}`,
+      meta: `${rMeta.category} | ${priceLabel} | ${statusText}`,
+      effectHtml: `<div><strong>${L("工坊效用：", "Tool Effect: ")}</strong>${upg.desc}</div>${cardLine}${
+        upg.artisanNote ? `<div class="ic-effect-syn">📜 ${L("匠師札記：", "Artisan Note: ")}${upg.artisanNote}</div>` : ""
+      }`,
       lore: upg.lore || upg.shortLore || ""
     });
   }
@@ -3636,13 +4016,19 @@
       .map((id) => (INTENTS[id] ? `${INTENTS[id].icon}${INTENTS[id].name}` : ""))
       .filter(Boolean)
       .join(" → ");
-    const indNote = ` ｜ 爆裂重賠 ${Math.round((eco.breakIndemnityRate || 0.5) * 100)}%`;
+    const indNote = L(
+      ` ｜ 爆裂重賠 ${Math.round((eco.breakIndemnityRate || 0.5) * 100)}%`,
+      ` | Shatter Penalty ${Math.round((eco.breakIndemnityRate || 0.5) * 100)}%`
+    );
     openItemCardModal({
       rarity,
       art: customer.itemArt || ASSETS.item_wood_staff,
       title: customer.itemName,
-      meta: `委託人：${customer.guestName} ｜ 基準價 ${formatMoney(activeSuggestPrice || customer.suggestPrice, { full: true })} ｜ 修復目標 ${customer.repairTarget}（工期 ${customer.maxTurns || 4} 回合）${indNote}`,
-      effectHtml: `<div><strong>初始魔壓：</strong>${customer.startPressure} / ${maxPressure}</div><div><strong>反動循環：</strong>${intentsStr}</div>`,
+      meta: L(
+        `委託人：${customer.guestName} ｜ 基準價 ${formatMoney(activeSuggestPrice || customer.suggestPrice, { full: true })} ｜ 修復目標 ${customer.repairTarget}（工期 ${customer.maxTurns || 4} 回合）${indNote}`,
+        `Client: ${customer.guestName} | Base ${formatMoney(activeSuggestPrice || customer.suggestPrice, { full: true })} | Target ${customer.repairTarget} (${customer.maxTurns || 4}t)${indNote}`
+      ),
+      effectHtml: `<div><strong>${L("初始魔壓：", "Start Pressure: ")}</strong>${customer.startPressure} / ${maxPressure}</div><div><strong>${L("反動循環：", "Backlash Cycle: ")}</strong>${intentsStr}</div>`,
       lore: customer.itemCodexLore || customer.itemLore || ""
     });
   }
@@ -3704,11 +4090,20 @@
       if (ev.dealChance === 0) {
         gameState.runClosureReason = {
           type: "reputation",
-          detail: `因對「${cust.guestName}」漫天黑心開價（${formatMoney(currentPrice)}）激怒客人、敗壞口碑`,
+          detail: L(
+            `因對「${cust.guestName}」漫天黑心開價（${formatMoney(currentPrice)}）激怒客人、敗壞口碑`,
+            `Outrageous quote (${formatMoney(currentPrice)}) drove "${cust.guestName}" away in fury`
+          ),
           night: gameState.night
         };
-        remL = changeLanterns(-1, `漫天黑心開價激怒「${cust.guestName}」`);
-        blackheartNote = remL <= 0 ? "｜最後一盞夜燈熄滅！" : `｜口碑受損夜燈 -1（剩 ${remL}）`;
+        remL = changeLanterns(
+          -1,
+          L(`漫天黑心開價激怒「${cust.guestName}」`, `Outrageous quote enraged "${cust.guestName}"`)
+        );
+        blackheartNote =
+          remL <= 0
+            ? L("｜最後一盞夜燈熄滅！", " | Final lantern extinguished!")
+            : L(`｜口碑受損夜燈 -1（剩 ${remL}）`, ` | Reputation hit: Lantern -1 (${remL} left)`);
         SoundEngine.playSfx("error");
         setTimeout(() => SoundEngine.playSfx("extinguish"), 180);
         triggerFailureVignette("shatter");
@@ -3724,20 +4119,32 @@
 
       showIncidentOverlay({
         variant: "walkout",
-        eyebrow: ev.dealChance === 0 ? "WALKOUT // 黑心開價激怒客人" : "DEAL FAILED // 議價談判破局",
-        title: ev.dealChance === 0 ? "😠 客人翻臉拂袖而去" : "🎲 開價偏高・交易破局",
+        eyebrow:
+          ev.dealChance === 0
+            ? L("WALKOUT // 黑心開價激怒客人", "WALKOUT // OUTRAGEOUS QUOTE")
+            : L("DEAL FAILED // 議價談判破局", "DEAL FAILED // HAGGLE BROKEN"),
+        title:
+          ev.dealChance === 0
+            ? L("😠 客人翻臉拂袖而去", "😠 Client Stormed Out")
+            : L("🎲 開價偏高・交易破局", "🎲 High Quote Rejected"),
         sub:
           ev.dealChance === 0
-            ? `違約退賠 ${formatMoneyShort(walkoutPenalty)}`
-            : `成交率 ${ev.dealChance}% 未中｜退賠 ${formatMoneyShort(walkoutPenalty)}`,
+            ? L(`違約退賠 ${formatMoneyShort(walkoutPenalty)}`, `Walkout Fee -${formatMoneyShort(walkoutPenalty)}`)
+            : L(
+                `成交率 ${ev.dealChance}% 未中｜退賠 ${formatMoneyShort(walkoutPenalty)}`,
+                `${ev.dealChance}% Deal Missed | Fee -${formatMoneyShort(walkoutPenalty)}`
+              ),
         lanternBefore,
         lanternAfter: remL
       });
 
       historyLog.push({
         type: "choice",
-        speaker: `交易破局｜${cust.guestName}`,
-        text: `開價 ${formatMoney(currentPrice)}（成交率 ${ev.dealChance}%）遭拒，違約退賠 ${formatMoneyShort(walkoutPenalty)}${blackheartNote}`
+        speaker: L(`交易破局｜${cust.guestName}`, `Walkout | ${cust.guestName}`),
+        text: L(
+          `開價 ${formatMoney(currentPrice)}（成交率 ${ev.dealChance}%）遭拒，違約退賠 ${formatMoneyShort(walkoutPenalty)}${blackheartNote}`,
+          `Quote ${formatMoney(currentPrice)} (${ev.dealChance}% deal) rejected — penalty -${formatMoneyShort(walkoutPenalty)}${blackheartNote}`
+        )
       });
 
       pendingRichterFailLine =
@@ -3749,7 +4156,7 @@
         if (!started) return;
         workbenchOverlay.classList.add("hidden");
         phase = "reaction";
-        const bondTag = isGuestEpicComplete(cust.guestKey) ? " ‧ ✦舊識" : "";
+        const bondTag = isGuestEpicComplete(cust.guestKey) ? L(" ‧ ✦舊識", " · ✦Regular") : "";
         applyPortraits("richter_dim", cust.guestKey);
         showDialogueLine(`${cust.guestName}${bondTag}`, cust.reactAngry);
         updateChatButtonVisibility();
@@ -3773,13 +4180,19 @@
       nightMasterworks += 1;
       gameState.runMasterworkCount = (gameState.runMasterworkCount || 0) + 1;
       gameState.runLegendCount = (gameState.runLegendCount || 0) + 1;
-      addRenown(renownGain, `淬出傳世「${activeCustomer.itemName}」`);
-      const originLabel = orderSerendipityLegend ? "高壓機緣" : "極致鍛鍊";
+      addRenown(
+        renownGain,
+        L(`淬出傳世「${activeCustomer.itemName}」`, `Masterwork "${activeCustomer.itemName}"`)
+      );
+      const originKey = orderSerendipityLegend ? "serendipity" : "forged";
+      const originLabel = orderSerendipityLegend ? L("高壓機緣", "Hi-Pres Spark") : L("極致鍛鍊", "Pure Craft");
       recordMasterpiece({
         itemName: activeCustomer.itemName,
         guestName: activeCustomer.guestName,
+        customerId: activeCustomer.id,
         tierId: "legendary",
         origin: originLabel,
+        originKey,
         purity: itemPurity
       });
       const highPool = ["stardust_powder", "mana_vial", "bottled_lightning", "earth_anchor"];
@@ -3787,25 +4200,36 @@
       const giftItem = getConsumableById(giftId);
       const giftRes = addConsumable(giftId, true);
       if (giftRes === true && giftItem) {
-        qualityGiftNote = `｜匠譽 +${renownGain}・珍藏回禮 ${giftItem.icon}${giftItem.name}・刻入名作錄！`;
+        qualityGiftNote = L(
+          `｜匠譽 +${renownGain}・珍藏回禮 ${giftItem.icon}${giftItem.name}・刻入名作錄！`,
+          ` | Renown +${renownGain} · Gift ${giftItem.icon}${giftItem.name} · Engraved!`
+        );
       } else if (giftRes && giftRes.overflowCash) {
-        qualityGiftNote = `｜匠譽 +${renownGain}・腰帶已滿折禮 +${formatMoneyShort(giftRes.overflowCash)}・刻入名作錄！`;
+        qualityGiftNote = L(
+          `｜匠譽 +${renownGain}・腰帶已滿折禮 +${formatMoneyShort(giftRes.overflowCash)}・刻入名作錄！`,
+          ` | Renown +${renownGain} · Belt Full +${formatMoneyShort(giftRes.overflowCash)} · Engraved!`
+        );
       } else {
-        qualityGiftNote = `｜匠譽 +${renownGain}・刻入名作錄！`;
+        qualityGiftNote = L(`｜匠譽 +${renownGain}・刻入名作錄！`, ` | Renown +${renownGain} · Engraved!`);
       }
       reactionLine = activeCustomer.reactLegend || activeCustomer.reactHappy;
     } else if (ev.qTier.id === "masterwork") {
       nightMasterworks += 1;
       gameState.runMasterworkCount = (gameState.runMasterworkCount || 0) + 1;
-      addRenown(renownGain, `修出逸品「${activeCustomer.itemName}」`);
+      addRenown(
+        renownGain,
+        L(`修出逸品「${activeCustomer.itemName}」`, `Fine Craft "${activeCustomer.itemName}"`)
+      );
       recordMasterpiece({
         itemName: activeCustomer.itemName,
         guestName: activeCustomer.guestName,
+        customerId: activeCustomer.id,
         tierId: "masterwork",
-        origin: "鍛鍊精工",
+        origin: L("鍛鍊精工", "Fine Craft"),
+        originKey: "fine",
         purity: itemPurity
       });
-      qualityGiftNote = `｜匠譽 +${renownGain}・收入名作錄`;
+      qualityGiftNote = L(`｜匠譽 +${renownGain}・收入名作錄`, ` | Renown +${renownGain} · Archived`);
       reactionLine =
         ev.mood === "happy"
           ? activeCustomer.reactMasterwork || activeCustomer.reactHappy
@@ -3824,34 +4248,51 @@
         const cObj = getConsumableById(cid);
         const cRes = addConsumable(cid, true);
         if (cRes === true && cObj) {
-          commBonusNote += `｜特約贈禮 ${cObj.icon}${cObj.name}`;
+          commBonusNote += L(`｜特約贈禮 ${cObj.icon}${cObj.name}`, ` | Bonus ${cObj.icon}${cObj.name}`);
         } else if (cRes && cRes.overflowCash) {
-          commBonusNote += `｜特約折禮 +${formatMoneyShort(cRes.overflowCash)}`;
+          commBonusNote += L(`｜特約折禮 +${formatMoneyShort(cRes.overflowCash)}`, ` | Bonus +${formatMoneyShort(cRes.overflowCash)}`);
         }
       }
       if (activeCommissionMod.masterworkExtraRenown && ev.qTier.id !== "standard") {
-        addRenown(activeCommissionMod.masterworkExtraRenown, `講究特約「${activeCustomer.itemName}」`);
-        commBonusNote += `｜講究特約 匠譽 +${activeCommissionMod.masterworkExtraRenown}`;
+        addRenown(
+          activeCommissionMod.masterworkExtraRenown,
+          L(`講究特約「${activeCustomer.itemName}」`, `Fine Order "${activeCustomer.itemName}"`)
+        );
+        commBonusNote += L(
+          `｜講究特約 匠譽 +${activeCommissionMod.masterworkExtraRenown}`,
+          ` | Fine Bonus Renown +${activeCommissionMod.masterworkExtraRenown}`
+        );
       }
       if (activeCommissionMod.grantMana) {
-        const mRes = gainRichterMana(activeCommissionMod.grantMana, "特約魔力回饋", { silentToast: true });
+        const mRes = gainRichterMana(activeCommissionMod.grantMana, L("特約魔力回饋", "Order Feedback"), { silentToast: true });
         if (mRes.gained > 0) {
-          commBonusNote += `｜特約回魔 +${mRes.gained} ◆`;
+          commBonusNote += L(`｜特約回魔 +${mRes.gained} ◆`, ` | Order Mana +${mRes.gained} ◆`);
         }
       }
     }
 
     gameState.repairedCount += 1;
     SoundEngine.playSfx("coin");
-    const tierStr = ev.qTier.id !== "standard" ? `｜${ev.qTier.label}` : isRoughContract ? "｜履約完修" : "";
+    const tierStr =
+      ev.qTier.id !== "standard"
+        ? ` | ${ev.qTier.label}`
+        : isRoughContract
+          ? L("｜履約完修", " | Contract Met")
+          : "";
     const toastMsg = isHighPriceWin
-      ? `高價成交（${ev.dealChance}%）！${formatSignedMoney(net)}${tierStr}${qualityGiftNote}${commBonusNote}`
+      ? L(
+          `高價成交（${ev.dealChance}%）！${formatSignedMoney(net)}${tierStr}${qualityGiftNote}${commBonusNote}`,
+          `High Deal (${ev.dealChance}%)! ${formatSignedMoney(net)}${tierStr}${qualityGiftNote}${commBonusNote}`
+        )
       : `${formatSignedMoney(net)}${tierStr}${qualityGiftNote}${commBonusNote}`;
     showToast(toastMsg, ev.qTier.id !== "standard" || isHighPriceWin || commBonusNote ? "synergy" : "");
     historyLog.push({
       type: "choice",
-      speaker: `收銀完成｜${activeCustomer.guestName}`,
-      text: `${activeCustomer.itemName}（${ev.qTier.label}${isRoughContract ? "・略粗" : ""} ‧ 報價 ${formatMoneyShort(currentPrice)}${ev.totalBonus > 0 ? ` + 加給 ${formatMoneyShort(ev.totalBonus)}` : ""} → 淨利 ${formatSignedMoney(net)}${qualityGiftNote}${commBonusNote}）`
+      speaker: L(`收銀完成｜${activeCustomer.guestName}`, `Delivered | ${activeCustomer.guestName}`),
+      text: L(
+        `${activeCustomer.itemName}（${ev.qTier.label}${isRoughContract ? "・略粗" : ""} ‧ 報價 ${formatMoneyShort(currentPrice)}${ev.totalBonus > 0 ? ` + 加給 ${formatMoneyShort(ev.totalBonus)}` : ""} → 淨利 ${formatSignedMoney(net)}${qualityGiftNote}${commBonusNote}）`,
+        `${activeCustomer.itemName} (${ev.qTier.label}${isRoughContract ? " · Rough" : ""} · Quote ${formatMoneyShort(currentPrice)}${ev.totalBonus > 0 ? ` + Bonus ${formatMoneyShort(ev.totalBonus)}` : ""} → Net ${formatSignedMoney(net)}${qualityGiftNote}${commBonusNote})`
+      )
     });
 
     lastOrderSucceeded = true;
@@ -3867,7 +4308,7 @@
       SoundEngine.setBgmMood("daily");
     }
 
-    const bondTag = isGuestEpicComplete(activeCustomer.guestKey) ? " ‧ ✦舊識" : "";
+    const bondTag = isGuestEpicComplete(activeCustomer.guestKey) ? L(" ‧ ✦舊識", " · ✦Regular") : "";
     applyPortraits("richter_dim", activeCustomer.guestKey);
     showDialogueLine(`${activeCustomer.guestName}${bondTag}`, reactionLine);
     updateChatButtonVisibility();
@@ -3925,16 +4366,18 @@
     hudBar.classList.remove("hidden");
     dialogueWrap.classList.remove("hidden");
 
-    const upkeepTxt = currentNightCfg.upkeep ? ` ｜ 店租 ${formatMoneyShort(currentNightCfg.upkeep)}` : "";
+    const upkeepTxt = currentNightCfg.upkeep
+      ? L(` ｜ 店租 ${formatMoneyShort(currentNightCfg.upkeep)}`, ` | Rent ${formatMoneyShort(currentNightCfg.upkeep)}`)
+      : "";
     showBanner(
-      `NIGHT ${String(nightNum).padStart(2, "0")} // 目標 ${formatMoney(currentNightCfg.quota, { full: true })}${upkeepTxt}`,
+      `NIGHT ${String(nightNum).padStart(2, "0")} // ${L("目標", "Goal")} ${formatMoney(currentNightCfg.quota, { full: true })}${upkeepTxt}`,
       currentNightCfg.title
     );
 
     phase = "nightIntro";
     updateChatButtonVisibility();
     applyPortraits("richter", "none");
-    showDialogueLine("旁白", currentNightCfg.openingLine);
+    showDialogueLine(L("旁白", "Narrator"), currentNightCfg.openingLine);
   }
 
   function openNightEventModal() {
@@ -3984,7 +4427,7 @@
       ? Math.max(20, Math.round((collectorItem.cost * 0.6) / 10) * 10)
       : evMoney.bundle;
 
-    evBadge.textContent = evObj.badge || "ALLEY ENCOUNTER // 夜間機緣";
+    evBadge.textContent = evObj.badge || L("ALLEY ENCOUNTER // 夜間機緣", "ALLEY ENCOUNTER // NIGHT EVENT");
     evTitle.textContent = `${evObj.icon || "🌙"} ${evObj.title}`;
     evStory.textContent = evObj.story;
     evChoices.innerHTML = "";
@@ -4003,46 +4446,85 @@
         if (ch.id === "buy_half_equip") {
           if (peddlerItem) {
             const rMeta = getRarityMeta(peddlerItem.rarity);
-            labelText = `💰 6 折收購【${rMeta.code} ‧ ${peddlerItem.name}】（${formatMoney(peddlerHalfCost)}）`;
-            hintText = `原價 ${formatMoney(peddlerItem.cost)}！機緣 6 折直接入手（可越過匠譽門檻）：${peddlerItem.desc}`;
+            labelText = L(
+              `💰 6 折收購【${rMeta.code} ‧ ${peddlerItem.name}】（${formatMoney(peddlerHalfCost)}）`,
+              `💰 Buy [${rMeta.code} · ${peddlerItem.name}] at 40% Off (${formatMoney(peddlerHalfCost)})`
+            );
+            hintText = L(
+              `原價 ${formatMoney(peddlerItem.cost)}！機緣 6 折直接入手（可越過匠譽門檻）：${peddlerItem.desc}`,
+              `Normally ${formatMoney(peddlerItem.cost)}! 40% off (bypasses Renown rank gates): ${peddlerItem.desc}`
+            );
             if (gameState.vault < peddlerHalfCost) {
               disabled = true;
-              hintText += "（目前金庫不足）";
+              hintText += L("（目前金庫不足）", " (Insufficient Vault)");
             }
           } else {
-            labelText = `💰 ${formatMoney(evMoney.bundle)} 收購商隊秘藏盒`;
-            hintText = `器具已全數收藏！花 ${formatMoney(evMoney.bundle)} 換 1 件隨機消耗品＋今夜開局成色 +12。`;
+            labelText = L(
+              `💰 ${formatMoney(evMoney.bundle)} 收購商隊秘藏盒`,
+              `💰 Buy Caravan Secret Box (${formatMoney(evMoney.bundle)})`
+            );
+            hintText = L(
+              `器具已全數收藏！花 ${formatMoney(evMoney.bundle)} 換 1 件隨機消耗品＋今夜開局成色 +12。`,
+              `All tools owned! Spend ${formatMoney(evMoney.bundle)} for 1 random elixir + Start Quality +12 tonight.`
+            );
             if (gameState.vault < evMoney.bundle) {
               disabled = true;
-              hintText += "（目前金庫不足）";
+              hintText += L("（目前金庫不足）", " (Insufficient Vault)");
             }
           }
         } else if (ch.id === "ask_news") {
-          hintText = `穩妥獲得 +${formatMoney(evMoney.med)} 茶資，並摸清今晚相場令偏高價成交率 +10%。`;
+          hintText = L(
+            `穩妥獲得 +${formatMoney(evMoney.med)} 茶資，並摸清今晚相場令偏高價成交率 +10%。`,
+            `Safely earn +${formatMoney(evMoney.med)} tip and +10% High-Price deal rate tonight.`
+          );
         }
       } else if (evObj.id === "association_notes") {
         if (ch.id === "study_gamble") {
-          hintText = `70% 領悟「今夜開局成色 +16・高壓機緣 +6%」；30% 遭殘壓震傷令今夜魔力 -1 ◆（仍得 +${formatMoney(evMoney.small)} 廢紙回收費）。`;
+          hintText = L(
+            `70% 領悟「今夜開局成色 +16・高壓機緣 +6%」；30% 遭殘壓震傷令今夜魔力 -1 ◆（仍得 +${formatMoney(evMoney.small)} 廢紙回收費）。`,
+            `70%: Start Quality +16 & Spark +6% tonight; 30%: Backlash -1 ◆ Mana tonight (still earn +${formatMoney(evMoney.small)} salvage).`
+          );
         } else {
-          hintText = `零風險獲得「今夜每單初始魔壓 -10」，並順手收下 +${formatMoney(evMoney.small)} 抄錄費。`;
+          hintText = L(
+            `零風險獲得「今夜每單初始魔壓 -10」，並順手收下 +${formatMoney(evMoney.small)} 抄錄費。`,
+            `Zero risk: Start Pressure -10 on every order tonight plus +${formatMoney(evMoney.small)} copying fee.`
+          );
         }
       } else if (evObj.id === "nameless_chest") {
         if (ch.id === "force_open") {
-          hintText = `65% 直接免費開出 1 件未持有工坊器具（全滿則得 +${formatMoney(evMoney.jackpot)}）；35% 震損工具虧 ${formatMoney(evMoney.penalty)}，但仍撿出 1 份『🌲 北境精煉松脂』。`;
+          hintText = L(
+            `65% 直接免費開出 1 件未持有工坊器具（全滿則得 +${formatMoney(evMoney.jackpot)}）；35% 震損工具虧 ${formatMoney(evMoney.penalty)}，但仍撿出 1 份『🌲 北境精煉松脂』。`,
+            `65%: Free unowned workshop tool (or +${formatMoney(evMoney.jackpot)} if full); 35%: Tool damage -${formatMoney(evMoney.penalty)}, still salvage 1 '🌲 Refined Pine Resin'.`
+          );
         } else {
-          hintText = `安全穩妥回收 +${formatMoney(evMoney.med)} 黃銅零件銀錢，並令今夜偏高價成交率 +10%。`;
+          hintText = L(
+            `安全穩妥回收 +${formatMoney(evMoney.med)} 黃銅零件銀錢，並令今夜偏高價成交率 +10%。`,
+            `Safely salvage +${formatMoney(evMoney.med)} brass parts and gain +10% High-Price deal rate tonight.`
+          );
         }
       } else if (evObj.id === "denken_gift" && ch.id === "display_window") {
-        hintText = `直接獲贈 +${formatMoney(evMoney.med)} 茶資，並令今夜全體客人預算 +15%、偏高價成交率 +10%（無法恢復已熄滅夜燈）。`;
+        hintText = L(
+          `直接獲贈 +${formatMoney(evMoney.med)} 茶資，並令今夜全體客人預算 +15%、偏高價成交率 +10%（無法恢復已熄滅夜燈）。`,
+          `Receive +${formatMoney(evMoney.med)} tip plus +15% client budgets and +10% High-Price deal rate tonight (does not relight lanterns).`
+        );
       } else if (evObj.id === "klug_scraps" && ch.id === "send_critique") {
-        hintText = `贏得街頭敬意：獲得 +${formatMoney(evMoney.med)} 顧問費與「匠譽 +1」，且今夜偏高價成交率 +15%！`;
+        hintText = L(
+          `贏得街頭敬意：獲得 +${formatMoney(evMoney.med)} 顧問費與「匠譽 +1」，且今夜偏高價成交率 +15%！`,
+          `Earn alley respect: +${formatMoney(evMoney.med)} fee, Renown +1, and +15% High-Price deal rate tonight!`
+        );
       } else if (evObj.id === "blackmarket_collector" && ch.id === "buy_bundle") {
         if (collectorItem) {
-          labelText = `🧪 6 折收購【${collectorItem.icon} ${collectorItem.name}】（${formatMoney(collectorCost)}）`;
-          hintText = `原價 ${formatMoney(collectorItem.cost)}！${collectorItem.short}`;
+          labelText = L(
+            `🧪 6 折收購【${collectorItem.icon} ${collectorItem.name}】（${formatMoney(collectorCost)}）`,
+            `🧪 Buy [${collectorItem.icon} ${collectorItem.name}] at 40% Off (${formatMoney(collectorCost)})`
+          );
+          hintText = L(
+            `原價 ${formatMoney(collectorItem.cost)}！${collectorItem.short}`,
+            `Normally ${formatMoney(collectorItem.cost)}! ${collectorItem.short}`
+          );
           if (gameState.vault < collectorCost) {
             disabled = true;
-            hintText += "（目前金庫不足）";
+            hintText += L("（目前金庫不足）", " (Insufficient Vault)");
           }
         }
       }
@@ -4051,7 +4533,7 @@
       btn.innerHTML = `
         <div class="dc-top">
           <span class="dc-name">${labelText}</span>
-          <span class="dc-badge">${ch.tag || "抉擇"}</span>
+          <span class="dc-badge">${ch.tag || L("抉擇", "Choice")}</span>
         </div>
         <div class="dc-desc">${hintText}</div>
       `;
@@ -4076,7 +4558,7 @@
       const res = addConsumable(cid, true);
       if (res === true && c) return `${c.icon}${c.name}`;
       if (res && typeof res === "object" && res.overflowCash) {
-        return `+${formatMoney(res.overflowCash)}(腰帶已滿折現)`;
+        return L(`+${formatMoney(res.overflowCash)}(腰帶已滿折現)`, `+${formatMoney(res.overflowCash)} (belt full)`);
       }
       return "";
     };
@@ -4088,45 +4570,61 @@
           grantEquipmentById(peddlerItem.id);
           richterMaxMana = getEffectiveMaxMana();
           SoundEngine.playSfx("coin");
-          summary = `機緣 6 折收下【${peddlerItem.name}】（-${formatMoney(peddlerHalfCost)}）！`;
+          summary = L(
+            `機緣 6 折收下【${peddlerItem.name}】（-${formatMoney(peddlerHalfCost)}）！`,
+            `Bought ${peddlerItem.name} at 40% off (-${formatMoney(peddlerHalfCost)})!`
+          );
         } else if (gameState.vault >= m.bundle) {
           gameState.vault -= m.bundle;
           const c1 = addConsWithFeedback(pickRandomConsumableId());
-          nightEventBuff = { label: "行商秘訣：開局成色+12", startPurity: 12 };
+          nightEventBuff = { label: L("行商秘訣：開局成色+12", "Peddler Tip: Start Qual +12"), startPurity: 12 };
           SoundEngine.playSfx("coin");
-          summary = `換得 ${c1} 與今夜開局成色 +12！`;
+          summary = L(`換得 ${c1} 與今夜開局成色 +12！`, `Received ${c1} & Start Quality +12 tonight!`);
         }
       } else if (choiceId === "trade_consumables") {
         const basicPool = ["pine_resin_pack", "mint_snuff", "guild_seal_wax"];
         const id1 = basicPool[Math.floor(Math.random() * basicPool.length)];
         const r1 = addConsWithFeedback(id1);
         SoundEngine.playSfx("rune");
-        summary = `打磨銅扣換得消耗品：${r1}！`;
+        summary = L(`打磨銅扣換得消耗品：${r1}！`, `Polished clasps in exchange for ${r1}!`);
       } else {
         gameState.vault += m.med;
-        nightEventBuff = { label: "北境相場：偏高價+10%", haggleMod: 10 };
+        nightEventBuff = { label: L("北境相場：偏高價+10%", "Market Intel: Deal +10%"), haggleMod: 10 };
         SoundEngine.playSfx("coin");
-        summary = `獲得 +${formatMoney(m.med)} 茶資，且今夜偏高價成交率 +10%！`;
+        summary = L(
+          `獲得 +${formatMoney(m.med)} 茶資，且今夜偏高價成交率 +10%！`,
+          `Earned +${formatMoney(m.med)} tip & +10% High-Price deal rate tonight!`
+        );
       }
     } else if (evObj.id === "association_notes") {
       if (choiceId === "study_gamble") {
         if (Math.random() < 0.7) {
-          nightEventBuff = { label: "殘頁領悟：開局成色+16・機緣+6%", startPurity: 16, serendipityBonus: 0.06 };
+          nightEventBuff = {
+            label: L("殘頁領悟：開局成色+16・機緣+6%", "Draft Insight: Start Qual +16 · Spark +6%"),
+            startPurity: 16,
+            serendipityBonus: 0.06
+          };
           SoundEngine.playSfx("rune");
           flashRune();
-          summary = "解析成功！今夜每單開局成色 +16、高壓機緣 +6%！";
+          summary = L("解析成功！今夜每單開局成色 +16、高壓機緣 +6%！", "Breakthrough! Start Quality +16 & Spark +6% tonight!");
         } else {
           richterMana = Math.max(0, richterMana - 1);
           gameState.vault += m.small;
           SoundEngine.playSfx("error");
           toastMode = "negative";
-          summary = `殘餘魔壓反震（今夜魔力 -1 ◆），但回收廢紙獲得 +${formatMoney(m.small)}。`;
+          summary = L(
+            `殘餘魔壓反震（今夜魔力 -1 ◆），但回收廢紙獲得 +${formatMoney(m.small)}。`,
+            `Residual jolt (-1 ◆ Mana tonight), salvaged +${formatMoney(m.small)}.`
+          );
         }
       } else {
         gameState.vault += m.small;
-        nightEventBuff = { label: "穩壓陣圖：初始魔壓 -10", startPressureDelta: -10 };
+        nightEventBuff = { label: L("穩壓陣圖：初始魔壓 -10", "Stabilizer Draft: Start Pres -10"), startPressureDelta: -10 };
         SoundEngine.playSfx("rune");
-        summary = `拆解穩壓陣圖：今夜每單初始魔壓 -10，並得 +${formatMoney(m.small)} 抄錄費！`;
+        summary = L(
+          `拆解穩壓陣圖：今夜每單初始魔壓 -10，並得 +${formatMoney(m.small)} 抄錄費！`,
+          `Salvaged array: Start Pressure -10 tonight & +${formatMoney(m.small)} fee!`
+        );
       }
     } else if (evObj.id === "nameless_chest") {
       if (choiceId === "force_open") {
@@ -4138,11 +4636,14 @@
             richterMaxMana = getEffectiveMaxMana();
             SoundEngine.playSfx("rune");
             flashEarthMagic();
-            summary = `土系開鎖大成功！免費開出【${pick.name}】（市價 ${formatMoney(pick.cost)}）！`;
+            summary = L(
+              `土系開鎖大成功！免費開出【${pick.name}】（市價 ${formatMoney(pick.cost)}）！`,
+              `Ward cracked! Found ${pick.name} free (worth ${formatMoney(pick.cost)})!`
+            );
           } else {
             gameState.vault += m.jackpot;
             SoundEngine.playSfx("coin");
-            summary = `開出滿箱銀財 +${formatMoney(m.jackpot)}！`;
+            summary = L(`開出滿箱銀財 +${formatMoney(m.jackpot)}！`, `Found a silver stash: +${formatMoney(m.jackpot)}!`);
           }
         } else {
           gameState.vault -= m.penalty;
@@ -4150,13 +4651,19 @@
           SoundEngine.playSfx("error");
           triggerShake();
           toastMode = "negative";
-          summary = `防盜魔壓震損工具（-${formatMoney(m.penalty)}），但從箱角撿出 ${r1}！`;
+          summary = L(
+            `防盜魔壓震損工具（-${formatMoney(m.penalty)}），但從箱角撿出 ${r1}！`,
+            `Ward backlash (-${formatMoney(m.penalty)}), but salvaged ${r1}!`
+          );
         }
       } else {
         gameState.vault += m.med;
-        nightEventBuff = { label: "黃銅商情：偏高價+10%", haggleMod: 10 };
+        nightEventBuff = { label: L("黃銅商情：偏高價+10%", "Brass Trade: Deal +10%"), haggleMod: 10 };
         SoundEngine.playSfx("coin");
-        summary = `拆解黃銅零件獲得 +${formatMoney(m.med)}，且今夜偏高價成交率 +10%！`;
+        summary = L(
+          `拆解黃銅零件獲得 +${formatMoney(m.med)}，且今夜偏高價成交率 +10%！`,
+          `Salvaged +${formatMoney(m.med)} brass & +10% High-Price deal rate tonight!`
+        );
       }
     } else if (evObj.id === "denken_gift") {
       if (choiceId === "drink_tea") {
@@ -4164,26 +4671,46 @@
         richterMaxMana = getEffectiveMaxMana();
         richterMana = richterMaxMana;
         SoundEngine.playSfx("rune");
-        summary = `喝下老友醒神茶：今夜魔限 +1 ◆ 並補滿魔力（${richterMana}/${richterMaxMana}）！`;
+        summary = L(
+          `喝下老友醒神茶：今夜魔限 +1 ◆ 並補滿魔力（${richterMana}/${richterMaxMana}）！`,
+          `Steeped Denken's tea: Max Mana +1 ◆ & Mana refilled (${richterMana}/${richterMaxMana})!`
+        );
       } else {
         gameState.vault += m.med;
-        nightEventBuff = { label: "故人茶香：預算+15%・議價+10%", budgetPct: 15, haggleMod: 10 };
-        summary = `茶罐招客生輝！獲贈 +${formatMoney(m.med)} 且今夜客人預算 +15%、偏高價成交率 +10%！`;
+        nightEventBuff = {
+          label: L("故人茶香：預算+15%・議價+10%", "Court Tea: Budget +15% · Deal +10%"),
+          budgetPct: 15,
+          haggleMod: 10
+        };
+        summary = L(
+          `茶罐招客生輝！獲贈 +${formatMoney(m.med)} 且今夜客人預算 +15%、偏高價成交率 +10%！`,
+          `Window display drew regulars! +${formatMoney(m.med)}, Budgets +15% & Deal +10% tonight!`
+        );
         SoundEngine.playSfx("bell");
       }
     } else if (evObj.id === "klug_scraps") {
       if (choiceId === "refine_cores") {
         const r1 = addConsWithFeedback("stardust_powder");
-        nightEventBuff = { label: "晶核解析：開局成色+10・機緣+10%", startPurity: 10, serendipityBonus: 0.10 };
+        nightEventBuff = {
+          label: L("晶核解析：開局成色+10・機緣+10%", "Scrap Insight: Start Qual +10 · Spark +10%"),
+          startPurity: 10,
+          serendipityBonus: 0.10
+        };
         SoundEngine.playSfx("rune");
         flashRune("icefire");
-        summary = `煉出 ${r1}，且今夜開局成色 +10、高壓機緣傳世率 +10%！`;
+        summary = L(
+          `煉出 ${r1}，且今夜開局成色 +10、高壓機緣傳世率 +10%！`,
+          `Refined ${r1} + Start Quality +10 & Spark chance +10% tonight!`
+        );
       } else {
         gameState.vault += m.med;
-        addRenown(1, "白塔晶核改良批註");
-        nightEventBuff = { label: "匠師批註：偏高價+15%", haggleMod: 15 };
+        addRenown(1, L("白塔晶核改良批註", "White Tower Critique"));
+        nightEventBuff = { label: L("匠師批註：偏高價+15%", "Artisan Critique: Deal +15%"), haggleMod: 15 };
         SoundEngine.playSfx("coin");
-        summary = `獲得 +${formatMoney(m.med)} 顧問費與「匠譽 +1」，且今夜偏高價成交率 +15%！`;
+        summary = L(
+          `獲得 +${formatMoney(m.med)} 顧問費與「匠譽 +1」，且今夜偏高價成交率 +15%！`,
+          `Earned +${formatMoney(m.med)} fee, Renown +1 & +15% High-Price deal rate tonight!`
+        );
       }
     } else if (evObj.id === "blackmarket_collector") {
       if (choiceId === "buy_bundle") {
@@ -4191,16 +4718,26 @@
           gameState.vault -= collectorCost;
           const r1 = addConsWithFeedback(collectorItem.id);
           SoundEngine.playSfx("coin");
-          summary = `以 6 折（${formatMoney(collectorCost)}）收購稀罕消耗品：${r1}！`;
+          summary = L(
+            `以 6 折（${formatMoney(collectorCost)}）收購稀罕消耗品：${r1}！`,
+            `Bought rare elixir at 40% off (${formatMoney(collectorCost)}): ${r1}!`
+          );
         }
       } else {
-        nightEventBuff = { label: "夜巷客源約：每單+15%", orderBonusPct: 15 };
+        nightEventBuff = { label: L("夜巷客源約：每單+15%", "Alley Pact: Orders +15%"), orderBonusPct: 15 };
         SoundEngine.playSfx("coin");
-        summary = "簽下夜巷客源約：今夜每完修 1 件委託額外 +15% 引薦加給！";
+        summary = L(
+          "簽下夜巷客源約：今夜每完修 1 件委託額外 +15% 引薦加給！",
+          "Signed Alley Pact: +15% referral bonus on every completed order tonight!"
+        );
       }
     }
 
-    historyLog.push({ type: "choice", speaker: `夜間機緣｜${evObj.title}`, text: summary });
+    historyLog.push({
+      type: "choice",
+      speaker: L(`夜間機緣｜${evObj.title}`, `Alley Event | ${evObj.title}`),
+      text: summary
+    });
     saveState();
     refreshHud();
     checkGoldMilestone();
@@ -4221,15 +4758,25 @@
     refreshHud();
 
     const total = Math.max(1, nightSlots.length);
-    if (commEyebrow) commEyebrow.textContent = `NIGHT ${String(gameState.night).padStart(2, "0")} // 第 ${customerIdx + 1} / ${total} 單・櫃檯委託抉擇`;
-    if (commTitle) commTitle.textContent = "櫃檯擺著兩份委託，今晚想接哪一單？";
+    if (commEyebrow) {
+      commEyebrow.textContent = L(
+        `NIGHT ${String(gameState.night).padStart(2, "0")} // 第 ${customerIdx + 1} / ${total} 單・櫃檯委託抉擇`,
+        `NIGHT ${String(gameState.night).padStart(2, "0")} // ORDER ${customerIdx + 1}/${total} · COUNTER BOARD`
+      );
+    }
+    if (commTitle) {
+      commTitle.textContent = L(
+        "櫃檯擺著兩份委託，今晚想接哪一單？",
+        "Two commissions sit on the counter—which will you take?"
+      );
+    }
     if (commStatusStrip) {
       const maxL = CONFIG.maxLanterns || 2;
       const curL = typeof gameState.lanterns === "number" ? gameState.lanterns : maxL;
       const quota = currentNightCfg ? currentNightCfg.quota : 150;
       commStatusStrip.innerHTML = `
-        <span class="comm-stat-pill">🏮 夜燈 ${curL}/${maxL}</span>
-        <span class="comm-stat-pill">◆ 魔力 ${richterMana}/${richterMaxMana}</span>
+        <span class="comm-stat-pill">🏮 ${L("夜燈", "Lanterns")} ${curL}/${maxL}</span>
+        <span class="comm-stat-pill">◆ ${L("魔力", "Mana")} ${richterMana}/${richterMaxMana}</span>
         <span class="comm-stat-pill">💰 ${formatMoneyShort(nightNet)} / ${formatMoneyShort(quota)}</span>
       `;
     }
@@ -4253,13 +4800,13 @@
       btn.dataset.commKind = isSpecial ? "special" : "standard";
 
       const clauseHtml = isSpecial
-        ? `<div class="comm-clause-box"><strong>${opt.mod.icon} 特約【${opt.mod.name}】</strong>：${opt.mod.riskText} → <strong>${opt.mod.rewardText}</strong></div>`
-        : `<div class="comm-clause-box normal">📋 <strong>常規契約</strong>：無額外附加條件，適合穩健收銀與保守控壓。</div>`;
+        ? `<div class="comm-clause-box"><strong>${opt.mod.icon} ${L(`特約【${opt.mod.name}】`, `Special: ${opt.mod.name}`)}</strong>: ${opt.mod.riskText} → <strong>${opt.mod.rewardText}</strong></div>`
+        : `<div class="comm-clause-box normal">📋 <strong>${L("常規契約", "Standard Contract")}</strong>: ${L("無額外附加條件，適合穩健收銀與保守控壓。", "No extra hazards — ideal for steady pay and safe pressure control.")}</div>`;
 
       btn.innerHTML = `
         <div class="comm-card-top">
-          <span class="comm-kind-pill">${isSpecial ? `${opt.mod.icon} 特約委託` : "📋 標準委託"}</span>
-          <span class="comm-price-pill">預估 ${formatMoney(displaySuggest)}</span>
+          <span class="comm-kind-pill">${isSpecial ? `${opt.mod.icon} ${L("特約委託", "Special Order")}` : L("📋 標準委託", "📋 Standard Order")}</span>
+          <span class="comm-price-pill">${L("預估", "Est.")} ${formatMoney(displaySuggest)}</span>
         </div>
         <div class="comm-item-row">
           <img class="comm-thumb" src="${itemImg}" alt="${preview.itemName}" />
@@ -4269,13 +4816,13 @@
           </div>
         </div>
         <div class="comm-stats-grid">
-          <div class="comm-stat-box">🔧 修復 ${preview.repairTarget}</div>
-          <div class="comm-stat-box">⏳ 工期 ${preview.maxTurns} 回</div>
-          <div class="comm-stat-box">🔥 初壓 ${preview.startPressure}</div>
+          <div class="comm-stat-box">🔧 ${L("修復", "Rep")} ${preview.repairTarget}</div>
+          <div class="comm-stat-box">⏳ ${L(`工期 ${preview.maxTurns} 回`, `${preview.maxTurns} Turns`)}</div>
+          <div class="comm-stat-box">🔥 ${L("初壓", "Pres")} ${preview.startPressure}</div>
         </div>
-        <div class="comm-intent-line">首回反動：${firstIntent.icon} ${firstIntent.name}（${firstIntent.short}）</div>
+        <div class="comm-intent-line">${L("首回反動：", "Turn 1 Backlash: ")}${firstIntent.icon} ${firstIntent.name} (${firstIntent.short})</div>
         ${clauseHtml}
-        <div class="comm-cta-line">${isSpecial ? "接下特約委託 →" : "接下標準委託 →"}</div>
+        <div class="comm-cta-line">${isSpecial ? L("接下特約委託 →", "Accept Special Order →") : L("接下標準委託 →", "Accept Standard Order →")}</div>
       `;
 
       btn.addEventListener("click", (e) => {
@@ -4286,10 +4833,16 @@
         SoundEngine.playSfx("tick");
         historyLog.push({
           type: "choice",
-          speaker: "櫃檯接單",
+          speaker: L("櫃檯接單", "Order Taken"),
           text: isSpecial
-            ? `接下特約委託【${opt.mod.icon} ${opt.mod.name}】：${preview.guestName}「${preview.itemName}」（${opt.mod.riskText} → ${opt.mod.rewardText}）`
-            : `接下標準委託：${preview.guestName}「${preview.itemName}」`
+            ? L(
+                `接下特約委託【${opt.mod.icon} ${opt.mod.name}】：${preview.guestName}「${preview.itemName}」（${opt.mod.riskText} → ${opt.mod.rewardText}）`,
+                `Accepted Special [${opt.mod.icon} ${opt.mod.name}]: ${preview.guestName} "${preview.itemName}" (${opt.mod.riskText} → ${opt.mod.rewardText})`
+              )
+            : L(
+                `接下標準委託：${preview.guestName}「${preview.itemName}」`,
+                `Accepted Standard Order: ${preview.guestName} "${preview.itemName}"`
+              )
         });
         enterCustomerIntro(preview, opt.mod);
       });
@@ -4311,7 +4864,7 @@
     phase = "intro";
     refreshHud();
     SoundEngine.playSfx("bell");
-    const bondTag = isGuestEpicComplete(customer.guestKey) ? " ‧ ✦舊識" : "";
+    const bondTag = isGuestEpicComplete(customer.guestKey) ? L(" ‧ ✦舊識", " · ✦Regular") : "";
     const modTag = activeCommissionMod ? ` ‧ ${activeCommissionMod.icon}${activeCommissionMod.name}` : "";
     applyPortraits("richter_dim", customer.guestKey);
     showDialogueLine(`${customer.guestName}${bondTag}${modTag}`, customer.introLine);
@@ -4359,7 +4912,7 @@
 
     historyLog.push({
       type: "choice",
-      speaker: `客史攀談｜${chr.name}〈${act.title}〉`,
+      speaker: L(`客史攀談｜${chr.name}〈${act.title}〉`, `Chronicle | ${chr.name} — ${act.title}`),
       text: act.note
     });
 
@@ -4383,9 +4936,15 @@
       if (nextProg >= chronicle.acts.length) {
         flashRune();
         SoundEngine.playSfx("rune");
-        showToast(`✦ 客史終幕完成｜【${chronicle.epicTitle}】`, "synergy");
+        showToast(
+          L(`✦ 客史終幕完成｜【${chronicle.epicTitle}】`, `✦ Chronicle Complete | ${chronicle.epicTitle}`),
+          "synergy"
+        );
       } else {
-        showToast(`📖 客史手札＋1｜${chronicle.name}〈${act.title}〉`, "synergy");
+        showToast(
+          L(`📖 客史手札＋1｜${chronicle.name}〈${act.title}〉`, `📖 Chronicle +1 | ${chronicle.name}: ${act.title}`),
+          "synergy"
+        );
       }
       activeChatMeta = null;
     }
@@ -4420,7 +4979,7 @@
     const cl = lastClosureResult && lastClosureResult.closure ? lastClosureResult.closure : null;
     if (cl && Array.isArray(cl.preludeLines) && cl.preludeLines.length) {
       const lines = cl.preludeLines.map((txt, idx) => ({
-        speaker: idx === 0 ? "奧伊薩斯特・深夜雨巷" : "利希塔",
+        speaker: idx === 0 ? L("奧伊薩斯特・深夜雨巷", "Äußerst · Rainy Midnight Alley") : L("利希塔", "Richter"),
         left: "richter_dim",
         right: "none",
         sfx: idx === 0 ? "extinguish" : null,
@@ -4463,8 +5022,11 @@
       gameState.vault -= upkeep;
       historyLog.push({
         type: "choice",
-        speaker: "打烊固定開銷",
-        text: `繳納第 ${gameState.night} 夜店租與夜燈油費 -${formatMoney(upkeep)}${hasSubsidy ? `（原 ${formatMoneyShort(baseUpkeep)} ‧ 🥇一級特權 5 折）` : ""}（結餘 ${formatVaultDisplay(gameState.vault)}）`
+        speaker: L("打烊固定開銷", "Closing Upkeep"),
+        text: L(
+          `繳納第 ${gameState.night} 夜店租與夜燈油費 -${formatMoney(upkeep)}${hasSubsidy ? `（原 ${formatMoneyShort(baseUpkeep)} ‧ 🥇一級特權 5 折）` : ""}（結餘 ${formatVaultDisplay(gameState.vault)}）`,
+          `Paid Night ${gameState.night} rent & lamp oil -${formatMoney(upkeep)}${hasSubsidy ? ` (was ${formatMoneyShort(baseUpkeep)} · 🥇1st-Class 50% off)` : ""} (Vault ${formatVaultDisplay(gameState.vault)})`
+        )
       });
     }
 
@@ -4477,19 +5039,31 @@
       gameState.vault -= overdueFine;
       gameState.runClosureReason = {
         type: "debt",
-        detail: `第 ${gameState.night} 夜淨利尚差 ${formatMoneyShort(shortAmt)} 未達目標（滯納罰金 ${formatMoneyShort(overdueFine)}）`,
+        detail: L(
+          `第 ${gameState.night} 夜淨利尚差 ${formatMoneyShort(shortAmt)} 未達目標（滯納罰金 ${formatMoneyShort(overdueFine)}）`,
+          `Missed Night ${gameState.night} goal by ${formatMoneyShort(shortAmt)} (Late fine -${formatMoneyShort(overdueFine)})`
+        ),
         night: gameState.night
       };
-      const remaining = changeLanterns(-1, `第 ${gameState.night} 夜未達目標（滯納罰金 ${formatMoneyShort(overdueFine)}）`);
+      const remaining = changeLanterns(
+        -1,
+        L(
+          `第 ${gameState.night} 夜未達目標（滯納罰金 ${formatMoneyShort(overdueFine)}）`,
+          `Missed Night ${gameState.night} goal (Fine -${formatMoneyShort(overdueFine)})`
+        )
+      );
       saveState();
       refreshHud();
       SoundEngine.playSfx("extinguish");
       triggerFailureVignette("timeout");
       showIncidentOverlay({
         variant: "timeout",
-        eyebrow: "QUOTA MISSED // 今夜未達目標",
-        title: `🕯️ 第 ${gameState.night} 夜未能達標`,
-        sub: `店租 ${formatMoneyShort(upkeep)} ＋ 滯納 ${formatMoneyShort(overdueFine)}`,
+        eyebrow: L("QUOTA MISSED // 今夜未達目標", "QUOTA MISSED // GOAL FALLSHORT"),
+        title: L(`🕯️ 第 ${gameState.night} 夜未能達標`, `🕯️ Night ${gameState.night} Goal Missed`),
+        sub: L(
+          `店租 ${formatMoneyShort(upkeep)} ＋ 滯納 ${formatMoneyShort(overdueFine)}`,
+          `Rent ${formatMoneyShort(upkeep)} + Fine ${formatMoneyShort(overdueFine)}`
+        ),
         lanternBefore,
         lanternAfter: remaining,
         durationMs: 2100
@@ -4506,19 +5080,28 @@
       const lanternBefore = typeof gameState.lanterns === "number" ? gameState.lanterns : (CONFIG.maxLanterns || 2);
       gameState.runClosureReason = {
         type: "debt",
-        detail: `第 ${gameState.night} 夜打烊無力償清欠款 ${formatMoneyShort(debtAmt)}（遭商會查封熄燈）`,
+        detail: L(
+          `第 ${gameState.night} 夜打烊無力償清欠款 ${formatMoneyShort(debtAmt)}（遭商會查封熄燈）`,
+          `Night ${gameState.night} closed in ${formatMoneyShort(debtAmt)} debt (Guild Foreclosure)`
+        ),
         night: gameState.night
       };
-      const remaining = changeLanterns(-1, `打烊無力償清欠款 ${formatMoneyShort(debtAmt)}（商會查封）`);
+      const remaining = changeLanterns(
+        -1,
+        L(
+          `打烊無力償清欠款 ${formatMoneyShort(debtAmt)}（商會查封）`,
+          `Closing insolvency: ${formatMoneyShort(debtAmt)} debt (Guild Foreclosure)`
+        )
+      );
       saveState();
       refreshHud();
       SoundEngine.playSfx("extinguish");
       triggerFailureVignette("shatter");
       showIncidentOverlay({
         variant: "shatter",
-        eyebrow: "INSOLVENCY // 金庫赤字查封",
-        title: `🧾 打烊欠款 ${formatMoneyShort(debtAmt)} 遭商會查封`,
-        sub: "餘額不足償付店租與賠償",
+        eyebrow: L("INSOLVENCY // 金庫赤字查封", "INSOLVENCY // GUILD FORECLOSURE"),
+        title: L(`🧾 打烊欠款 ${formatMoneyShort(debtAmt)} 遭商會查封`, `🧾 Closed in ${formatMoneyShort(debtAmt)} Debt`),
+        sub: L("餘額不足償付店租與賠償", "Insufficient funds for rent & penalties"),
         lanternBefore,
         lanternAfter: remaining,
         durationMs: 2100
@@ -4580,7 +5163,7 @@
       saveState();
       refreshHud();
       SoundEngine.playSfx("coin");
-      showToast(`+${formatMoney(item.bonusCash)}（老友茶資）`, "");
+      showToast(L(`+${formatMoney(item.bonusCash)}（老友茶資）`, `+${formatMoney(item.bonusCash)} (Old Friend's Tea Tip)`), "");
     }
     applyPortraits(item.left || "richter_dim", item.right || "none");
     showDialogueLine(item.speaker, item.text);
@@ -4590,7 +5173,7 @@
     if (!targetEl) return;
     const eqIds = Array.isArray(gameState.equippedUpgrades) ? gameState.equippedUpgrades : [];
     if (eqIds.length === 0) {
-      targetEl.innerHTML = `<span>本輪案頭器具：</span><span class="ending-tool-chip">🕯️ 雙手與基礎工法牌</span>`;
+      targetEl.innerHTML = `<span>${L("本輪案頭器具：", "Bench Tools This Run:")}</span><span class="ending-tool-chip">🕯️ ${L("雙手與基礎工法牌", "Bare Hands & Starter Deck")}</span>`;
       return;
     }
     const chips = eqIds
@@ -4602,7 +5185,7 @@
       })
       .filter(Boolean)
       .join("");
-    targetEl.innerHTML = `<span>陪你走過本輪的案頭器具：</span>${chips}`;
+    targetEl.innerHTML = `<span>${L("陪你走過本輪的案頭器具：", "Tools That Carried This Run:")}</span>${chips}`;
   }
 
   function openClosureModal() {
@@ -4621,24 +5204,34 @@
     const cl = res && res.closure ? res.closure : null;
     if (closureCgImg) closureCgImg.src = ASSETS.shopClosed || "assets/cg_shop_closed.jpg";
     if (closureEyebrow) {
-      closureEyebrow.textContent = cl ? `${cl.badge}${res.isNew ? " ‧ NEW!" : ""}` : "BAD END // 門前夜燈全熄";
+      closureEyebrow.textContent = cl
+        ? `${cl.badge}${res.isNew ? " ‧ NEW!" : ""}`
+        : L("BAD END // 門前夜燈全熄", "BAD END // LIGHTS OUT");
     }
     if (closureRunPill) {
-      closureRunPill.textContent = `止步第 ${gameState.night} 夜 ‧ 第 ${gameState.legacyRuns || 1} 回開業`;
+      closureRunPill.textContent = L(
+        `止步第 ${gameState.night} 夜 ‧ 第 ${gameState.legacyRuns || 1} 回開業`,
+        `Halted on Night ${gameState.night} · Run #${gameState.legacyRuns || 1}`
+      );
     }
     if (closureTitle) {
-      closureTitle.textContent = cl ? `${cl.icon} ${cl.title}` : "🕯️ 巷弄舊店暫別奧伊薩斯特街頭";
+      closureTitle.textContent = cl
+        ? `${cl.icon} ${cl.title}`
+        : L("🕯️ 巷弄舊店暫別奧伊薩斯特街頭", "🕯️ Corner Shop Closes for the Night");
     }
     const reasonDetail =
       gameState.runClosureReason && gameState.runClosureReason.detail
         ? gameState.runClosureReason.detail
-        : "門前兩盞夜燈全數熄滅，小店無力支撐至明夜";
+        : L("門前兩盞夜燈全數熄滅，小店無力支撐至明夜", "Both front lanterns went dark before dawn");
     if (closureCauseBar) {
-      closureCauseBar.textContent = `熄燈原因：${reasonDetail}`;
+      closureCauseBar.textContent = L(`熄燈原因：${reasonDetail}`, `Cause of Closure: ${reasonDetail}`);
     }
     closureSummary.textContent = cl
       ? cl.epilogue
-      : `第 ${gameState.legacyRuns || 1} 回開業的兩盞夜燈全數熄滅。`;
+      : L(
+          `第 ${gameState.legacyRuns || 1} 回開業的兩盞夜燈全數熄滅。`,
+          `Both lanterns extinguished on Run #${gameState.legacyRuns || 1}.`
+        );
 
     if (closureStatsGrid) {
       const vaultText = formatVaultDisplay(gameState.vault);
@@ -4647,19 +5240,19 @@
       const mwCnt = gameState.runMasterworkCount || 0;
       closureStatsGrid.innerHTML = `
         <div class="ending-stat-card">
-          <span class="ending-stat-label">本輪完修委託</span>
-          <span class="ending-stat-val">${gameState.repairedCount || 0} 件</span>
+          <span class="ending-stat-label">${L("本輪完修委託", "Orders Filled")}</span>
+          <span class="ending-stat-val">${L(`${gameState.repairedCount || 0} 件`, `${gameState.repairedCount || 0}`)}</span>
         </div>
         <div class="ending-stat-card">
-          <span class="ending-stat-label">最高成色 / 逸傳</span>
-          <span class="ending-stat-val">${maxPur} / ${mwCnt} 件</span>
+          <span class="ending-stat-label">${L("最高成色 / 逸傳", "Peak Qual / Fine+")}</span>
+          <span class="ending-stat-val">${L(`${maxPur} / ${mwCnt} 件`, `${maxPur} / ${mwCnt}`)}</span>
         </div>
         <div class="ending-stat-card">
-          <span class="ending-stat-label">累積匠譽</span>
+          <span class="ending-stat-label">${L("累積匠譽", "Guild Renown")}</span>
           <span class="ending-stat-val">✦ ${gameState.renown || 0}</span>
         </div>
         <div class="ending-stat-card">
-          <span class="ending-stat-label">收攤金庫</span>
+          <span class="ending-stat-label">${L("收攤金庫", "Closing Vault")}</span>
           <span class="ending-stat-val${vaultCls}">${vaultText}</span>
         </div>
       `;
@@ -4670,13 +5263,19 @@
     const clCount = (gameState.unlockedClosures || []).length;
     const chrCount = getTotalChronicleProgress().unlocked;
     if (closureLegacyNote) {
-      closureLegacyNote.textContent = `金庫、器具與擴建將歸零重來；跨輪永久留存：🏆 名作錄 ${mpCount} 件 ‧ 🏅 通關結局 ${endCount}/${WORKSHOP_ENDINGS.length} ‧ 🌧️ 雨夜殘頁 ${clCount}/${CLOSURE_ENDINGS.length} ‧ 📖 熟客情誼 ${chrCount} 幕。`;
+      closureLegacyNote.textContent = L(
+        `金庫、器具與擴建將歸零重來；跨輪永久留存：🏆 名作錄 ${mpCount} 件 ‧ 🏅 通關結局 ${endCount}/${WORKSHOP_ENDINGS.length} ‧ 🌧️ 雨夜殘頁 ${clCount}/${CLOSURE_ENDINGS.length} ‧ 📖 熟客情誼 ${chrCount} 幕。`,
+        `Vault, tools & expansions reset; kept forever across runs: 🏆 Masterworks ${mpCount} · 🏅 Endings ${endCount}/${WORKSHOP_ENDINGS.length} · 🌧️ Closures ${clCount}/${CLOSURE_ENDINGS.length} · 📖 Chronicles ${chrCount} acts.`
+      );
     }
 
     historyLog.push({
       type: "choice",
-      speaker: "🌧️ 雨夜殘頁收錄",
-      text: `止步第 ${gameState.night} 夜【${cl ? `${cl.icon} ${cl.title}` : "歇業暫別"}】— ${reasonDetail}`
+      speaker: L("🌧️ 雨夜殘頁收錄", "🌧️ Closure Recorded"),
+      text: L(
+        `止步第 ${gameState.night} 夜【${cl ? `${cl.icon} ${cl.title}` : "歇業暫別"}】— ${reasonDetail}`,
+        `Halted on Night ${gameState.night} [${cl ? `${cl.icon} ${cl.title}` : "Shop Closed"}] — ${reasonDetail}`
+      )
     });
     closureModal.classList.remove("hidden");
   }
@@ -4704,13 +5303,18 @@
     if (victoryEyebrow) {
       victoryEyebrow.textContent = endObj
         ? `${endObj.badge}${lastNight4EndingRes.isNew ? " ‧ NEW!" : ""}`
-        : "ENDING // 契約達陣";
+        : L("ENDING // 契約達陣", "ENDING // CONTRACT KEPT");
     }
     if (victoryRunPill) {
-      victoryRunPill.textContent = `突破第 4 夜特級評鑑 ‧ 第 ${gameState.legacyRuns || 1} 回開業`;
+      victoryRunPill.textContent = L(
+        `突破第 4 夜特級評鑑 ‧ 第 ${gameState.legacyRuns || 1} 回開業`,
+        `Cleared Night 4 Grand Audit · Run #${gameState.legacyRuns || 1}`
+      );
     }
     if (victoryTitle) {
-      victoryTitle.textContent = endObj ? `${endObj.icon} ${endObj.title}` : "⚒️ 奧伊薩斯特的守約修繕師";
+      victoryTitle.textContent = endObj
+        ? `${endObj.icon} ${endObj.title}`
+        : L("⚒️ 奧伊薩斯特的守約修繕師", "⚒️ Honest Repairman of Äußerst");
     }
     if (victoryEpilogue) {
       victoryEpilogue.textContent = endObj ? endObj.epilogue : "";
@@ -4719,22 +5323,25 @@
       const maxPur = gameState.runMaxPurity || 0;
       const mwCnt = gameState.runMasterworkCount || 0;
       const legCnt = gameState.runLegendCount || 0;
-      const qualityTxt = legCnt > 0 ? `${mwCnt} 逸 / ${legCnt} 傳世` : `${maxPur} / ${mwCnt} 逸品`;
+      const qualityTxt =
+        legCnt > 0
+          ? L(`${mwCnt} 逸 / ${legCnt} 傳世`, `${mwCnt} Fine / ${legCnt} MW`)
+          : L(`${maxPur} / ${mwCnt} 逸品`, `${maxPur} / ${mwCnt} Fine`);
       victoryStatsGrid.innerHTML = `
         <div class="ending-stat-card">
-          <span class="ending-stat-label">4 夜總完修</span>
-          <span class="ending-stat-val">${gameState.repairedCount || 0} 件</span>
+          <span class="ending-stat-label">${L("4 夜總完修", "4-Night Orders")}</span>
+          <span class="ending-stat-val">${L(`${gameState.repairedCount || 0} 件`, `${gameState.repairedCount || 0}`)}</span>
         </div>
         <div class="ending-stat-card">
-          <span class="ending-stat-label">品質紀錄</span>
+          <span class="ending-stat-label">${L("品質紀錄", "Craft Record")}</span>
           <span class="ending-stat-val gold">${qualityTxt}</span>
         </div>
         <div class="ending-stat-card">
-          <span class="ending-stat-label">累積匠譽</span>
+          <span class="ending-stat-label">${L("累積匠譽", "Guild Renown")}</span>
           <span class="ending-stat-val gold">✦ ${gameState.renown || 0}</span>
         </div>
         <div class="ending-stat-card">
-          <span class="ending-stat-label">突破金庫</span>
+          <span class="ending-stat-label">${L("突破金庫", "Dawn Vault")}</span>
           <span class="ending-stat-val gold">${formatVaultDisplay(gameState.vault)}</span>
         </div>
       `;
@@ -4744,7 +5351,10 @@
     const endCount = (gameState.unlockedEndings || []).length;
     const clCount = (gameState.unlockedClosures || []).length;
     if (victoryLegacyNote) {
-      victoryLegacyNote.textContent = `本輪榮譽已永久刻入工坊史冊：🏅 通關結局 ${endCount}/${WORKSHOP_ENDINGS.length} ‧ 🏆 名作錄 ${mpCount} 件 ‧ 🌧️ 雨夜殘頁 ${clCount}/${CLOSURE_ENDINGS.length}。可續闖第 5 夜無盡營業，或帶著新開業方針展開下一輪！`;
+      victoryLegacyNote.textContent = L(
+        `本輪榮譽已永久刻入工坊史冊：🏅 通關結局 ${endCount}/${WORKSHOP_ENDINGS.length} ‧ 🏆 名作錄 ${mpCount} 件 ‧ 🌧️ 雨夜殘頁 ${clCount}/${CLOSURE_ENDINGS.length}。可續闖第 5 夜無盡營業，或帶著新開業方針展開下一輪！`,
+        `Engraved permanently in workshop annals: 🏅 Endings ${endCount}/${WORKSHOP_ENDINGS.length} · 🏆 Masterworks ${mpCount} · 🌧️ Closures ${clCount}/${CLOSURE_ENDINGS.length}. Continue to Endless Night 5+ or start a fresh opening policy!`
+      );
     }
     SoundEngine.playSfx("bell");
     victoryEndingModal.classList.remove("hidden");
@@ -4755,8 +5365,15 @@
     const list = Array.isArray(gameState.masterpieces) ? gameState.masterpieces : [];
     const unlockedEnds = Array.isArray(gameState.unlockedEndings) ? gameState.unlockedEndings : [];
     const unlockedClos = Array.isArray(gameState.unlockedClosures) ? gameState.unlockedClosures : [];
-    if (neMasterpieceCount) neMasterpieceCount.textContent = `${list.length} 件名作 ‧ ${unlockedEnds.length}/${WORKSHOP_ENDINGS.length} 結局`;
-    if (tabLogMasterpieces) tabLogMasterpieces.textContent = `🏆 名作與結局（${list.length}）`;
+    if (neMasterpieceCount) {
+      neMasterpieceCount.textContent = L(
+        `${list.length} 件名作 ‧ ${unlockedEnds.length}/${WORKSHOP_ENDINGS.length} 結局`,
+        `${list.length} Works · ${unlockedEnds.length}/${WORKSHOP_ENDINGS.length} Endings`
+      );
+    }
+    if (tabLogMasterpieces) {
+      tabLogMasterpieces.textContent = L(`🏆 名作與結局（${list.length}）`, `🏆 Archive (${list.length})`);
+    }
     targetEl.innerHTML = "";
 
     // 1. Collectible 4-Night Workshop Endings Shelf
@@ -4765,7 +5382,7 @@
       shelf.className = "endings-shelf";
       shelf.innerHTML = `
         <div class="endings-shelf-head">
-          <span>🏅 奧伊薩斯特工坊結局收藏（突破第 4 夜解鎖，跨輪永久留存）</span>
+          <span>${L("🏅 奧伊薩斯特工坊結局收藏（突破第 4 夜解鎖，跨輪永久留存）", "🏅 Äußerst Workshop Endings (Clear Night 4 to unlock · Kept forever)")}</span>
           <span>${unlockedEnds.length} / ${WORKSHOP_ENDINGS.length}</span>
         </div>
       `;
@@ -4775,9 +5392,9 @@
         const isUnl = unlockedEnds.includes(endObj.id);
         const chip = document.createElement("div");
         chip.className = "ending-chip" + (isUnl ? " unlocked" : "");
-        chip.title = isUnl ? endObj.epilogue : `達成條件：${endObj.condition}`;
+        chip.title = isUnl ? endObj.epilogue : L(`達成條件：${endObj.condition}`, `Condition: ${endObj.condition}`);
         chip.innerHTML = `
-          <span class="ending-chip-name">${isUnl ? `${endObj.icon} ${endObj.title}` : "🔒 ？？？"}</span>
+          <span class="ending-chip-name">${isUnl ? `${endObj.icon} ${endObj.title}` : L("🔒 ？？？", "🔒 ???")}</span>
           <span class="ending-chip-cond">${endObj.condition}</span>
         `;
         row.appendChild(chip);
@@ -4792,7 +5409,7 @@
       cShelf.className = "closures-shelf";
       cShelf.innerHTML = `
         <div class="closures-shelf-head">
-          <span>🌧️ 雨夜殘頁・歇業終局紀錄（兩盞夜燈全熄時依原因收錄）</span>
+          <span>${L("🌧️ 雨夜殘頁・歇業終局紀錄（兩盞夜燈全熄時依原因收錄）", "🌧️ Rainy Closure Fragments (Recorded by cause when all lanterns go out)")}</span>
           <span>${unlockedClos.length} / ${CLOSURE_ENDINGS.length}</span>
         </div>
       `;
@@ -4802,9 +5419,9 @@
         const isUnl = unlockedClos.includes(clObj.id);
         const chip = document.createElement("div");
         chip.className = "closure-end-chip" + (isUnl ? " unlocked" : "");
-        chip.title = isUnl ? `${clObj.epilogue}\n（${clObj.condition}）` : `觸發條件：${clObj.condition}`;
+        chip.title = isUnl ? `${clObj.epilogue}\n(${clObj.condition})` : L(`觸發條件：${clObj.condition}`, `Trigger: ${clObj.condition}`);
         chip.innerHTML = `
-          <span class="end-chip-title">${isUnl ? `${clObj.icon} ${clObj.title}` : "🔒 未觸發"}</span>
+          <span class="end-chip-title">${isUnl ? `${clObj.icon} ${clObj.title}` : L("🔒 未觸發", "🔒 Locked")}</span>
           <span>${clObj.badge.replace("BAD END // ", "")}</span>
         `;
         cRow.appendChild(chip);
@@ -4817,7 +5434,10 @@
     if (list.length === 0) {
       const empty = document.createElement("div");
       empty.className = "mp-empty";
-      empty.textContent = "尚未留下名作紀錄——當你在案頭以鍛鍊或高壓機緣雕琢出「✦ 逸品」或「✧ 傳世」時，將永久銘刻於此。";
+      empty.textContent = L(
+        "尚未留下名作紀錄——當你在案頭以鍛鍊或高壓機緣雕琢出「✦ 逸品」或「✧ 傳世」時，將永久銘刻於此。",
+        "No archived works yet—deliver ✦ Fine or ✧ Masterwork pieces to engrave them permanently here."
+      );
       targetEl.appendChild(empty);
       return;
     }
@@ -4825,14 +5445,33 @@
       const card = document.createElement("div");
       const isLeg = mp.tierId === "legendary";
       card.className = "mp-entry" + (isLeg ? " legendary" : "");
-      const tierTag = isLeg ? "✧ 傳世" : "✦ 逸品";
-      const toolsStr = Array.isArray(mp.tools) && mp.tools.length ? ` ｜ 案頭：${mp.tools.join("・")}` : "";
+      const tierTag = isLeg ? L("✧ 傳世", "✧ Masterwork") : L("✦ 逸品", "✦ Fine");
+      const custObj = mp.customerId && CUSTOMERS[mp.customerId] ? CUSTOMERS[mp.customerId] : null;
+      const dispItem = custObj ? custObj.itemName : mp.itemName;
+      const dispGuest = custObj ? custObj.guestName : mp.guestName;
+      const dispOrigin =
+        mp.originKey === "serendipity"
+          ? L("高壓機緣", "Hi-Pres Spark")
+          : mp.originKey === "forged"
+            ? L("極致鍛鍊", "Pure Craft")
+            : mp.originKey === "fine"
+              ? L("鍛鍊精工", "Fine Craft")
+              : mp.origin || L("鍛鍊精工", "Fine Craft");
+      const resolvedTools = Array.isArray(mp.toolIds) && mp.toolIds.length
+        ? mp.toolIds.map((tid) => (getUpgradeById(tid) ? getUpgradeById(tid).name : "")).filter(Boolean)
+        : Array.isArray(mp.tools) ? mp.tools : [];
+      const toolsStr = resolvedTools.length
+        ? L(` ｜ 案頭：${resolvedTools.join("・")}`, ` | Bench: ${resolvedTools.join(" · ")}`)
+        : "";
       card.innerHTML = `
         <div class="mp-entry-head">
-          <span>${tierTag} ${mp.itemName}</span>
-          <span class="mp-origin-badge">${mp.origin || "鍛鍊精工"}</span>
+          <span>${tierTag} ${dispItem}</span>
+          <span class="mp-origin-badge">${dispOrigin}</span>
         </div>
-        <div class="mp-entry-meta">第 ${mp.night} 夜 ‧ 委託人 ${mp.guestName} ‧ 成色 ${mp.purity}/${getMaxPurity()}${toolsStr}</div>
+        <div class="mp-entry-meta">${L(
+          `第 ${mp.night} 夜 ‧ 委託人 ${dispGuest} ‧ 成色 ${mp.purity}/${getMaxPurity()}${toolsStr}`,
+          `Night ${mp.night} · ${dispGuest} · Quality ${mp.purity}/${getMaxPurity()}${toolsStr}`
+        )}</div>
       `;
       targetEl.appendChild(card);
     });
@@ -4852,10 +5491,10 @@
     });
     if (btnQuickGoShop) {
       if (activeTab === "shop") {
-        btnQuickGoShop.textContent = "← 返回盤點擴建";
+        btnQuickGoShop.textContent = L("← 返回盤點擴建", "← Back to Prep");
         btnQuickGoShop.dataset.targetTab = "prep";
       } else {
-        btnQuickGoShop.textContent = "🧰 挑選器具秘藥 →";
+        btnQuickGoShop.textContent = L("🧰 挑選器具秘藥 →", "🧰 Tools & Elixirs →");
         btnQuickGoShop.dataset.targetTab = "shop";
       }
       btnQuickGoShop.classList.remove("hidden");
@@ -4871,20 +5510,23 @@
   function renderNightEndTabPills() {
     const invCount = Array.isArray(gameState.investments) ? gameState.investments.length : 0;
     if (neTabPrepStatus) {
-      neTabPrepStatus.textContent = `${invCount} / ${INVESTMENTS.length} 擴建`;
+      neTabPrepStatus.textContent = L(`${invCount} / ${INVESTMENTS.length} 擴建`, `${invCount}/${INVESTMENTS.length}`);
       neTabPrepStatus.className = "ne-tab-pill ok";
     }
     if (neTabShopStatus) {
       const hasSale = Boolean(nightDiscountId && !hasOwned(nightDiscountId));
       const maxSlots = getMaxEquippedSlots();
-      const slotTxt = `${gameState.equippedUpgrades.length}/${maxSlots} 槽`;
-      neTabShopStatus.textContent = hasSale ? `${slotTxt} ‧ 🏷️特惠` : slotTxt;
+      const slotTxt = L(`${gameState.equippedUpgrades.length}/${maxSlots} 槽`, `${gameState.equippedUpgrades.length}/${maxSlots}`);
+      neTabShopStatus.textContent = hasSale ? L(`${slotTxt} ‧ 🏷️特惠`, `${slotTxt} · 🏷️Sale`) : slotTxt;
       neTabShopStatus.className = "ne-tab-pill" + (hasSale ? " sale" : "");
     }
     if (neTabChronStatus) {
       const mpCount = (gameState.masterpieces || []).length;
       const cp = getTotalChronicleProgress();
-      neTabChronStatus.textContent = mpCount > 0 ? `${mpCount} 名作 ‧ ${cp.unlocked} 幕` : `${cp.unlocked} / ${cp.total} 幕`;
+      neTabChronStatus.textContent =
+        mpCount > 0
+          ? L(`${mpCount} 名作 ‧ ${cp.unlocked} 幕`, `${mpCount} Works · ${cp.unlocked}`)
+          : L(`${cp.unlocked} / ${cp.total} 幕`, `${cp.unlocked}/${cp.total}`);
       neTabChronStatus.className = "ne-tab-pill";
     }
   }
@@ -4903,11 +5545,17 @@
     saveState();
     SoundEngine.playSfx("coin");
     flashRune();
-    showToast(`🛠️ 工坊擴建完成！【${inv.name}】— ${inv.short}`, "synergy");
+    showToast(
+      L(`🛠️ 工坊擴建完成！【${inv.name}】— ${inv.short}`, `🛠️ Expanded: ${inv.name} — ${inv.short}`),
+      "synergy"
+    );
     historyLog.push({
       type: "choice",
-      speaker: "工坊硬體投資",
-      text: `花費 ${formatMoney(inv.cost)} 擴建【${inv.name}】（${inv.short}）`
+      speaker: L("工坊硬體投資", "Workshop Expansion"),
+      text: L(
+        `花費 ${formatMoney(inv.cost)} 擴建【${inv.name}】（${inv.short}）`,
+        `Spent ${formatMoney(inv.cost)} on ${inv.name} (${inv.short})`
+      )
     });
     renderLoadoutAndUpgrades();
   }
@@ -4915,10 +5563,10 @@
   function describeStaticCardNumbers(card) {
     if (!card) return "";
     const parts = [];
-    if (card.repair) parts.push(`修 ${card.repair > 0 ? `+${card.repair}` : card.repair}`);
-    if (card.pressure) parts.push(`壓 ${card.pressure > 0 ? `+${card.pressure}` : card.pressure}`);
-    if (card.purity) parts.push(`成色 ${card.purity > 0 ? `+${card.purity}` : card.purity}`);
-    if (card.draw) parts.push(`抽 ${card.draw} 牌`);
+    if (card.repair) parts.push(`${L("修", "Rep")} ${card.repair > 0 ? `+${card.repair}` : card.repair}`);
+    if (card.pressure) parts.push(`${L("壓", "Pres")} ${card.pressure > 0 ? `+${card.pressure}` : card.pressure}`);
+    if (card.purity) parts.push(`${L("成色", "Qual")} ${card.purity > 0 ? `+${card.purity}` : card.purity}`);
+    if (card.draw) parts.push(L(`抽 ${card.draw} 牌`, `Draw ${card.draw}`));
     return parts.join(" ‧ ");
   }
 
@@ -4934,24 +5582,34 @@
     if (!card) return "";
     const parts = [];
     if (card.ventPressureToRepairPct) {
-      parts.push(`清空魔壓 → 轉修復 (${Math.round(card.ventPressureToRepairPct * 100)}%)`);
+      parts.push(
+        L(
+          `清空魔壓 → 轉修復 (${Math.round(card.ventPressureToRepairPct * 100)}%)`,
+          `Vent All → Rep (${Math.round(card.ventPressureToRepairPct * 100)}%)`
+        )
+      );
     } else if (card.repair) {
-      parts.push(`修 ${card.repair > 0 ? `+${card.repair}` : card.repair}`);
+      parts.push(`${L("修", "Rep")} ${card.repair > 0 ? `+${card.repair}` : card.repair}`);
     }
     if (card.purityToRepairPct) {
-      parts.push(`成色轉修 (${Math.round(card.purityToRepairPct * 100)}%)`);
+      parts.push(
+        L(
+          `成色轉修 (${Math.round(card.purityToRepairPct * 100)}%)`,
+          `Qual→Rep (${Math.round(card.purityToRepairPct * 100)}%)`
+        )
+      );
     }
-    if (card.pressure) parts.push(`壓 ${card.pressure > 0 ? `+${card.pressure}` : card.pressure}`);
-    if (card.purity) parts.push(`成色 ${card.purity > 0 ? `+${card.purity}` : card.purity}`);
-    if (card.purityPerPlayed) parts.push(`連牌成色 +${card.purityPerPlayed}/張`);
-    if (card.forgeBonusPurity) parts.push(`高壓區再 +${card.forgeBonusPurity}`);
-    if (card.draw) parts.push(`抽 ${card.draw} 牌`);
+    if (card.pressure) parts.push(`${L("壓", "Pres")} ${card.pressure > 0 ? `+${card.pressure}` : card.pressure}`);
+    if (card.purity) parts.push(`${L("成色", "Qual")} ${card.purity > 0 ? `+${card.purity}` : card.purity}`);
+    if (card.purityPerPlayed) parts.push(L(`連牌成色 +${card.purityPerPlayed}/張`, `Chain +${card.purityPerPlayed}Q/card`));
+    if (card.forgeBonusPurity) parts.push(L(`高壓區再 +${card.forgeBonusPurity}`, `Hi-Pres +${card.forgeBonusPurity}Q`));
+    if (card.draw) parts.push(L(`抽 ${card.draw} 牌`, `Draw ${card.draw}`));
     if (card.energyGain) parts.push(`+${card.energyGain}⚡`);
-    if (card.nextRepairMult) parts.push(`下修 ×${card.nextRepairMult}`);
-    if (card.lockPressureTurn) parts.push("本回鎖壓");
-    if (card.nullifyIntent) parts.push("抵消反動");
-    if (card.doubleNextCard) parts.push("下牌連發×2");
-    if (card.budgetBoostPct) parts.push(`預算 +${card.budgetBoostPct}%`);
+    if (card.nextRepairMult) parts.push(L(`下修 ×${card.nextRepairMult}`, `Next Rep ×${card.nextRepairMult}`));
+    if (card.lockPressureTurn) parts.push(L("本回鎖壓", "Lock Pres"));
+    if (card.nullifyIntent) parts.push(L("抵消反動", "No Backlash"));
+    if (card.doubleNextCard) parts.push(L("下牌連發×2", "Next Card ×2"));
+    if (card.budgetBoostPct) parts.push(L(`預算 +${card.budgetBoostPct}%`, `Budget +${card.budgetBoostPct}%`));
     return parts.join(" ‧ ");
   }
 
@@ -4973,10 +5631,13 @@
     });
   }
 
+  let activeDeckViewTab = "draw";
+
   function renderDeckViewTab(tabId) {
     if (!deckViewModal || !dvCardGrid) return;
     const isWb = deckViewMode === "workbench";
     const activeTab = isWb ? tabId || "draw" : "full";
+    activeDeckViewTab = activeTab;
 
     const fullWbIds = isWb
       ? [...drawPile, ...handCards.map((h) => h.cardId), ...discardPile]
@@ -4985,39 +5646,59 @@
     if (dvTabBar) dvTabBar.classList.toggle("hidden", !isWb);
     if (isWb) {
       if (dvTabDraw) {
-        dvTabDraw.textContent = `📚 抽牌堆 (${drawPile.length})`;
+        dvTabDraw.textContent = L(`📚 抽牌堆 (${drawPile.length})`, `📚 Draw (${drawPile.length})`);
         dvTabDraw.classList.toggle("active", activeTab === "draw");
       }
       if (dvTabDiscard) {
-        dvTabDiscard.textContent = `🗂️ 棄牌堆 (${discardPile.length})`;
+        dvTabDiscard.textContent = L(`🗂️ 棄牌堆 (${discardPile.length})`, `🗂️ Discard (${discardPile.length})`);
         dvTabDiscard.classList.toggle("active", activeTab === "discard");
       }
       if (dvTabFull) {
-        dvTabFull.textContent = `🃏 本單牌庫 (${fullWbIds.length})`;
+        dvTabFull.textContent = L(`🃏 本單牌庫 (${fullWbIds.length})`, `🃏 Full Deck (${fullWbIds.length})`);
         dvTabFull.classList.toggle("active", activeTab === "full");
       }
     }
 
     let rawIds = [];
     if (!isWb) {
-      if (dvEyebrow) dvEyebrow.textContent = "ACTIVE DECK // 本夜出戰牌庫";
-      if (dvTitle) dvTitle.textContent = `🃏 出戰牌庫（共 ${fullWbIds.length} 張）`;
-      if (dvSubNote) dvSubNote.textContent = "包含目前的基礎工法牌（含已鍛打精煉 + 版）與案頭已上陣器具注入的專屬牌。";
+      if (dvEyebrow) dvEyebrow.textContent = L("ACTIVE DECK // 本夜出戰牌庫", "ACTIVE DECK // FULL LOADOUT");
+      if (dvTitle) dvTitle.textContent = L(`🃏 出戰牌庫（共 ${fullWbIds.length} 張）`, `🃏 Active Deck (${fullWbIds.length} Cards)`);
+      if (dvSubNote) {
+        dvSubNote.textContent = L(
+          "包含目前的基礎工法牌（含已鍛打精煉 + 版）與案頭已上陣器具注入的專屬牌。",
+          "Includes your current base deck (with Forged + upgrades) plus signature cards from equipped tools."
+        );
+      }
       rawIds = sortCardIdsForDisplay(fullWbIds);
     } else if (activeTab === "draw") {
-      if (dvEyebrow) dvEyebrow.textContent = "DRAW PILE // 抽牌堆檢視";
-      if (dvTitle) dvTitle.textContent = `📚 抽牌堆（剩餘 ${drawPile.length} 張）`;
-      if (dvSubNote) dvSubNote.textContent = "依牌類排序顯示（不顯示實際抽牌順序）；抽牌堆用盡時將自動把棄牌堆重洗回抽牌堆。";
+      if (dvEyebrow) dvEyebrow.textContent = L("DRAW PILE // 抽牌堆檢視", "DRAW PILE // REMAINING CARDS");
+      if (dvTitle) dvTitle.textContent = L(`📚 抽牌堆（剩餘 ${drawPile.length} 張）`, `📚 Draw Pile (${drawPile.length} Left)`);
+      if (dvSubNote) {
+        dvSubNote.textContent = L(
+          "依牌類排序顯示（不顯示實際抽牌順序）；抽牌堆用盡時將自動把棄牌堆重洗回抽牌堆。",
+          "Sorted by card type (actual draw order stays hidden). Discard pile reshuffles here automatically when empty."
+        );
+      }
       rawIds = sortCardIdsForDisplay(drawPile);
     } else if (activeTab === "discard") {
-      if (dvEyebrow) dvEyebrow.textContent = "DISCARD PILE // 棄牌堆檢視";
-      if (dvTitle) dvTitle.textContent = `🗂️ 棄牌堆（共 ${discardPile.length} 張）`;
-      if (dvSubNote) dvSubNote.textContent = "已打出或回合結束棄置的牌；待抽牌堆用盡後會整堆重洗回抽牌堆。";
+      if (dvEyebrow) dvEyebrow.textContent = L("DISCARD PILE // 棄牌堆檢視", "DISCARD PILE // USED CARDS");
+      if (dvTitle) dvTitle.textContent = L(`🗂️ 棄牌堆（共 ${discardPile.length} 張）`, `🗂️ Discard Pile (${discardPile.length} Cards)`);
+      if (dvSubNote) {
+        dvSubNote.textContent = L(
+          "已打出或回合結束棄置的牌；待抽牌堆用盡後會整堆重洗回抽牌堆。",
+          "Played and end-of-turn discarded cards; reshuffled into Draw Pile once it runs empty."
+        );
+      }
       rawIds = sortCardIdsForDisplay(discardPile);
     } else {
-      if (dvEyebrow) dvEyebrow.textContent = "ORDER DECK // 本單完整牌庫";
-      if (dvTitle) dvTitle.textContent = `🃏 本單完整牌庫（共 ${fullWbIds.length} 張）`;
-      if (dvSubNote) dvSubNote.textContent = `抽牌堆 ${drawPile.length} 張 ＋ 手牌 ${handCards.length} 張 ＋ 棄牌堆 ${discardPile.length} 張。`;
+      if (dvEyebrow) dvEyebrow.textContent = L("ORDER DECK // 本單完整牌庫", "ORDER DECK // FULL LIST");
+      if (dvTitle) dvTitle.textContent = L(`🃏 本單完整牌庫（共 ${fullWbIds.length} 張）`, `🃏 Order Deck (${fullWbIds.length} Cards)`);
+      if (dvSubNote) {
+        dvSubNote.textContent = L(
+          `抽牌堆 ${drawPile.length} 張 ＋ 手牌 ${handCards.length} 張 ＋ 棄牌堆 ${discardPile.length} 張。`,
+          `Draw ${drawPile.length} + Hand ${handCards.length} + Discard ${discardPile.length}.`
+        );
+      }
       rawIds = sortCardIdsForDisplay(fullWbIds);
     }
 
@@ -5033,12 +5714,22 @@
       else cRep += 1;
     });
     if (dvColorStats) {
-      dvColorStats.textContent = `🔧 修補 ${cRep} ‧ ✨ 調壓 ${cTune} ‧ 🔥 淬鍊 ${cForge}`;
+      dvColorStats.textContent = L(
+        `🔧 修補 ${cRep} ‧ ✨ 調壓 ${cTune} ‧ 🔥 淬鍊 ${cForge}`,
+        `🔧 Mend ${cRep} · ✨ Vent ${cTune} · 🔥 Temper ${cForge}`
+      );
     }
 
     dvCardGrid.innerHTML = "";
     if (rawIds.length === 0) {
-      dvCardGrid.innerHTML = `<div class="dv-empty">${activeTab === "draw" ? "抽牌堆目前已空，下次抽牌時將自動重洗棄牌堆！" : "目前沒有卡牌。"}</div>`;
+      dvCardGrid.innerHTML = `<div class="dv-empty">${
+        activeTab === "draw"
+          ? L(
+              "抽牌堆目前已空，下次抽牌時將自動重洗棄牌堆！",
+              "Draw pile is empty — Discard pile will reshuffle automatically on your next draw!"
+            )
+          : L("目前沒有卡牌。", "No cards in this pile.")
+      }</div>`;
       return;
     }
 
@@ -5061,10 +5752,10 @@
       const catMeta = CARD_TYPE_META[card.type] || CARD_TYPE_META.repair;
       const srcUpg = card.fromEquip ? getUpgradeById(card.fromEquip) : null;
       const srcLabel = srcUpg
-        ? `✦ 器具：${srcUpg.name}`
+        ? L(`✦ 器具：${srcUpg.name}`, `✦ Tool: ${srcUpg.name}`)
         : card.forged
-          ? "⚒️ 基礎牌（精煉+）"
-          : "基礎工法牌";
+          ? L("⚒️ 基礎牌（精煉+）", "⚒️ Base (Forged+)")
+          : L("基礎工法牌", "Base Technique");
       const srcCls = srcUpg ? "" : card.forged ? " forged" : " base";
 
       const item = document.createElement("div");
@@ -5115,11 +5806,17 @@
       saveState();
       SoundEngine.playSfx("rune");
       flashRune();
-      showToast(`⚒️ 鍛打精煉完成！【${card.name}】→【${nextCard.name}】`, "synergy");
+      showToast(
+        L(`⚒️ 鍛打精煉完成！【${card.name}】→【${nextCard.name}】`, `⚒️ Forged! ${card.name} → ${nextCard.name}`),
+        "synergy"
+      );
       historyLog.push({
         type: "choice",
-        speaker: "工坊牌庫鍛打",
-        text: `花費 ${formatMoney(cost)} 將【${card.name}】鍛打精煉為【${nextCard.name}】（${describeStaticCardNumbers(nextCard)}）`
+        speaker: L("工坊牌庫鍛打", "Deck Forge"),
+        text: L(
+          `花費 ${formatMoney(cost)} 將【${card.name}】鍛打精煉為【${nextCard.name}】（${describeStaticCardNumbers(nextCard)}）`,
+          `Spent ${formatMoney(cost)} to forge ${card.name} → ${nextCard.name} (${describeStaticCardNumbers(nextCard)})`
+        )
       });
     } else if (action === "trim") {
       const cost = DECK_REFINE.trimCost || 100;
@@ -5132,11 +5829,17 @@
       nightDeckRefinesUsed += 1;
       saveState();
       SoundEngine.playSfx("tap");
-      showToast(`🗑️ 已汰除【${card.name}】！基礎牌庫縮減至 ${base.length} 張`, "synergy");
+      showToast(
+        L(`🗑️ 已汰除【${card.name}】！基礎牌庫縮減至 ${base.length} 張`, `🗑️ Trimmed ${card.name}! Base deck down to ${base.length} cards`),
+        "synergy"
+      );
       historyLog.push({
         type: "choice",
-        speaker: "工坊牌庫汰除",
-        text: `花費 ${formatMoney(cost)} 將【${card.name}】移出本輪牌庫（基礎牌剩 ${base.length} 張）`
+        speaker: L("工坊牌庫汰除", "Deck Trim"),
+        text: L(
+          `花費 ${formatMoney(cost)} 將【${card.name}】移出本輪牌庫（基礎牌剩 ${base.length} 張）`,
+          `Spent ${formatMoney(cost)} to trim ${card.name} (${base.length} base cards left)`
+        )
       });
     }
     closeDeckRefineModal();
@@ -5153,13 +5856,20 @@
     const minSize = DECK_REFINE.minBaseDeckSize || 5;
     const remRef = Math.max(0, maxRef - nightDeckRefinesUsed);
 
-    if (refineVaultPill) refineVaultPill.textContent = `金庫：${formatVaultDisplay(gameState.vault)} ｜ 基礎牌 ${base.length} 張 ｜ 今夜剩 ${remRef}/${maxRef} 次`;
+    if (refineVaultPill) {
+      refineVaultPill.textContent = L(
+        `金庫：${formatVaultDisplay(gameState.vault)} ｜ 基礎牌 ${base.length} 張 ｜ 今夜剩 ${remRef}/${maxRef} 次`,
+        `Vault: ${formatVaultDisplay(gameState.vault)} | Base ${base.length} | ${remRef}/${maxRef} left`
+      );
+    }
     if (refineHint) {
-      refineHint.textContent = `⚒️ 鍛打精煉（${formatMoney(forgeCost)}）：升級基礎牌為強化 + 版；🗑️ 汰除移出（${formatMoney(trimCost)}）：永久移出本輪牌庫（最少留 ${minSize} 張），讓器具牌更常抽到！`;
+      refineHint.textContent = L(
+        `⚒️ 鍛打精煉（${formatMoney(forgeCost)}）：升級基礎牌為強化 + 版；🗑️ 汰除移出（${formatMoney(trimCost)}）：永久移出本輪牌庫（最少留 ${minSize} 張），讓器具牌更常抽到！`,
+        `⚒️ Forge (${formatMoney(forgeCost)}): Upgrade 1 base card to + version; 🗑️ Trim (${formatMoney(trimCost)}): Remove 1 card permanently (min ${minSize} base cards) so tool cards draw faster!`
+      );
     }
 
     deckRefineGrid.innerHTML = "";
-    // 依牌種分組顯示（顯示持有張數 ×N），避免 10 張重複清單溢出，且鍛打/汰除單張後自動拆列！
     const grouped = [];
     const seenMap = new Map();
     base.forEach((cardId, idx) => {
@@ -5183,19 +5893,27 @@
       row.dataset.refineIdx = String(firstIdx);
 
       const nextLine = nextCard
-        ? `<div class="refine-card-next">→ 精煉後：${describeStaticCardNumbers(nextCard)}</div>`
-        : `<div class="refine-card-next">✓ 已達鍛打精煉上限</div>`;
+        ? `<div class="refine-card-next">→ ${L("精煉後：", "Forged: ")}${describeStaticCardNumbers(nextCard)}</div>`
+        : `<div class="refine-card-next">${L("✓ 已達鍛打精煉上限", "✓ Already Forged+")}</div>`;
 
       row.innerHTML = `
         <div class="refine-card-top">
           <span class="refine-card-name">${card.icon} ${card.name}<span class="refine-count-badge">×${count}</span></span>
           <span class="refine-card-cost">${card.energy}⚡</span>
         </div>
-        <div class="refine-card-eff">目前：${describeStaticCardNumbers(card)}</div>
+        <div class="refine-card-eff">${L("目前：", "Now: ")}${describeStaticCardNumbers(card)}</div>
         ${nextLine}
         <div class="refine-card-btns">
-          <button type="button" class="refine-act-btn forge" data-act="forge" ${canForge ? "" : "disabled"}>${nextCard ? `⚒️ 鍛打 1 張（${formatMoneyShort(forgeCost)}）` : "✓ 已精煉"}</button>
-          <button type="button" class="refine-act-btn trim" data-act="trim" ${canTrim ? "" : "disabled"}>${base.length <= minSize ? `下限 ${minSize} 張` : `🗑️ 汰除 1 張（${formatMoneyShort(trimCost)}）`}</button>
+          <button type="button" class="refine-act-btn forge" data-act="forge" ${canForge ? "" : "disabled"}>${
+            nextCard
+              ? L(`⚒️ 鍛打 1 張（${formatMoneyShort(forgeCost)}）`, `⚒️ Forge (${formatMoneyShort(forgeCost)})`)
+              : L("✓ 已精煉", "✓ Max")
+          }</button>
+          <button type="button" class="refine-act-btn trim" data-act="trim" ${canTrim ? "" : "disabled"}>${
+            base.length <= minSize
+              ? L(`下限 ${minSize} 張`, `Min ${minSize}`)
+              : L(`🗑️ 汰除 1 張（${formatMoneyShort(trimCost)}）`, `🗑️ Trim (${formatMoneyShort(trimCost)})`)
+          }</button>
         </div>
       `;
       const fBtn = row.querySelector('[data-act="forge"]');
@@ -5227,9 +5945,12 @@
       const effUpkeep = getEffectiveNightUpkeep(nextCfg);
       const isHalfRent = nextCfg.upkeep && effUpkeep < nextCfg.upkeep;
       const uTxt = effUpkeep
-        ? ` ｜ 店租：${formatMoneyShort(effUpkeep)}${isHalfRent ? "（🥇5折）" : ""}`
+        ? L(
+            ` ｜ 店租：${formatMoneyShort(effUpkeep)}${isHalfRent ? "（🥇5折）" : ""}`,
+            ` | Rent: ${formatMoneyShort(effUpkeep)}${isHalfRent ? " (🥇50%)" : ""}`
+          )
         : "";
-      nnQuotaTag.textContent = `目標：${formatMoney(nextCfg.quota)}${uTxt}`;
+      nnQuotaTag.textContent = `${L("目標：", "Goal: ")}${formatMoney(nextCfg.quota)}${uTxt}`;
     }
     if (nnSubtitle) nnSubtitle.textContent = nextCfg.subtitle;
 
@@ -5243,12 +5964,18 @@
       })
       .filter(Boolean);
     const totalDeck = baseList.length + eqCards.length;
-    const forgeTag = forgedCount > 0 ? `（含 ${forgedCount} 張精煉+）` : "";
+    const forgeTag = forgedCount > 0 ? L(`（含 ${forgedCount} 張精煉+）`, ` (${forgedCount}+)`) : "";
     if (nnDeckSummary) {
       nnDeckSummary.textContent =
         eqCards.length > 0
-          ? `🃏 出戰牌庫（${totalDeck} 張）：基礎 ${baseList.length} 張${forgeTag} ＋ 器具牌（${eqCards.join("、")}） ▸ 檢視`
-          : `🃏 出戰牌庫（${totalDeck} 張）：基礎 ${baseList.length} 張${forgeTag} ▸ 點擊檢視`;
+          ? L(
+              `🃏 出戰牌庫（${totalDeck} 張）：基礎 ${baseList.length} 張${forgeTag} ＋ 器具牌（${eqCards.join("、")}） ▸ 檢視`,
+              `🃏 Active Deck (${totalDeck}): Base ${baseList.length}${forgeTag} + Tool (${eqCards.join(", ")}) ▸ View`
+            )
+          : L(
+              `🃏 出戰牌庫（${totalDeck} 張）：基礎 ${baseList.length} 張${forgeTag} ▸ 點擊檢視`,
+              `🃏 Active Deck (${totalDeck}): Base ${baseList.length}${forgeTag} ▸ Inspect`
+            );
     }
 
     if (btnOpenDeckRefine) {
@@ -5258,10 +5985,10 @@
       btnOpenDeckRefine.disabled = exhausted;
       btnOpenDeckRefine.classList.toggle("used", exhausted);
       btnOpenDeckRefine.textContent = exhausted
-        ? "✓ 今夜已完成牌庫整理"
+        ? L("✓ 今夜已完成牌庫整理", "✓ Deck Refined Tonight")
         : maxRef > 1
-          ? `🔨 整理基礎牌庫（剩 ${remRef}/${maxRef} 次 ‧ 🥇）`
-          : "🔨 整理基礎牌庫（1 次）";
+          ? L(`🔨 整理基礎牌庫（剩 ${remRef}/${maxRef} 次 ‧ 🥇）`, `🔨 Refine Deck (${remRef}/${maxRef} · 🥇)`)
+          : L("🔨 整理基礎牌庫（1 次）", "🔨 Refine Deck (1)");
     }
 
     if (nnGoldGoalBadge) {
@@ -5269,16 +5996,19 @@
       const reached = gameState.goldMilestoneReached || gameState.vault >= GOLD_UNIT;
       nnGoldGoalBadge.classList.toggle("reached", reached);
       nnGoldGoalBadge.textContent = reached
-        ? "👑 已達成第一枚金幣（100 銀）！"
-        : `👑 距第一枚金幣：${silverFloat} / 100 銀`;
+        ? L("👑 已達成第一枚金幣（100 銀）！", "👑 First Gold Earned (100s)!")
+        : L(`👑 距第一枚金幣：${silverFloat} / 100 銀`, `👑 First Gold: ${silverFloat}/100s`);
     }
 
     if (neUpkeepNote) {
       const hasHalf = getAssociationRank().tier >= 3;
       neUpkeepNote.textContent =
         lastNightUpkeepPaid > 0
-          ? `今夜已繳店租＆燈油：-${formatMoneyShort(lastNightUpkeepPaid)}${hasHalf ? "（🥇一級5折）" : ""}`
-          : "打烊須預留明夜店租週轉金";
+          ? L(
+              `今夜已繳店租＆燈油：-${formatMoneyShort(lastNightUpkeepPaid)}${hasHalf ? "（🥇一級5折）" : ""}`,
+              `Paid Rent & Oil: -${formatMoneyShort(lastNightUpkeepPaid)}${hasHalf ? " (🥇50% Off)" : ""}`
+            )
+          : L("打烊須預留明夜店租週轉金", "Keep silver reserved for tomorrow's rent");
     }
 
     // 4-Track Paid Workshop Investments (C) — Crystal I seamlessly evolves to Crystal II!
@@ -5305,12 +6035,16 @@
         const rankReqLabel = getRankShortNameByMinRenown(renownNeed);
         const reqHtml =
           renownNeed > 0
-            ? `<span class="invest-req-pill ${renownMet ? "met" : ""}">需${rankReqLabel}</span>`
-            : `<span class="invest-req-pill met">自由擴建</span>`;
+            ? `<span class="invest-req-pill ${renownMet ? "met" : ""}">${L(`需${rankReqLabel}`, `Needs ${rankReqLabel}`)}</span>`
+            : `<span class="invest-req-pill met">${L("自由擴建", "Open")}</span>`;
 
         const footHtml = owned
-          ? `<span class="invest-done-tag">✓ 已擴建啟用</span>`
-          : `<button type="button" class="invest-buy-btn" data-buy-invest="${inv.id}" ${!renownMet || !canAfford ? "disabled" : ""}>${!renownMet ? `🔒 需${rankReqLabel}` : `投資擴建（${formatMoney(inv.cost)}）`}</button>`;
+          ? `<span class="invest-done-tag">${L("✓ 已擴建啟用", "✓ Active")}</span>`
+          : `<button type="button" class="invest-buy-btn" data-buy-invest="${inv.id}" ${!renownMet || !canAfford ? "disabled" : ""}>${
+              !renownMet
+                ? L(`🔒 需${rankReqLabel}`, `🔒 Needs ${rankReqLabel}`)
+                : L(`投資擴建（${formatMoney(inv.cost)}）`, `Expand (${formatMoney(inv.cost)})`)
+            }</button>`;
 
         card.innerHTML = `
           <div class="invest-head">
@@ -5332,6 +6066,37 @@
     }
   }
 
+  function refreshNightEndHeader() {
+    if (!currentNightCfg) return;
+    const passed = nightNet >= currentNightCfg.quota;
+    const nextCfg = getNightConfig(nextNightToPlay);
+    nightEndBadge.textContent = passed
+      ? L(
+          `NIGHT ${String(gameState.night).padStart(2, "0")} CLEARED // 達標晉級`,
+          `NIGHT ${String(gameState.night).padStart(2, "0")} CLEARED // GOAL MET`
+        )
+      : L(
+          `NIGHT ${String(gameState.night).padStart(2, "0")} FAILED // 招牌動搖・重整再戰`,
+          `NIGHT ${String(gameState.night).padStart(2, "0")} FAILED // REGROUP`
+        );
+    nightEndTitle.textContent = passed
+      ? gameState.night === 4
+        ? L("🏆 特級評鑑夜突破！解鎖無盡營業", "🏆 Grand Audit Cleared! Endless Mode Unlocked")
+        : L(`第 ${gameState.night} 夜達標！整備迎戰明夜`, `Night ${gameState.night} Cleared! Prep for Tomorrow`)
+      : L(
+          `第 ${gameState.night} 夜未達目標（尚差 ${formatMoney(currentNightCfg.quota - nightNet)}）`,
+          `Night ${gameState.night} Short by ${formatMoney(currentNightCfg.quota - nightNet)}`
+        );
+    nightEndTitle.classList.toggle("failed", !passed);
+    neNightQuota.textContent = `${formatSignedMoney(nightNet, true)} / ${formatMoneyShort(currentNightCfg.quota)}`;
+    btnNextNight.textContent = passed
+      ? L(
+          `▶ 挑戰第 ${nextNightToPlay} 夜（目標 ${formatMoney(nextCfg.quota)}）`,
+          `▶ Start Night ${nextNightToPlay} (Goal ${formatMoney(nextCfg.quota)})`
+        )
+      : L(`↻ 調整器具牌組・重戰第 ${gameState.night} 夜`, `↻ Retry Night ${gameState.night}`);
+  }
+
   function openNightEndOverlay() {
     phase = "nightEnd";
     hideEpicBanner();
@@ -5347,27 +6112,12 @@
     const passed = nightNet >= currentNightCfg.quota;
     SoundEngine.setBgmMood(passed ? "daily" : "ambient");
     nextNightToPlay = passed ? gameState.night + 1 : gameState.night;
-    const nextCfg = getNightConfig(nextNightToPlay);
 
-    nightEndBadge.textContent = passed
-      ? `NIGHT ${String(gameState.night).padStart(2, "0")} CLEARED // 達標晉級`
-      : `NIGHT ${String(gameState.night).padStart(2, "0")} FAILED // 招牌動搖・重整再戰`;
-    nightEndTitle.textContent = passed
-      ? gameState.night === 4
-        ? "🏆 特級評鑑夜突破！解鎖無盡營業"
-        : `第 ${gameState.night} 夜達標！整備迎戰明夜`
-      : `第 ${gameState.night} 夜未達目標（尚差 ${formatMoney(currentNightCfg.quota - nightNet)}）`;
-    nightEndTitle.classList.toggle("failed", !passed);
-
-    neNightQuota.textContent = `${formatSignedMoney(nightNet, true)} / ${formatMoneyShort(currentNightCfg.quota)}`;
+    refreshNightEndHeader();
     neVaultTotal.textContent = formatVaultDisplay(gameState.vault);
     applyMoneyTierClass(neVaultTotal, gameState.vault);
     refreshRankUi();
     renderLanternOrbs(neLanternStatus, gameState.lanterns);
-
-    btnNextNight.textContent = passed
-      ? `▶ 挑戰第 ${nextNightToPlay} 夜（目標 ${formatMoney(nextCfg.quota)}）`
-      : `↻ 調整器具牌組・重戰第 ${gameState.night} 夜`;
 
     // 第 4 夜突破：頒發奧伊薩斯特工坊結局卡片並顯示「開啟下一輪新方針」重玩鈕！
     lastRunEndingId = null;
@@ -5382,8 +6132,11 @@
         neEndingBanner.classList.remove("hidden");
         historyLog.push({
           type: "choice",
-          speaker: "🏅 工坊結局達成",
-          text: `解鎖結局【${endRes.ending.icon} ${endRes.ending.title}】— ${endRes.ending.condition}`
+          speaker: L("🏅 工坊結局達成", "🏅 Ending Unlocked"),
+          text: L(
+            `解鎖結局【${endRes.ending.icon} ${endRes.ending.title}】— ${endRes.ending.condition}`,
+            `Unlocked [${endRes.ending.icon} ${endRes.ending.title}] — ${endRes.ending.condition}`
+          )
         });
       }
     } else if (neEndingBanner) {
@@ -5413,7 +6166,10 @@
     } else {
       if (gameState.equippedUpgrades.length >= maxSlots) {
         SoundEngine.playSfx("error");
-        showToast(`案頭 ${maxSlots} 個槽位已滿！請先卸下一件器具`, "negative");
+        showToast(
+          L(`案頭 ${maxSlots} 個槽位已滿！請先卸下一件器具`, `All ${maxSlots} bench slots full! Unequip a tool first.`),
+          "negative"
+        );
         return;
       }
       gameState.equippedUpgrades.push(upgId);
@@ -5428,17 +6184,24 @@
     neVaultTotal.textContent = formatVaultDisplay(gameState.vault);
     applyMoneyTierClass(neVaultTotal, gameState.vault);
     refreshRankUi();
-    loadoutSlotsLabel.textContent = `案頭配置槽（${gameState.equippedUpgrades.length} / ${maxSlots}）— 每件器具提供 1 條白話被動＋注入 1 張專屬牌`;
+    loadoutSlotsLabel.textContent = L(
+      `案頭配置槽（${gameState.equippedUpgrades.length} / ${maxSlots}）— 每件器具提供 1 條白話被動＋注入 1 張專屬牌`,
+      `Bench Slots (${gameState.equippedUpgrades.length}/${maxSlots}) — Each tool grants 1 passive + 1 signature card`
+    );
     renderNightEndOverviewTab();
     renderNightEndTabPills();
 
     const discountFold = Math.round(nightDiscountRate * 10);
+    const pctOff = Math.round((1 - nightDiscountRate) * 100);
     const saleUpg = nightDiscountId && !hasOwned(nightDiscountId) ? getUpgradeById(nightDiscountId) : null;
     if (saleUpg) {
       const saleCost = getUpgradeEffectiveCost(saleUpg);
-      neSynergyHint.textContent = `🏷️ 今夜特惠：【${saleUpg.name}】${discountFold} 折（${formatMoney(saleCost)}）`;
+      neSynergyHint.textContent = L(
+        `🏷️ 今夜特惠：【${saleUpg.name}】${discountFold} 折（${formatMoney(saleCost)}）`,
+        `🏷️ Sale: ${saleUpg.name} (${pctOff}% off · ${formatMoney(saleCost)})`
+      );
     } else {
-      neSynergyHint.textContent = "點縮圖看典藏卡";
+      neSynergyHint.textContent = L("點縮圖看典藏卡", "Click art for Codex");
     }
 
     equippedSlotsRow.innerHTML = "";
@@ -5449,13 +6212,13 @@
         const upg = getUpgradeById(id);
         const rarity = upg.rarity || "r";
         chip.className = `slot-chip filled rarity-${rarity}`;
-        chip.title = "點擊卸下此器具（點擊縮圖檢視典藏卡）";
+        chip.title = L("點擊卸下此器具（點擊縮圖檢視典藏卡）", "Click to unequip (click thumbnail for Codex)");
 
         const miniImg = document.createElement("img");
         miniImg.className = "slot-mini-img";
         miniImg.src = upg.art || "";
         miniImg.alt = upg.name;
-        miniImg.title = "檢視器具典藏卡";
+        miniImg.title = L("檢視器具典藏卡", "Inspect Codex Card");
         miniImg.addEventListener("click", (e) => {
           e.stopPropagation();
           inspectUpgradeCard(upg);
@@ -5477,15 +6240,17 @@
         });
       } else {
         chip.className = "slot-chip";
-        chip.textContent = `空槽位 ${i + 1}`;
+        chip.textContent = L(`空槽位 ${i + 1}`, `Empty ${i + 1}`);
       }
       equippedSlotsRow.appendChild(chip);
     }
 
-    // Plain-language equipped passive summary (NO 7-synergy naming clutter!)
     activeSynergiesBox.innerHTML = "";
     if (gameState.equippedUpgrades.length === 0) {
-      activeSynergiesBox.innerHTML = `<span class="syn-empty">尚未裝備器具；買入並上陣後，此處將顯示案頭生效被動</span>`;
+      activeSynergiesBox.innerHTML = `<span class="syn-empty">${L(
+        "尚未裝備器具；買入並上陣後，此處將顯示案頭生效被動",
+        "No tools equipped yet — equip owned tools below to activate passives"
+      )}</span>`;
     } else {
       gameState.equippedUpgrades.forEach((id) => {
         const u = getUpgradeById(id);
@@ -5513,24 +6278,39 @@
       const countSuffix = maxRerolls > 1 && remRerolls > 0 ? ` (${remRerolls}/${maxRerolls})` : "";
       btnRerollShop.textContent =
         remRerolls <= 0
-          ? "✓ 今夜已換貨"
+          ? L("✓ 今夜已換貨", "✓ Restocked")
           : rerollCost === 0
-            ? `🔍 免費換貨（🥉三級）${countSuffix}`
-            : `🔍 換貨 ${formatMoneyShort(rerollCost)}${countSuffix}`;
+            ? L(`🔍 免費換貨（🥉三級）${countSuffix}`, `🔍 Free Restock (🥉)${countSuffix}`)
+            : L(`🔍 換貨 ${formatMoneyShort(rerollCost)}${countSuffix}`, `🔍 Restock ${formatMoneyShort(rerollCost)}${countSuffix}`);
       btnRerollShop.title =
         rerollCost === 0
-          ? `三級特許特權：今夜首次換貨免費！（剩 ${remRerolls}/${maxRerolls} 次）`
-          : `花 ${formatMoney(rerollCost)} 換一批行腳商貨源（剩 ${remRerolls}/${maxRerolls} 次）`;
+          ? L(
+              `三級特許特權：今夜首次換貨免費！（剩 ${remRerolls}/${maxRerolls} 次）`,
+              `3rd-Class Perk: First restock tonight is free! (${remRerolls}/${maxRerolls} left)`
+            )
+          : L(
+              `花 ${formatMoney(rerollCost)} 換一批行腳商貨源（剩 ${remRerolls}/${maxRerolls} 次）`,
+              `Spend ${formatMoney(rerollCost)} to refresh caravan stock (${remRerolls}/${maxRerolls} left)`
+            );
     }
 
     upgradeGrid.innerHTML = "";
     if (currentOffers.length === 0) {
       upgradeGrid.innerHTML =
         unownedAll.length === 0
-          ? `<div class="upgrade-all-owned">🏆 全套 ${UPGRADES.length} 件工坊器具皆已收入收藏！可隨時於下方調整案頭配置。</div>`
+          ? `<div class="upgrade-all-owned">${L(
+              `🏆 全套 ${UPGRADES.length} 件工坊器具皆已收入收藏！可隨時於下方調整案頭配置。`,
+              `🏆 All ${UPGRADES.length} workshop tools collected! Swap your bench loadout below anytime.`
+            )}</div>`
           : lockedByRenown.length === unownedAll.length
-            ? `<div class="upgrade-all-owned">🔒 剩餘 ${lockedByRenown.length} 件皆為商隊壓箱珍品——多修出「✦ 逸品／✧ 傳世」累積匠譽（目前 ✦${curRenown}），商隊才會亮出貨源！</div>`
-            : `<div class="upgrade-all-owned">✨ 今夜到貨皆已收購！可點右上角「🔍 換貨」或等待明晚新商隊。</div>`;
+            ? `<div class="upgrade-all-owned">${L(
+                `🔒 剩餘 ${lockedByRenown.length} 件皆為商隊壓箱珍品——多修出「✦ 逸品／✧ 傳世」累積匠譽（目前 ✦${curRenown}），商隊才會亮出貨源！`,
+                `🔒 ${lockedByRenown.length} prestige tools remain locked — earn Renown (now ✦${curRenown}) via Fine / Masterwork craft to unlock them!`
+              )}</div>`
+            : `<div class="upgrade-all-owned">${L(
+                "✨ 今夜到貨皆已收購！可點右上角「🔍 換貨」或等待明晚新商隊。",
+                "✨ Tonight's caravan stock sold out! Use '🔍 Restock' above or wait for tomorrow."
+              )}</div>`;
     } else {
       currentOffers.forEach((upg) => {
         const effCost = getUpgradeEffectiveCost(upg);
@@ -5550,14 +6330,16 @@
         thumbBtn.type = "button";
         thumbBtn.dataset.inspectUpgrade = upg.id;
         thumbBtn.className = `upg-thumb-btn rarity-${rarity}`;
-        thumbBtn.title = `檢視「${upg.name}」典藏卡`;
+        thumbBtn.title = L(`檢視「${upg.name}」典藏卡`, `Inspect ${upg.name} Codex Card`);
         thumbBtn.innerHTML = `<img src="${upg.art || ""}" alt="${upg.name}" /><span class="thumb-zoom-dot" aria-hidden="true">🔍</span>`;
         thumbBtn.addEventListener("click", (e) => {
           e.stopPropagation();
           inspectUpgradeCard(upg);
         });
 
-        const saleBadge = isOnSale ? `<span class="discount-pill">🏷️ ${discountFold}折</span>` : "";
+        const saleBadge = isOnSale
+          ? `<span class="discount-pill">${L(`🏷️ ${discountFold}折`, `🏷️ -${pctOff}%`)}</span>`
+          : "";
         const infoDiv = document.createElement("div");
         infoDiv.className = "upg-info";
         infoDiv.innerHTML = `
@@ -5584,8 +6366,8 @@
         btn.type = "button";
         btn.className = "upg-buy-btn" + (isOnSale ? " sale" : "");
         btn.innerHTML = isOnSale
-          ? `🏷️ 特惠購入 ${formatMoney(effCost)} <span class="upg-old-price">${formatMoneyShort(upg.cost)}</span>`
-          : `購入器具（${formatMoney(upg.cost)}）`;
+          ? `${L("🏷️ 特惠購入", "🏷️ Sale")} ${formatMoney(effCost)} <span class="upg-old-price">${formatMoneyShort(upg.cost)}</span>`
+          : L(`購入器具（${formatMoney(upg.cost)}）`, `Buy Tool (${formatMoney(upg.cost)})`);
         btn.disabled = !canAfford;
         btn.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -5595,7 +6377,7 @@
           grantEquipmentById(upg.id);
           saveState();
           SoundEngine.playSfx("coin");
-          showToast(`✓ 購入【${upg.name}】並納入收藏！`, "synergy");
+          showToast(L(`✓ 購入【${upg.name}】並納入收藏！`, `✓ Purchased ${upg.name}!`), "synergy");
           renderLoadoutAndUpgrades();
         });
 
@@ -5608,7 +6390,10 @@
         hintEl.style.gridColumn = "1 / -1";
         const nextNeed = Math.min(...lockedByRenown.map((u) => u.minRenown || 1));
         const rankNeedLbl = getRankShortNameByMinRenown(nextNeed);
-        hintEl.textContent = `🔒 商隊壓箱尚有 ${lockedByRenown.length} 件名匠／傳承器具未亮出（晉升「${rankNeedLbl}」即解鎖下一批；目前 ✦${curRenown}）`;
+        hintEl.textContent = L(
+          `🔒 商隊壓箱尚有 ${lockedByRenown.length} 件名匠／傳承器具未亮出（晉升「${rankNeedLbl}」即解鎖下一批；目前 ✦${curRenown}）`,
+          `🔒 ${lockedByRenown.length} higher-tier tools held in reserve (reach ${rankNeedLbl} to unlock next tier; now ✦${curRenown})`
+        );
         upgradeGrid.appendChild(hintEl);
       }
     }
@@ -5617,7 +6402,10 @@
     if (ownedShelfRow) {
       ownedShelfRow.innerHTML = "";
       if (gameState.ownedUpgrades.length === 0) {
-        ownedShelfRow.innerHTML = `<span class="lower-empty">尚未收藏器具；可由今夜商隊貨架或夜間機緣入手</span>`;
+        ownedShelfRow.innerHTML = `<span class="lower-empty">${L(
+          "尚未收藏器具；可由今夜商隊貨架或夜間機緣入手",
+          "No tools owned yet — buy from the caravan or find them in alley events"
+        )}</span>`;
       } else {
         gameState.ownedUpgrades.forEach((id) => {
           const upg = getUpgradeById(id);
@@ -5627,7 +6415,9 @@
           chip.type = "button";
           chip.dataset.ownedEquip = id;
           chip.className = `owned-mini-chip rarity-${upg.rarity || "r"}` + (eq ? " equipped" : "");
-          chip.title = eq ? "點擊卸下此器具（點擊縮圖看典藏卡）" : "點擊裝備上陣（點擊縮圖看典藏卡）";
+          chip.title = eq
+            ? L("點擊卸下此器具（點擊縮圖看典藏卡）", "Click to unequip (click icon for Codex)")
+            : L("點擊裝備上陣（點擊縮圖看典藏卡）", "Click to equip (click icon for Codex)");
 
           const img = document.createElement("img");
           img.className = "owned-mini-img";
@@ -5643,7 +6433,7 @@
 
           const stSpan = document.createElement("span");
           stSpan.className = "owned-mini-state";
-          stSpan.textContent = eq ? "✓上陣" : "+裝備";
+          stSpan.textContent = eq ? L("✓上陣", "✓On") : L("+裝備", "+Use");
 
           chip.appendChild(img);
           chip.appendChild(nm);
@@ -5659,7 +6449,7 @@
 
     const belt = Array.isArray(gameState.consumables) ? gameState.consumables : [];
     const maxC = CONFIG.maxConsumables || 3;
-    if (neBeltCount) neBeltCount.textContent = `腰帶 ${belt.length} / ${maxC}`;
+    if (neBeltCount) neBeltCount.textContent = L(`腰帶 ${belt.length} / ${maxC}`, `Belt ${belt.length}/${maxC}`);
     if (consumableShopRow) {
       consumableShopRow.innerHTML = "";
       nightConsumableOffers.forEach((offer, idx) => {
@@ -5680,13 +6470,13 @@
         b.dataset.buyConsumable = item.id;
         const consCost = getConsumableCost(item, nextNightToPlay);
         if (offer.bought) {
-          b.textContent = "✓ 已收入腰帶";
+          b.textContent = L("✓ 已收入腰帶", "✓ In Belt");
           b.disabled = true;
         } else if (belt.length >= maxC) {
-          b.textContent = "腰帶已滿（3/3）";
+          b.textContent = L("腰帶已滿（3/3）", "Belt Full (3/3)");
           b.disabled = true;
         } else {
-          b.textContent = `購入（${formatMoney(consCost)}）`;
+          b.textContent = L(`購入（${formatMoney(consCost)}）`, `Buy (${formatMoney(consCost)})`);
           b.disabled = gameState.vault < consCost;
           b.addEventListener("click", (e) => {
             e.stopPropagation();
@@ -5696,7 +6486,7 @@
             nightConsumableOffers[idx].bought = true;
             saveState();
             SoundEngine.playSfx("coin");
-            showToast(`🎒 已裝入臨場腰帶：【${item.icon} ${item.name}】`, "synergy");
+            showToast(L(`🎒 已裝入臨場腰帶：【${item.icon} ${item.name}】`, `🎒 Added to Belt: ${item.icon} ${item.name}`), "synergy");
             renderLoadoutAndUpgrades();
           });
         }
@@ -5706,10 +6496,13 @@
     }
     if (neBeltPreview) {
       if (belt.length === 0) {
-        neBeltPreview.innerHTML = `<span class="lower-empty">目前腰帶空著（工作台隨時可消耗使用）</span>`;
+        neBeltPreview.innerHTML = `<span class="lower-empty">${L(
+          "目前腰帶空著（工作台隨時可消耗使用）",
+          "Belt empty (use consumables anytime on the bench)"
+        )}</span>`;
       } else {
         neBeltPreview.innerHTML =
-          `<span>腰帶攜帶：</span>` +
+          `<span>${L("腰帶攜帶：", "Belt: ")}</span>` +
           belt
             .map((cid) => {
               const c = getConsumableById(cid);
@@ -5766,7 +6559,7 @@
         phase = "failAftermath";
         updateChatButtonVisibility();
         applyPortraits("richter", "none");
-        showDialogueLine("利希塔", murmur);
+        showDialogueLine(L("利希塔", "Richter"), murmur);
         return;
       }
       customerIdx += 1;
@@ -5845,13 +6638,19 @@
         const pick = nTools[Math.floor(Math.random() * nTools.length)];
         startOwned.push(pick.id);
         startEquipped.push(pick.id);
-        policyToast = `🧰 舊箱尋寶開業！帶著【${pick.name}】上陣，金庫 10 銅起步`;
+        policyToast = L(
+          `🧰 舊箱尋寶開業！帶著【${pick.name}】上陣，金庫 10 銅起步`,
+          `🧰 Backroom Crate! Equipped ${pick.name}, starting with 10c`
+        );
       }
     } else if (policyId === "patron_advance") {
       startVault = 150;
       const idx = freshBaseDeck.indexOf("mana_tune");
       if (idx >= 0) freshBaseDeck.splice(idx, 1);
-      policyToast = "📜 熟客預付週轉！帶著 1 銀 50 銅起步（牌庫 9 張，少 1 張逆流洩壓）";
+      policyToast = L(
+        "📜 熟客預付週轉！帶著 1 銀 50 銅起步（牌庫 9 張，少 1 張逆流洩壓）",
+        "📜 Regular's Advance! Starting with 1s 50c (9-card deck, -1 Backflow Vent)"
+      );
     } else if (policyId === "alchemy_stash") {
       startVault = 40;
       const midCons = CONSUMABLES.filter((c) => (c.cost || 0) >= 200 && (c.cost || 0) <= 480);
@@ -5859,10 +6658,16 @@
       if (pool.length) {
         const pick = pool[Math.floor(Math.random() * pool.length)];
         startConsumables.push(pick.id);
-        policyToast = `⚗️ 壓箱消耗品開業！帶著【${pick.icon} ${pick.name}】與 40 銅起步`;
+        policyToast = L(
+          `⚗️ 壓箱消耗品開業！帶著【${pick.icon} ${pick.name}】與 40 銅起步`,
+          `⚗️ Hidden Elixir! Starting with ${pick.icon} ${pick.name} & 40c`
+        );
       }
     } else {
-      policyToast = `🕯️ 第 ${nextRun} 回開業！帶著 60 銅與 10 張基礎牌撥亮兩盞夜燈`;
+      policyToast = L(
+        `🕯️ 第 ${nextRun} 回開業！帶著 60 銅與 10 張基礎牌撥亮兩盞夜燈`,
+        `🕯️ Run #${nextRun}! Two lanterns lit with 60c & 10 starter cards`
+      );
     }
 
     gameState = {
@@ -5954,7 +6759,12 @@
   function renderChroniclesInto(targetEl) {
     if (!targetEl) return;
     const prog = getTotalChronicleProgress();
-    if (tabLogChronicles) tabLogChronicles.textContent = `📖 客史手札（${prog.unlocked} / ${prog.total}）`;
+    if (tabLogChronicles) {
+      tabLogChronicles.textContent = L(
+        `📖 客史手札（${prog.unlocked} / ${prog.total}）`,
+        `📖 Chronicles (${prog.unlocked}/${prog.total})`
+      );
+    }
 
     targetEl.innerHTML = "";
     Object.values(GUEST_CHRONICLES).forEach((chr) => {
@@ -5967,19 +6777,25 @@
       card.dataset.chronicleGuest = chr.guestKey;
 
       const dots = "✦".repeat(Math.min(unlocked, totalActs)) + "✧".repeat(Math.max(0, totalActs - unlocked));
-      const epicSubtitle = unlocked > 0 ? `《${chr.epicTitle}》` : `${chr.role}（尚未攀談）`;
+      const epicSubtitle =
+        unlocked > 0
+          ? L(`《${chr.epicTitle}》`, `"${chr.epicTitle}"`)
+          : L(`${chr.role}（尚未攀談）`, `${chr.role} (Not yet spoken)`);
 
       let actsHtml = "";
       chr.acts.forEach((act, idx) => {
         if (idx < unlocked) {
           actsHtml += `<div class="chr-act"><div class="chr-act-title">${act.title}</div><div>${act.note}</div></div>`;
         } else {
-          actsHtml += `<div class="chr-act locked">第 ${idx + 1} 幕 ‧ ……尚待下次重逢時順口攀談</div>`;
+          actsHtml += `<div class="chr-act locked">${L(
+            `第 ${idx + 1} 幕 ‧ ……尚待下次重逢時順口攀談`,
+            `Act ${idx + 1} · Chat when you meet again to unlock`
+          )}</div>`;
         }
       });
 
       const epilogueHtml = completed
-        ? `<div class="chr-epilogue">「${chr.epilogue}」<div class="chr-bond">✦ ${chr.bondNote}</div></div>`
+        ? `<div class="chr-epilogue">${L(`「${chr.epilogue}」`, `"${chr.epilogue}"`)}<div class="chr-bond">✦ ${chr.bondNote}</div></div>`
         : "";
 
       card.innerHTML = `
@@ -5987,8 +6803,8 @@
           <img class="chr-avatar" src="${ASSETS[chr.guestKey] || ""}" alt="${chr.name}" />
           <div class="chr-meta">
             <div class="chr-name-row">
-              <span class="chr-name">${chr.name}${completed ? " ‧ 舊識" : ""}</span>
-              <span class="chr-dots" title="已拼湊 ${unlocked} / ${totalActs} 幕">${dots}</span>
+              <span class="chr-name">${chr.name}${completed ? L(" ‧ 舊識", " · Regular") : ""}</span>
+              <span class="chr-dots" title="${L(`已拼湊 ${unlocked} / ${totalActs} 幕`, `Unlocked ${unlocked}/${totalActs} acts`)}">${dots}</span>
             </div>
             <div class="chr-epic">${epicSubtitle}</div>
           </div>
@@ -6231,8 +7047,14 @@
       SoundEngine.playSfx(cost === 0 ? "bell" : "coin");
       showToast(
         cost === 0
-          ? "🔍 🥉三級特權免費換貨！商隊端出了一批新貨源"
-          : "🔍 已託熟人換來一批新商隊器具與秘藥！",
+          ? L(
+              "🔍 🥉三級特權免費換貨！商隊端出了一批新貨源",
+              "🔍 🥉 3rd-Class Free Restock! Caravan brought fresh stock"
+            )
+          : L(
+              "🔍 已託熟人換來一批新商隊器具與秘藥！",
+              "🔍 Refreshed caravan tools & elixirs!"
+            ),
         "synergy"
       );
       renderLoadoutAndUpgrades();
@@ -6402,5 +7224,95 @@
     }
   });
 
+  function refreshAllUiForLocale() {
+    I18N.translateStaticDom();
+    if (btnSound) {
+      btnSound.textContent = soundEnabled ? L("音效：開", "SFX: On") : L("音效：關", "SFX: Off");
+      btnSound.title = soundEnabled
+        ? L("背景音樂與工坊音效已開啟（按 M 或點擊切換）", "Music & SFX On (press M or click to toggle)")
+        : L("背景音樂與工坊音效已靜音（按 M 或點擊切換）", "Music & SFX Muted (press M or click to toggle)");
+    }
+    refreshTitleScreenSave();
+    if (started) {
+      if (currentNightCfg && NIGHT_CONFIGS[gameState.night]) {
+        const src = NIGHT_CONFIGS[gameState.night];
+        currentNightCfg.title = src.title;
+        currentNightCfg.subtitle = src.subtitle;
+        currentNightCfg.openingLine = src.openingLine;
+      }
+      if (activeCustomer && activeCustomer.id && CUSTOMERS[activeCustomer.id]) {
+        const srcC = CUSTOMERS[activeCustomer.id];
+        ["guestName", "itemName", "itemLore", "itemCodexLore", "introLine", "reactHappy", "reactTense", "reactAngry", "reactBroken", "reactRough", "reactMasterwork", "reactLegend"].forEach((f) => {
+          if (srcC[f] !== undefined) activeCustomer[f] = srcC[f];
+        });
+      }
+      refreshHud();
+      updateChatButtonVisibility();
+      if (phase === "workbench" && activeCustomer) {
+        const rMeta = getRarityMeta(activeRarity);
+        wbRarityBadge.textContent = rMeta.badge;
+        wbGuestTag.textContent = L(`委託人：${activeCustomer.guestName}`, `Client: ${activeCustomer.guestName}`);
+        wbItemName.textContent = activeCustomer.itemName;
+        wbItemLore.textContent = activeCustomer.itemLore || "";
+        const stepStr = formatMoneyShort(activePriceStep);
+        btnPriceDown.textContent = `−${stepStr}`;
+        btnPriceUp.textContent = `＋${stepStr}`;
+        btnPriceDown.setAttribute("aria-label", L(`降價 ${formatMoney(activePriceStep)}`, `Lower quote ${formatMoney(activePriceStep)}`));
+        btnPriceUp.setAttribute("aria-label", L(`漲價 ${formatMoney(activePriceStep)}`, `Raise quote ${formatMoney(activePriceStep)}`));
+        renderWorkbenchAll();
+      } else if (phase === "nightEnd") {
+        refreshNightEndHeader();
+        renderLoadoutAndUpgrades();
+        if (nePaneChronicles && nePaneChronicles.classList.contains("active")) {
+          if (neMasterpiecesMount) renderMasterpiecesInto(neMasterpiecesMount);
+          if (neChroniclesMount) renderChroniclesInto(neChroniclesMount);
+        }
+      } else if (phase === "commission" && nightSlots[customerIdx]) {
+        openCommissionModal(nightSlots[customerIdx]);
+      } else if (phase === "closure") {
+        openClosureModal();
+      } else if (phase === "victoryEnding") {
+        openVictoryEndingModal();
+      }
+      if (rankInfoModal && !rankInfoModal.classList.contains("hidden")) openRankInfoModal();
+      if (deckViewModal && !deckViewModal.classList.contains("hidden")) renderDeckViewTab(activeDeckViewTab);
+      if (deckRefineModal && !deckRefineModal.classList.contains("hidden")) openDeckRefineModal();
+      if (openingModal && !openingModal.classList.contains("hidden")) openOpeningModal(pendingOpeningSound);
+      if (logModal && !logModal.classList.contains("hidden")) {
+        renderMasterpiecesInto(masterpiecesLogBody);
+        renderChroniclesInto(chroniclesBody);
+      }
+    } else if (openingModal && !openingModal.classList.contains("hidden")) {
+      openOpeningModal(pendingOpeningSound);
+    }
+  }
+
+  if (btnLangZh) {
+    btnLangZh.addEventListener("click", (e) => {
+      e.stopPropagation();
+      SoundEngine.playSfx("tick");
+      I18N.setLang("zh");
+    });
+  }
+  if (btnLangEn) {
+    btnLangEn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      SoundEngine.playSfx("tick");
+      I18N.setLang("en");
+    });
+  }
+  if (btnLangHud) {
+    btnLangHud.addEventListener("click", (e) => {
+      e.stopPropagation();
+      SoundEngine.playSfx("tick");
+      I18N.toggleLang();
+    });
+  }
+  I18N.onChange(refreshAllUiForLocale);
+
+  I18N.translateStaticDom();
+  if (btnSound) {
+    btnSound.textContent = soundEnabled ? L("音效：開", "SFX: On") : L("音效：關", "SFX: Off");
+  }
   refreshTitleScreenSave();
 })();

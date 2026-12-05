@@ -1362,6 +1362,7 @@ html, body {
 
 .title-card,
 .night-end-card {
+  position: relative;
   width: min(96%, 760px);
   max-height: 100%;
   overflow-y: auto;
@@ -5131,8 +5132,213 @@ html, body {
   color: #d4dfec;
 }
 
+/* ============================================================================
+   Bilingual Language Switcher & English Typography / Layout Hardening
+   ============================================================================ */
+.title-lang-switch {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(10, 13, 22, 0.92);
+  border: 1px solid rgba(212, 180, 117, 0.42);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  z-index: 2;
+}
+
+.lang-seg-btn {
+  padding: 3px 10px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #b7c2d2;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.lang-seg-btn:hover {
+  color: #fff5da;
+}
+
+.lang-seg-btn.active {
+  background: linear-gradient(135deg, rgba(212, 180, 117, 0.34), rgba(140, 88, 42, 0.44));
+  color: #ffe8aa;
+  box-shadow: inset 0 0 0 1px rgba(242, 213, 148, 0.52);
+}
+
+.hud-btn.lang-btn {
+  border-color: rgba(212, 180, 117, 0.5);
+  color: #f6dca0;
+  font-weight: 700;
+}
+
+html[data-lang="en"] {
+  --font-serif: Georgia, "Palatino Linotype", "Book Antiqua", "Noto Serif TC", serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans TC", sans-serif;
+}
+
+html[data-lang="en"] .title-main {
+  font-size: clamp(24px, 3.2vw, 34px);
+  letter-spacing: 0.04em;
+}
+
+html[data-lang="en"] .title-sub {
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+
+html[data-lang="en"] .title-meta {
+  font-size: 12.6px;
+  line-height: 1.56;
+}
+
+html[data-lang="en"] .hud-bar {
+  gap: 5px;
+}
+
+html[data-lang="en"] .hud-left {
+  gap: 5px;
+}
+
+html[data-lang="en"] .chapter-pill,
+html[data-lang="en"] .renown-hud-pill,
+html[data-lang="en"] .mana-hud-pill,
+html[data-lang="en"] .vault-pill,
+html[data-lang="en"] .lantern-hud-pill {
+  font-size: 11px;
+  padding: 4px 8px;
+}
+
+html[data-lang="en"] .quota-pill {
+  min-width: 116px;
+}
+
+html[data-lang="en"] .wb-section-label {
+  font-size: 10.5px;
+}
+
+html[data-lang="en"] .richter-act-btn {
+  padding: 4px 5px;
+}
+
+html[data-lang="en"] .ra-top {
+  font-size: 10.8px;
+}
+
+html[data-lang="en"] .ra-sub {
+  font-size: 9.2px;
+  line-height: 1.25;
+}
+
+html[data-lang="en"] .ra-cost {
+  font-size: 9.4px;
+}
+
+html[data-lang="en"] .craft-card-btn {
+  padding: 5px 6px;
+}
+
+html[data-lang="en"] .wb-hand-grid.many .craft-card-btn {
+  padding: 5px 5px;
+}
+
+html[data-lang="en"] .wb-hand-grid.many .cc-top {
+  gap: 3px;
+}
+
+html[data-lang="en"] .cc-name {
+  font-size: 10.6px;
+}
+
+html[data-lang="en"] .wb-hand-grid.many .cc-name {
+  font-size: 9.8px;
+}
+
+html[data-lang="en"] .cc-badges {
+  gap: 2px;
+}
+
+html[data-lang="en"] .cc-tag {
+  font-size: 8.6px;
+  padding: 1px 4px;
+}
+
+html[data-lang="en"] .wb-hand-grid.many .cc-energy {
+  font-size: 8.8px;
+  padding: 1px 4px;
+}
+
+html[data-lang="en"] .cc-effect {
+  font-size: 9.8px;
+  line-height: 1.3;
+}
+
+.dv-card-item,
+.refine-row-card {
+  text-align: left;
+}
+
+html[data-lang="en"] .wb-meter-head,
+html[data-lang="en"] .wb-meter-head strong {
+  font-size: 10px;
+}
+
+html[data-lang="en"] .forge-zone-tag,
+html[data-lang="en"] .quality-tier-tag {
+  font-size: 9.2px;
+}
+
+html[data-lang="en"] .wb-cons-btn {
+  font-size: 9.8px;
+  padding: 4px 5px;
+}
+
+html[data-lang="en"] .wb-summary {
+  font-size: 11px;
+}
+
+html[data-lang="en"] .n-stat span {
+  font-size: 9.6px;
+}
+
+html[data-lang="en"] .n-stat strong {
+  font-size: 11.8px;
+}
+
+html[data-lang="en"] .ne-tab-btn {
+  font-size: 11.8px;
+  padding: 5px 11px;
+}
+
+html[data-lang="en"] .rank-hover-tip {
+  width: 306px;
+  font-size: 10.8px;
+}
+
+html[data-lang="en"] .upg-desc {
+  font-size: 10.6px;
+  line-height: 1.36;
+}
+
+html[data-lang="en"] .upg-lore-teaser {
+  font-size: 10px;
+}
+
+html[data-lang="en"] .closure-end-chip,
+html[data-lang="en"] .ending-chip {
+  font-size: 9.8px;
+}
+
 /* Mobile Portrait Adjustments */
 @media (max-width: 760px) {
+  .title-lang-switch { position: static; margin: 0 auto 8px; }
   .app-shell { padding: 0; }
   .stage { width: 100%; height: 100%; max-height: 100%; aspect-ratio: auto; border-radius: 0; border: none; }
   .hud-bar { padding: 6px 8px; gap: 4px; flex-wrap: nowrap; align-items: center; }
@@ -5140,6 +5346,7 @@ html, body {
   .hud-actions { gap: 4px; flex-wrap: nowrap; flex-shrink: 0; }
   .chapter-pill, .rank-pill, .weather-hud-pill, .mana-hud-pill { display: none; }
   .renown-hud-pill { padding: 3px 6px; font-size: 10px; }
+  .rank-pill-name { display: none; }
   .rank-hover-tip { display: none; }
   .invest-card-grid, .mp-archive-grid, .opening-grid, .comm-grid, .refine-grid, .dv-grid { grid-template-columns: 1fr; }
   .endings-chip-row, .closures-chip-row { grid-template-columns: repeat(2, 1fr); }
@@ -5206,8 +5413,11 @@ html, body {
 
   .night-end-card { height: 98%; padding: 12px 10px; }
   .ne-tabs-bar { gap: 5px; margin-bottom: 8px; padding-bottom: 6px; }
-  .ne-tab-btn { flex: 1; justify-content: center; padding: 5px 6px; font-size: 11px; gap: 4px; }
-  .ne-tab-pill { font-size: 9px; padding: 1px 5px; }
+  .ne-tab-btn { flex: 1; flex-direction: column; justify-content: center; padding: 5px 5px; font-size: 10.6px; gap: 3px; text-align: center; }
+  .ne-tab-pill { font-size: 9px; padding: 1px 6px; white-space: nowrap; }
+  .nn-head { flex-wrap: wrap; row-gap: 4px; }
+  .nn-head strong { flex-basis: 100%; order: 2; }
+  .nn-quota { margin-left: auto; }
   .rr-card-grid { grid-template-columns: 1fr; }
   .upgrade-grid { grid-template-columns: 1fr; }
   .shop-lower-grid { grid-template-columns: 1fr; }

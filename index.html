@@ -8,7 +8,7 @@
 </head>
 <body>
   <div id="app" class="app-shell">
-    <main id="stage" class="stage" aria-label="利希塔魔法道具店經營舞台">
+    <main id="stage" class="stage" aria-label="利希塔魔法道具店經營舞台" data-i18n-aria="stage.aria">
       <!-- Background Layers -->
       <div class="bg-layer-wrap">
         <img id="bgA" class="bg-layer active" src="assets/shop_interior.jpg" alt="魔法道具店室內" />
@@ -47,31 +47,32 @@
       <header id="hudBar" class="hud-bar hidden">
         <div class="hud-left">
           <span class="chapter-pill" id="nightLabel">第 1 夜 ‧ 客人 1 / 3</span>
-          <div class="quota-pill" title="今夜淨利需達到目標才能晉級下一夜（打烊時另扣固定店租與燈油）">
+          <div class="quota-pill" title="今夜淨利需達到目標才能晉級下一夜（打烊時另扣固定店租與燈油）" data-i18n-title="hud.quotaTitle">
             <div class="quota-row">
-              <span>今夜目標</span>
+              <span data-i18n="hud.quotaLabel">今夜目標</span>
               <strong id="quotaLabel">0銅 / 1銀50銅</strong>
             </div>
             <div class="quota-track"><div id="quotaFill" class="quota-fill" style="width: 0%;"></div></div>
           </div>
-          <div class="vault-pill" title="工坊金庫（1 銀 = 100 銅、1 金 = 100 銀）：用來付店租、挑器具與投資工坊擴建">
-            <span>金庫</span>
+          <div class="vault-pill" title="工坊金庫（1 銀 = 100 銅、1 金 = 100 銀）：用來付店租、挑器具與投資工坊擴建" data-i18n-title="hud.vaultTitle">
+            <span data-i18n="hud.vaultLabel">金庫</span>
             <strong id="vaultLabel">60 銅</strong>
           </div>
-          <span class="lantern-hud-pill" id="lanternHudPill" title="門前夜燈（2 盞，本輪永不免費重燃）：爆裂、逾時、黑心棄單、未達標或負債打烊皆會熄燈；全熄即停業">
-            <span class="lantern-label">夜燈</span>
+          <span class="lantern-hud-pill" id="lanternHudPill" title="門前夜燈（2 盞，本輪永不免費重燃）：爆裂、逾時、黑心棄單、未達標或負債打烊皆會熄燈；全熄即停業" data-i18n-title="hud.lanternTitle">
+            <span class="lantern-label" data-i18n="hud.lanternLabel">夜燈</span>
             <span id="lanternDots" class="lantern-dots"></span>
           </span>
           <div class="rank-pill-wrap">
             <button type="button" class="renown-hud-pill tier-0" id="renownHudPill" aria-describedby="hudRankTooltip">🕯️ 街角小店 ‧ ✦0/1</button>
             <div id="hudRankTooltip" class="rank-hover-tip" role="tooltip"></div>
           </div>
-          <span class="mana-hud-pill" id="manaHudPill" title="利希塔今夜魔力餘裕（整夜 3 單共用、不會自動回復，可透過擴建魔力結晶座提升上限）">魔力 ◆◆◆ 3/3</span>
+          <span class="mana-hud-pill" id="manaHudPill" title="利希塔今夜魔力餘裕（整夜 3 單共用、不會自動回復，可透過擴建魔力結晶座提升上限）" data-i18n-title="hud.manaTitle">魔力 ◆◆◆ 3/3</span>
         </div>
         <div class="hud-actions">
-          <button type="button" id="btnLog" class="hud-btn" title="營業紀錄、名作錄與客史 (L)">LOG</button>
-          <button type="button" id="btnSound" class="hud-btn" title="背景音樂與音效開關 (M)">音效：開</button>
-          <button type="button" id="btnHome" class="hud-btn" title="回到標題">標題</button>
+          <button type="button" id="btnLog" class="hud-btn" title="營業紀錄、名作錄與客史 (L)" data-i18n-title="hud.logTitle">LOG</button>
+          <button type="button" id="btnSound" class="hud-btn" title="背景音樂與音效開關 (M)" data-i18n-title="hud.soundTitle">音效：開</button>
+          <button type="button" id="btnLangHud" class="hud-btn lang-btn" title="Switch to English" data-i18n-title="hud.langTitle">EN</button>
+          <button type="button" id="btnHome" class="hud-btn" title="回到標題" data-i18n="hud.homeBtn" data-i18n-title="hud.homeTitle">標題</button>
         </div>
       </header>
 
@@ -104,11 +105,11 @@
       </div>
 
       <!-- Engine 1: Turn-Based Deckbuilder × Pressure Crafting Workbench -->
-      <section id="workbenchOverlay" class="workbench-overlay hidden" role="dialog" aria-label="工坊牌組修繕工作台">
+      <section id="workbenchOverlay" class="workbench-overlay hidden" role="dialog" aria-label="工坊牌組修繕工作台" data-i18n-aria="wb.aria">
         <div id="workbenchPanel" class="workbench-panel rarity-common">
           <div class="workbench-header">
             <div class="wb-title-block">
-              <button type="button" id="wbItemThumbBtn" class="item-thumb-frame rarity-common" title="點擊檢視委託魔導具詳情圖鑑">
+              <button type="button" id="wbItemThumbBtn" class="item-thumb-frame rarity-common" title="點擊檢視委託魔導具詳情圖鑑" data-i18n-title="wb.thumbTitle">
                 <img id="wbItemThumbImg" src="assets/item_wood_staff.jpg" alt="委託魔導具示意圖" />
                 <span class="thumb-zoom-dot" aria-hidden="true">🔍</span>
               </button>
@@ -123,8 +124,8 @@
             </div>
             <div class="wb-header-right">
               <span class="wb-turn-badge" id="wbTurnBadge">第 1 回合</span>
-              <button type="button" class="wb-pile-btn draw" id="btnWbDrawPile" title="點擊檢視抽牌堆（依牌類排序，不顯示抽牌順序；用盡自動重洗棄牌堆）">📚 抽牌 5</button>
-              <button type="button" class="wb-pile-btn discard" id="btnWbDiscardPile" title="點擊檢視棄牌堆">🗂️ 棄牌 0</button>
+              <button type="button" class="wb-pile-btn draw" id="btnWbDrawPile" title="點擊檢視抽牌堆（依牌類排序，不顯示抽牌順序；用盡自動重洗棄牌堆）" data-i18n-title="wb.drawTitle">📚 抽牌 5</button>
+              <button type="button" class="wb-pile-btn discard" id="btnWbDiscardPile" title="點擊檢視棄牌堆" data-i18n-title="wb.discardTitle">🗂️ 棄牌 0</button>
             </div>
           </div>
 
@@ -134,8 +135,8 @@
           <div class="wb-main-grid deck-grid">
             <!-- Left: Live Item Blueprint + Next-Turn Intent + 3 Meters + Consumable Belt -->
             <div class="wb-blueprint-box deck-item-col">
-              <div id="wbIntentBanner" class="wb-intent-banner" title="回合結束時魔導具將觸發的反動預告">
-                <span class="intent-tag">本回反動預告</span>
+              <div id="wbIntentBanner" class="wb-intent-banner" title="回合結束時魔導具將觸發的反動預告" data-i18n-title="wb.intentTitle">
+                <span class="intent-tag" data-i18n="wb.intentTag">本回反動預告</span>
                 <strong id="wbIntentText">⚡ 過載脈衝：回合結束魔壓 +24</strong>
               </div>
 
@@ -145,7 +146,7 @@
               <div class="wb-meters-box">
                 <div class="wb-meter-row">
                   <div class="wb-meter-head">
-                    <span class="meter-name repair">🔧 修復</span>
+                    <span class="meter-name repair" data-i18n="wb.meterRepair">🔧 修復</span>
                     <strong id="wbRepairVal">0 / 34</strong>
                   </div>
                   <div class="meter-track"><div id="wbRepairFill" class="meter-fill repair" style="width: 0%;"></div></div>
@@ -153,22 +154,22 @@
 
                 <div class="wb-meter-row">
                   <div class="wb-meter-head">
-                    <span class="meter-name pressure">🔥 魔壓 <em id="wbForgeZoneTag" class="forge-zone-tag">65～99 高壓成色+40%</em></span>
+                    <span class="meter-name pressure"><span data-i18n="wb.meterPressure">🔥 魔壓</span> <em id="wbForgeZoneTag" class="forge-zone-tag">65～99 高壓成色+40%</em></span>
                     <strong id="wbPressureVal">14 / 100</strong>
                   </div>
                   <div class="meter-track pressure-track">
-                    <div id="wbForgeBand" class="forge-zone-band" style="left: 65%; width: 34%;" title="高壓區（65～99）：出牌成色 +40%，且成色達 80+ 時有機會感應機緣傳世！"></div>
+                    <div id="wbForgeBand" class="forge-zone-band" style="left: 65%; width: 34%;" title="高壓區（65～99）：出牌成色 +40%，且成色達 80+ 時有機會感應機緣傳世！" data-i18n-title="wb.forgeBandTitle"></div>
                     <div id="wbPressureFill" class="meter-fill pressure" style="width: 14%;"></div>
                   </div>
                 </div>
 
                 <div class="wb-meter-row">
                   <div class="wb-meter-head">
-                    <span class="meter-name purity">✨ 成色 <em id="wbQualityTag" class="quality-tier-tag">完修</em></span>
+                    <span class="meter-name purity"><span data-i18n="wb.meterPurity">✨ 成色</span> <em id="wbQualityTag" class="quality-tier-tag">完修</em></span>
                     <strong id="wbPurityVal">0 / 140（逸品 80 / 傳世 140）</strong>
                   </div>
                   <div class="meter-track purity-track">
-                    <div class="purity-tick" style="left: 57.1%;" title="逸品 80（鍛鍊成果：匠譽 +1・客人回禮）"></div>
+                    <div class="purity-tick" style="left: 57.1%;" title="逸品 80（鍛鍊成果：匠譽 +1・客人回禮）" data-i18n-title="wb.purityTickTitle"></div>
                     <div id="wbPurityFill" class="meter-fill purity" style="width: 0%;"></div>
                   </div>
                 </div>
@@ -178,7 +179,7 @@
 
               <!-- 3-Slot Consumable Belt -->
               <div id="wbConsumableBar" class="wb-consumable-bar">
-                <span class="wb-cons-label">🎒 秘藥：</span>
+                <span class="wb-cons-label" data-i18n="wb.consLabel">🎒 秘藥：</span>
                 <div id="wbConsumableRow" class="wb-cons-row"></div>
               </div>
             </div>
@@ -186,19 +187,19 @@
             <!-- Right: Fixed 3 Spells + 3-Color Hand Deck + Counter Pricing -->
             <div class="wb-controls-col deck-controls-col">
               <div class="wb-richter-header">
-                <span class="wb-section-label">① 利希塔法術（免精力）</span>
+                <span class="wb-section-label" data-i18n="wb.secSpells">① 利希塔法術（免精力）</span>
                 <div class="wb-mana-wrap">
                   <span id="wbManaDelta" class="mana-delta-tag" aria-live="polite"></span>
-                  <span id="wbRichterMana" class="mana-pips" title="利希塔今夜魔力：整夜 3 單共用、不會自動回復">魔力 ◆◆◆ 3/3</span>
+                  <span id="wbRichterMana" class="mana-pips" title="利希塔今夜魔力：整夜 3 單共用、不會自動回復" data-i18n-title="wb.manaPipsTitle">魔力 ◆◆◆ 3/3</span>
                 </div>
               </div>
               <div id="wbRichterActions" class="wb-richter-row"></div>
 
               <div class="wb-hand-header">
-                <span class="wb-section-label">② 工坊手牌（🔧修補 / ✨調壓 / 🔥淬鍊）</span>
+                <span class="wb-section-label" data-i18n="wb.secHand">② 工坊手牌（🔧修補 / ✨調壓 / 🔥淬鍊）</span>
                 <div class="wb-energy-wrap">
-                  <span id="wbEnergyPill" class="energy-pill" title="本回合可出牌的精力點數（結束回合後自動回滿並抽 5 張新牌）">⚡ 精力 ◆◆◆ 3/3</span>
-                  <button type="button" id="btnEndTurn" class="end-turn-btn" title="棄掉剩餘手牌、承受魔導具反動並抽新牌">結束回合 →</button>
+                  <span id="wbEnergyPill" class="energy-pill" title="本回合可出牌的精力點數（結束回合後自動回滿並抽 5 張新牌）" data-i18n-title="wb.energyTitle">⚡ 精力 ◆◆◆ 3/3</span>
+                  <button type="button" id="btnEndTurn" class="end-turn-btn" title="棄掉剩餘手牌、承受魔導具反動並抽新牌" data-i18n="wb.endTurnBtn" data-i18n-title="wb.endTurnTitle">結束回合 →</button>
                 </div>
               </div>
               <div id="wbHandRow" class="wb-hand-grid"></div>
@@ -212,7 +213,7 @@
                 <div class="wb-stepper-row">
                   <button type="button" id="btnPriceDown" class="step-btn" aria-label="降價 10 銅">−10銅</button>
                   <div class="price-readout">
-                    <span class="price-sub">櫃檯報價</span>
+                    <span class="price-sub" data-i18n="wb.priceSub">櫃檯報價</span>
                     <strong id="wbPriceValue">60 銅</strong>
                   </div>
                   <button type="button" id="btnPriceUp" class="step-btn" aria-label="漲價 10 銅">＋10銅</button>
@@ -224,13 +225,13 @@
 
           <div class="workbench-footer">
             <div class="wb-summary" id="wbSummaryText">修滿 100% 即履行契約可收銀；推高成色可贏得匠譽與機緣奇蹟</div>
-            <button type="button" id="btnConfirmWork" class="primary-btn" disabled>💰 敲定收銀</button>
+            <button type="button" id="btnConfirmWork" class="primary-btn" disabled data-i18n="wb.confirmBtn">💰 敲定收銀</button>
           </div>
         </div>
       </section>
 
       <!-- Night Closing Ledger (Clean 3-Tab Layout: Overview & Investments / Equipment Shop / Masterpieces & Chronicles) -->
-      <section id="nightEndOverlay" class="overlay-screen" role="dialog" aria-label="打烊結算、工坊擴建與器具商隊">
+      <section id="nightEndOverlay" class="overlay-screen" role="dialog" aria-label="打烊結算、工坊擴建與器具商隊" data-i18n-aria="ne.aria">
         <div class="night-end-card">
           <div class="night-end-top">
             <div>
@@ -238,28 +239,28 @@
               <h2 class="clear-title" id="nightEndTitle">第 1 夜達標！</h2>
             </div>
             <div class="night-stats-compact">
-              <div class="n-stat"><span>今夜淨利 / 目標</span><strong id="neNightQuota">+0銅 / 1銀50銅</strong></div>
-              <div class="n-stat"><span>金庫（已扣店租）</span><strong id="neVaultTotal">60 銅</strong></div>
+              <div class="n-stat"><span data-i18n="ne.statQuota">今夜淨利 / 目標</span><strong id="neNightQuota">+0銅 / 1銀50銅</strong></div>
+              <div class="n-stat"><span data-i18n="ne.statVault">金庫（已扣店租）</span><strong id="neVaultTotal">60 銅</strong></div>
               <div class="n-stat rank-stat-card" id="neRankStatCard" role="button" tabindex="0" aria-describedby="neRankTooltip">
-                <span>協會評級 ▾</span>
+                <span data-i18n="ne.statRank">協會評級 ▾</span>
                 <strong id="neRenownTotal">🕯️ 街角小店 ✦0</strong>
                 <div id="neRankTooltip" class="rank-hover-tip align-right" role="tooltip"></div>
               </div>
-              <div class="n-stat"><span>門前夜燈</span><strong id="neLanternStatus" class="ne-lantern-wrap"></strong></div>
+              <div class="n-stat"><span data-i18n="ne.statLantern">門前夜燈</span><strong id="neLanternStatus" class="ne-lantern-wrap"></strong></div>
             </div>
           </div>
 
-          <nav class="ne-tabs-bar" aria-label="打烊整備分頁">
+          <nav class="ne-tabs-bar" aria-label="打烊整備分頁" data-i18n-aria="ne.tabsAria">
             <button type="button" id="neTabPrep" class="ne-tab-btn active" data-ne-tab="prep">
-              <span>🛠️ 盤點與擴建</span>
+              <span data-i18n="ne.tabPrep">🛠️ 盤點與擴建</span>
               <span id="neTabPrepStatus" class="ne-tab-pill">0 / 5 擴建</span>
             </button>
             <button type="button" id="neTabShop" class="ne-tab-btn" data-ne-tab="shop">
-              <span>🧰 器具與秘藥</span>
+              <span data-i18n="ne.tabShop">🧰 器具與秘藥</span>
               <span id="neTabShopStatus" class="ne-tab-pill">0 / 3 槽</span>
             </button>
             <button type="button" id="neTabChronicles" class="ne-tab-btn" data-ne-tab="chronicles">
-              <span>🏆 名作與客史</span>
+              <span data-i18n="ne.tabChron">🏆 名作與客史</span>
               <span id="neTabChronStatus" class="ne-tab-pill">0 件名作</span>
             </button>
           </nav>
@@ -275,10 +276,10 @@
                 </div>
                 <p class="nn-sub" id="nnSubtitle">★★ 協會急件（銀幣過載件 1 銀 20 銅～2 銀・打烊店租 1 銀）</p>
                 <div class="nn-meta-row">
-                  <button type="button" id="nnDeckSummary" class="nn-deck-summary-btn" title="點擊檢視完整出戰牌庫（基礎工法＋鍛打精煉＋已裝器具專屬牌）">🃏 出戰牌庫（10 張）：基礎 10 張 ＋ 器具牌 0 張</button>
+                  <button type="button" id="nnDeckSummary" class="nn-deck-summary-btn" title="點擊檢視完整出戰牌庫（基礎工法＋鍛打精煉＋已裝器具專屬牌）" data-i18n-title="ne.deckBtnTitle">🃏 出戰牌庫（10 張）：基礎 10 張 ＋ 器具牌 0 張</button>
                   <div class="nn-meta-actions">
-                    <button type="button" id="btnOpenDeckRefine" class="deck-refine-trigger-btn" title="每夜打烊限 1 次：花銀幣鍛打強化 1 張基礎工法牌（+版），或汰除移出讓牌庫更順手">🔨 整理基礎牌庫（1 次）</button>
-                    <div id="nnGoldGoalBadge" class="nn-gold-goal" title="1 金幣 = 100 銀幣：屬於奧伊薩斯特傳奇工坊的長線累積目標">👑 距第一枚金幣：0 / 100 銀</div>
+                    <button type="button" id="btnOpenDeckRefine" class="deck-refine-trigger-btn" title="每夜打烊限 1 次：花銀幣鍛打強化 1 張基礎工法牌（+版），或汰除移出讓牌庫更順手" data-i18n-title="ne.refineBtnTitle">🔨 整理基礎牌庫（1 次）</button>
+                    <div id="nnGoldGoalBadge" class="nn-gold-goal" title="1 金幣 = 100 銀幣：屬於奧伊薩斯特傳奇工坊的長線累積目標" data-i18n-title="ne.goldBadgeTitle">👑 距第一枚金幣：0 / 100 銀</div>
                   </div>
                 </div>
               </div>
@@ -293,7 +294,7 @@
 
               <div class="richter-routine-section">
                 <div class="rr-section-head">
-                  <span class="rr-label">🛠️ 工坊硬體擴建（以銀幣投資長期成長，須同時留足明夜週轉與店租）</span>
+                  <span class="rr-label" data-i18n="ne.investHead">🛠️ 工坊硬體擴建（以銀幣投資長期成長，須同時留足明夜週轉與店租）</span>
                   <span id="neUpkeepNote" class="rank-perk-badge">今夜已繳店租＆燈油：40 銅</span>
                 </div>
                 <div id="neInvestmentsGrid" class="invest-card-grid"></div>
@@ -314,10 +315,10 @@
 
               <div class="upgrade-section">
                 <div class="upgrade-header">
-                  <span>🛒 今夜商隊貨架（三級 ✦1 開進階 R・二級 ✦2 開名匠 SR・一級 ✦4 開傳承 SSR）</span>
+                  <span data-i18n="ne.shopShelfHead">🛒 今夜商隊貨架（三級 ✦1 開進階 R・二級 ✦2 開名匠 SR・一級 ✦4 開傳承 SSR）</span>
                   <div class="shop-header-right">
-                    <span id="neSynergyHint">點縮圖看典藏卡</span>
-                    <button type="button" id="btnRerollShop" class="reroll-btn" title="託熟人換一批商隊貨源（每夜限 1 次）">🔍 換貨 30銅</button>
+                    <span id="neSynergyHint" data-i18n="ne.synergyHint">點縮圖看典藏卡</span>
+                    <button type="button" id="btnRerollShop" class="reroll-btn" title="託熟人換一批商隊貨源（每夜限 1 次）" data-i18n-title="ne.rerollTitle">🔍 換貨 30銅</button>
                   </div>
                 </div>
                 <div id="upgradeGrid" class="upgrade-grid"></div>
@@ -326,7 +327,7 @@
               <div class="shop-lower-grid">
                 <div class="owned-shelf-box">
                   <div class="lower-box-head">
-                    <span>📦 已收藏工坊器具（點擊切換上陣）</span>
+                    <span data-i18n="ne.ownedHead">📦 已收藏工坊器具（點擊切換上陣）</span>
                     <span id="ownedCountBadge" class="lower-count-tag">0 / 12</span>
                   </div>
                   <div id="ownedShelfRow" class="owned-shelf-row">
@@ -336,7 +337,7 @@
 
                 <div class="consumable-shop-box">
                   <div class="lower-box-head">
-                    <span>🧪 魔導消耗品（免精力即時生效）</span>
+                    <span data-i18n="ne.consHead">🧪 魔導消耗品（免精力即時生效）</span>
                     <span id="neBeltCount" class="lower-count-tag">腰帶 0 / 3</span>
                   </div>
                   <div id="consumableShopRow" class="consumable-shop-row"></div>
@@ -350,7 +351,7 @@
               <div class="ne-gallery-stack">
                 <div class="mp-archive-box">
                   <div class="lower-box-head">
-                    <span>🏆 工坊名作錄（永久銘刻每件「✧ 傳世」與精選「✦ 逸品」奇蹟）</span>
+                    <span data-i18n="ne.mpHead">🏆 工坊名作錄（永久銘刻每件「✧ 傳世」與精選「✦ 逸品」奇蹟）</span>
                     <span id="neMasterpieceCount" class="lower-count-tag">0 件留念</span>
                   </div>
                   <div id="neMasterpiecesMount" class="mp-archive-grid"></div>
@@ -363,14 +364,14 @@
           <div class="night-end-actions">
             <button type="button" id="btnQuickGoShop" class="secondary-btn">🧰 挑選器具秘藥 →</button>
             <button type="button" id="btnNextNight" class="primary-btn">▶ 挑戰第 2 夜（目標 3 銀 50 銅）</button>
-            <button type="button" id="btnNewRunFromEnd" class="secondary-btn hidden">🔄 開啟下一輪新方針</button>
-            <button type="button" id="btnBackToTitle" class="secondary-btn">回到標題</button>
+            <button type="button" id="btnNewRunFromEnd" class="secondary-btn hidden" data-i18n="ne.btnNewRun">🔄 開啟下一輪新方針</button>
+            <button type="button" id="btnBackToTitle" class="secondary-btn" data-i18n="ne.btnBackTitle">回到標題</button>
           </div>
         </div>
       </section>
 
       <!-- FGO Craft Essence-style Item Inspection Modal -->
-      <aside id="itemCardModal" class="item-card-modal hidden" role="dialog" aria-label="魔導具典藏詳情卡">
+      <aside id="itemCardModal" class="item-card-modal hidden" role="dialog" aria-label="魔導具典藏詳情卡" data-i18n-aria="ic.aria">
         <div id="icCardFrame" class="ic-card rarity-ssr">
           <div class="ic-corner tl"></div>
           <div class="ic-corner tr"></div>
@@ -378,7 +379,7 @@
           <div class="ic-corner br"></div>
           <div class="ic-header">
             <span id="icRarityPill" class="rarity-pill rarity-ssr">SSR ‧ ★★★★ 傳承</span>
-            <button type="button" id="btnCloseItemCard" class="hud-btn">關閉</button>
+            <button type="button" id="btnCloseItemCard" class="hud-btn" data-i18n="common.close">關閉</button>
           </div>
           <div class="ic-art-wrap">
             <img id="icArtImg" src="assets/eq_engraver.jpg" alt="器具典藏示意圖" />
@@ -391,7 +392,7 @@
       </aside>
 
       <!-- Workshop Closure Cinematic Ending Modal (When All Shop Lanterns Extinguish) -->
-      <aside id="closureModal" class="decode-modal ending-modal hidden" role="dialog" aria-label="雨夜歇業終局與本輪回顧">
+      <aside id="closureModal" class="decode-modal ending-modal hidden" role="dialog" aria-label="雨夜歇業終局與本輪回顧" data-i18n-aria="closure.aria">
         <div class="ending-showcase-card closure-theme">
           <div class="ending-hero">
             <img id="closureCgImg" class="ending-hero-img" src="assets/cg_shop_closed.jpg" alt="雨夜熄燈歇業的工坊" />
@@ -415,15 +416,15 @@
               <div id="closureLegacyNote" class="ending-legacy-note"></div>
             </div>
             <div class="closure-actions">
-              <button type="button" id="btnReopenShop" class="primary-btn">📦 收拾工具・換街重新掛燈</button>
-              <button type="button" id="btnClosureTitle" class="secondary-btn">回到標題</button>
+              <button type="button" id="btnReopenShop" class="primary-btn" data-i18n="closure.reopenBtn">📦 收拾工具・換街重新掛燈</button>
+              <button type="button" id="btnClosureTitle" class="secondary-btn" data-i18n="closure.titleBtn">回到標題</button>
             </div>
           </div>
         </div>
       </aside>
 
       <!-- Night 4 Dawn Victory Cinematic Ending Modal -->
-      <aside id="victoryEndingModal" class="decode-modal ending-modal hidden" role="dialog" aria-label="第 4 夜破曉通關終局">
+      <aside id="victoryEndingModal" class="decode-modal ending-modal hidden" role="dialog" aria-label="第 4 夜破曉通關終局" data-i18n-aria="victory.aria">
         <div class="ending-showcase-card victory-theme">
           <div class="ending-hero">
             <img id="victoryCgImg" class="ending-hero-img" src="assets/cg_shop_dawn.jpg" alt="破曉陽光照進奧伊薩斯特夜燈工坊" />
@@ -444,15 +445,15 @@
               <div id="victoryLegacyNote" class="ending-legacy-note"></div>
             </div>
             <div class="closure-actions">
-              <button type="button" id="btnVictoryToPrep" class="primary-btn">☀️ 進入打烊整備・開啟第 5 夜無盡營業</button>
-              <button type="button" id="btnVictoryNewRun" class="secondary-btn">🔄 開啟下一輪新方針</button>
+              <button type="button" id="btnVictoryToPrep" class="primary-btn" data-i18n="victory.prepBtn">☀️ 進入打烊整備・開啟第 5 夜無盡營業</button>
+              <button type="button" id="btnVictoryNewRun" class="secondary-btn" data-i18n="victory.newRunBtn">🔄 開啟下一輪新方針</button>
             </div>
           </div>
         </div>
       </aside>
 
       <!-- Nightly Random Alley Encounter Modal -->
-      <aside id="eventModal" class="decode-modal hidden" role="dialog" aria-label="奧伊薩斯特夜間機緣事件">
+      <aside id="eventModal" class="decode-modal hidden" role="dialog" aria-label="奧伊薩斯特夜間機緣事件" data-i18n-aria="event.aria">
         <div class="decode-card event-card">
           <div class="decode-eyebrow event-eyebrow" id="evBadge">ALLEY ENCOUNTER // 夜間機緣</div>
           <h3 class="decode-title" id="evTitle">避雨的矮人行腳商</h3>
@@ -462,44 +463,44 @@
       </aside>
 
       <!-- Opening Policy Selection Modal (4-choice fresh run divergence) -->
-      <aside id="openingModal" class="decode-modal hidden" role="dialog" aria-label="選擇本輪開業方針">
+      <aside id="openingModal" class="decode-modal hidden" role="dialog" aria-label="選擇本輪開業方針" data-i18n-aria="opening.aria">
         <div class="decode-card opening-card">
-          <div class="decode-eyebrow event-eyebrow">NEW RUN // 本輪工坊開業方針</div>
-          <h3 class="decode-title">撥亮夜燈前，決定這四夜的起步方式</h3>
-          <p class="decode-sub">不同起步條件會直接改變你的第 1 夜資金、器具或牌庫節奏；名作錄、工坊結局與客史皆永久保留。</p>
+          <div class="decode-eyebrow event-eyebrow" data-i18n="opening.eyebrow">NEW RUN // 本輪工坊開業方針</div>
+          <h3 class="decode-title" data-i18n="opening.title">撥亮夜燈前，決定這四夜的起步方式</h3>
+          <p class="decode-sub" data-i18n="opening.sub">不同起步條件會直接改變你的第 1 夜資金、器具或牌庫節奏；名作錄、工坊結局與客史皆永久保留。</p>
           <div id="openingGrid" class="opening-grid"></div>
           <div class="opening-foot">
-            <button type="button" id="btnCancelOpening" class="secondary-btn">返回</button>
+            <button type="button" id="btnCancelOpening" class="secondary-btn" data-i18n="common.back">返回</button>
           </div>
         </div>
       </aside>
 
       <!-- Counter Commission Board Modal (2-choice Standard vs Special Contract) -->
-      <aside id="commissionModal" class="decode-modal hidden" role="dialog" aria-label="櫃檯委託看板二選一">
+      <aside id="commissionModal" class="decode-modal hidden" role="dialog" aria-label="櫃檯委託看板二選一" data-i18n-aria="comm.aria">
         <div class="decode-card commission-card">
           <div class="comm-head">
             <div>
-              <div class="decode-eyebrow event-eyebrow" id="commEyebrow">COUNTER BOARD // 櫃檯委託抉擇</div>
-              <h3 class="decode-title" id="commTitle">挑選下一筆要接下的委託</h3>
+              <div class="decode-eyebrow event-eyebrow" id="commEyebrow" data-i18n="comm.eyebrow">COUNTER BOARD // 櫃檯委託抉擇</div>
+              <h3 class="decode-title" id="commTitle" data-i18n="comm.title">挑選下一筆要接下的委託</h3>
             </div>
             <div id="commStatusStrip" class="comm-status-strip"></div>
           </div>
-          <p class="decode-sub" id="commSub">依手邊牌組、夜燈與魔力餘裕決定接穩健常規件，或接下高風險特約件換取額外報酬。</p>
+          <p class="decode-sub" id="commSub" data-i18n="comm.sub">依手邊牌組、夜燈與魔力餘裕決定接穩健常規件，或接下高風險特約件換取額外報酬。</p>
           <div id="commGrid" class="comm-grid"></div>
         </div>
       </aside>
 
       <!-- Base Deck Forge & Trim Workshop Modal (1 action per night closing) -->
-      <aside id="deckRefineModal" class="decode-modal hidden" role="dialog" aria-label="工坊基礎牌庫整理台">
+      <aside id="deckRefineModal" class="decode-modal hidden" role="dialog" aria-label="工坊基礎牌庫整理台" data-i18n-aria="refine.aria">
         <div class="decode-card refine-card">
           <div class="refine-head">
             <div>
-              <div class="decode-eyebrow event-eyebrow">WORKBENCH REFINE // 牌庫鍛打與汰除（每夜限 1 次）</div>
-              <h3 class="decode-title">打磨基礎工法牌，或移出雜牌讓器具牌更常上手</h3>
+              <div class="decode-eyebrow event-eyebrow" data-i18n="refine.eyebrow">WORKBENCH REFINE // 牌庫鍛打與汰除（每夜限 1 次）</div>
+              <h3 class="decode-title" data-i18n="refine.title">打磨基礎工法牌，或移出雜牌讓器具牌更常上手</h3>
             </div>
             <div class="refine-head-right">
               <span id="refineVaultPill" class="rank-perk-badge">金庫：3 銀</span>
-              <button type="button" id="btnCloseDeckRefine" class="hud-btn">關閉</button>
+              <button type="button" id="btnCloseDeckRefine" class="hud-btn" data-i18n="common.close">關閉</button>
             </div>
           </div>
           <p id="refineHint" class="decode-sub">⚒️ 鍛打精煉（1 銀 20 銅）：將該張基礎牌升級為強化 + 版；🗑️ 汰除移出（1 銀）：永久移出本輪牌庫（基礎牌最少留 5 張）。</p>
@@ -508,7 +509,7 @@
       </aside>
 
       <!-- Deck / Draw Pile / Discard Pile Inspector Modal -->
-      <aside id="deckViewModal" class="decode-modal hidden" role="dialog" aria-label="工坊牌庫與牌堆檢視">
+      <aside id="deckViewModal" class="decode-modal hidden" role="dialog" aria-label="工坊牌庫與牌堆檢視" data-i18n-aria="dv.aria">
         <div class="decode-card deck-view-card">
           <div class="dv-head">
             <div>
@@ -517,7 +518,7 @@
             </div>
             <div class="dv-head-right">
               <div id="dvColorStats" class="dv-color-stats"></div>
-              <button type="button" id="btnCloseDeckView" class="hud-btn">關閉</button>
+              <button type="button" id="btnCloseDeckView" class="hud-btn" data-i18n="common.close">關閉</button>
             </div>
           </div>
           <div id="dvTabBar" class="dv-tab-bar">
@@ -531,16 +532,16 @@
       </aside>
 
       <!-- Continental Magic Association Rank & Privileges Modal -->
-      <aside id="rankInfoModal" class="decode-modal hidden" role="dialog" aria-label="大陸魔法協會工坊評級與特權">
+      <aside id="rankInfoModal" class="decode-modal hidden" role="dialog" aria-label="大陸魔法協會工坊評級與特權" data-i18n-aria="rank.aria">
         <div class="decode-card rank-modal-card">
           <div class="dv-head">
             <div>
-              <div class="decode-eyebrow event-eyebrow">CONTINENTAL MAGIC ASSOCIATION // 大陸魔法協會評級</div>
+              <div class="decode-eyebrow event-eyebrow" data-i18n="rank.eyebrow">CONTINENTAL MAGIC ASSOCIATION // 大陸魔法協會評級</div>
               <h3 class="decode-title" id="rankModalTitle">🕯️ 無評級・街角修繕小店</h3>
             </div>
             <div class="dv-head-right">
               <span id="rankModalBadge" class="rank-perk-badge">目前匠譽：✦ 0</span>
-              <button type="button" id="btnCloseRankModal" class="hud-btn">關閉</button>
+              <button type="button" id="btnCloseRankModal" class="hud-btn" data-i18n="common.close">關閉</button>
             </div>
           </div>
           <p id="rankModalSub" class="dv-sub-note">修出「✦ 逸品 (+1)」或「✧ 傳世 (+2)」累積匠譽即可晉升協會評級，取得銀幣買不到的實戰特權與壓箱貨源。</p>
@@ -552,23 +553,27 @@
       <section id="dialogueWrap" class="dialogue-wrap hidden" aria-live="polite">
         <div class="dialogue-top-row">
           <div id="speakerTag" class="speaker-tag">利希塔</div>
-          <button type="button" id="btnChatGuest" class="chat-guest-btn hidden" title="與客人順口攀談，拼湊他背後跨越歲月的故事（選配，直接點畫面即可略過）">💬 順口攀談</button>
+          <button type="button" id="btnChatGuest" class="chat-guest-btn hidden" title="與客人順口攀談，拼湊他背後跨越歲月的故事（選配，直接點畫面即可略過）" data-i18n="dlg.chatBtn" data-i18n-title="dlg.chatTitle">💬 順口攀談</button>
         </div>
         <div id="dialogueBox" class="dialogue-box">
           <p id="dialogueText" class="dialogue-text"></p>
           <span id="nextIndicator" class="next-indicator" aria-hidden="true">▼</span>
         </div>
-        <div class="dialogue-hint">點擊畫面或按 Space / Enter 繼續</div>
+        <div class="dialogue-hint" data-i18n="dlg.hint">點擊畫面或按 Space / Enter 繼續</div>
       </section>
 
       <!-- Title Screen -->
       <section id="titleScreen" class="overlay-screen active">
         <div class="title-card">
-          <div class="title-eyebrow">DECKBUILDER ATELIER // 工坊牌組 × 魔壓博弈</div>
-          <h1 class="title-main">奧伊薩斯特夜燈工坊</h1>
-          <p class="title-sub">《葬送的芙莉蓮》同人經營牌組策略小品・利希塔篇</p>
+          <div class="title-lang-switch" role="group" aria-label="Language">
+            <button type="button" id="btnLangZh" class="lang-seg-btn active" data-lang-opt="zh" aria-pressed="true">繁中</button>
+            <button type="button" id="btnLangEn" class="lang-seg-btn" data-lang-opt="en" aria-pressed="false">EN</button>
+          </div>
+          <div class="title-eyebrow" data-i18n="title.eyebrow">DECKBUILDER ATELIER // 工坊牌組 × 魔壓博弈</div>
+          <h1 class="title-main" data-i18n="title.main">奧伊薩斯特夜燈工坊</h1>
+          <p class="title-sub" data-i18n="title.sub">《葬送的芙莉蓮》同人經營牌組策略小品・利希塔篇</p>
           <div class="title-divider"></div>
-          <p class="title-meta">
+          <p class="title-meta" data-i18n-html="title.metaHtml">
             在有限工期內以 <strong>🔧 修補／✨ 調壓／🔥 淬鍊</strong> 三類雙面刃手牌穩住魔壓：修滿即可履約交件，而在高壓刀口靠鍛鍊與機緣雕琢出的 <strong>✦ 逸品／✧ 傳世</strong>，將為你贏得錢買不到的匠譽口碑與名作留念。<br />
             從一枚枚銅幣起步，在 <strong>店租週轉、商隊壓箱器具、與工坊硬體擴建</strong> 之間精打細算，守住門前最後兩盞夜燈！
           </p>
@@ -576,27 +581,27 @@
           <div id="titleSaveSummary" class="save-summary-box hidden"></div>
 
           <div class="title-buttons">
-            <button type="button" id="btnContinueSound" class="primary-btn hidden">▶ 繼續挑戰（開啟音樂與音效）</button>
-            <button type="button" id="btnStartSound" class="primary-btn">▶ 開始新營業（開啟音樂與音效）</button>
-            <button type="button" id="btnStartMute" class="secondary-btn">靜音遊玩</button>
-            <button type="button" id="btnResetSave" class="secondary-btn hidden">↺ 重置存檔</button>
+            <button type="button" id="btnContinueSound" class="primary-btn hidden" data-i18n="title.btnContinue">▶ 繼續挑戰（開啟音樂與音效）</button>
+            <button type="button" id="btnStartSound" class="primary-btn" data-i18n="title.btnStartSound">▶ 開始新營業（開啟音樂與音效）</button>
+            <button type="button" id="btnStartMute" class="secondary-btn" data-i18n="title.btnStartMute">靜音遊玩</button>
+            <button type="button" id="btnResetSave" class="secondary-btn hidden" data-i18n="title.btnReset">↺ 重置存檔</button>
           </div>
-          <p class="disclaimer-note">
+          <p class="disclaimer-note" data-i18n="title.disclaimer">
             ※ 《葬送的芙莉蓮》非官方二次創作同人互動練習｜裝備與角色概念視覺由 AI 輔助生成。
           </p>
         </div>
       </section>
 
       <!-- Dialogue Ledger & Guest Chronicles Modal -->
-      <aside id="logModal" class="log-modal hidden" role="dialog" aria-label="營業紀錄與客史手札">
+      <aside id="logModal" class="log-modal hidden" role="dialog" aria-label="營業紀錄與客史手札" data-i18n-aria="log.aria">
         <div class="log-panel">
           <div class="log-header">
             <div class="log-tabs">
-              <button type="button" id="tabLogLedger" class="log-tab-btn active">📜 營業紀錄</button>
-              <button type="button" id="tabLogMasterpieces" class="log-tab-btn">🏆 名作錄</button>
-              <button type="button" id="tabLogChronicles" class="log-tab-btn">📖 客史手札</button>
+              <button type="button" id="tabLogLedger" class="log-tab-btn active" data-i18n="log.tabLedger">📜 營業紀錄</button>
+              <button type="button" id="tabLogMasterpieces" class="log-tab-btn" data-i18n="log.tabMasterpieces">🏆 名作錄</button>
+              <button type="button" id="tabLogChronicles" class="log-tab-btn" data-i18n="log.tabChronicles">📖 客史手札</button>
             </div>
-            <button type="button" id="btnCloseLog" class="hud-btn">關閉</button>
+            <button type="button" id="btnCloseLog" class="hud-btn" data-i18n="common.close">關閉</button>
           </div>
           <div id="logBody" class="log-body"></div>
           <div id="masterpiecesLogBody" class="chronicles-body hidden"></div>
@@ -608,6 +613,8 @@
 
   <audio id="bgmDailyAudio" src="assets/bgm_daily_workshop.mp3" loop preload="auto"></audio>
   <script src="story.js"></script>
+  <script src="story_en.js"></script>
+  <script src="i18n.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
