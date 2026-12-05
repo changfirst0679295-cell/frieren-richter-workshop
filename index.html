@@ -12,8 +12,8 @@
     <main id="stage" class="stage" aria-label="利希塔魔法道具店經營舞台" data-i18n-aria="stage.aria">
       <!-- Background Layers -->
       <div class="bg-layer-wrap">
-        <img id="bgA" class="bg-layer active" src="assets/shop_interior.jpg" alt="魔法道具店室內" />
-        <img id="bgB" class="bg-layer" src="assets/shop_interior.jpg" alt="" />
+        <img id="bgA" class="bg-layer active" src="assets/shop_interior.jpg" alt="魔法道具店室內" fetchpriority="high" decoding="async" />
+        <img id="bgB" class="bg-layer" src="assets/shop_interior.jpg" alt="" decoding="async" />
         <div class="vignette"></div>
       </div>
 
@@ -24,13 +24,13 @@
       <div id="runeOverlay" class="rune-overlay" aria-hidden="true"></div>
       <div id="failureVignette" class="failure-vignette hidden" aria-hidden="true"></div>
       <div id="earthMagicFlash" class="earth-magic-flash" aria-hidden="true">
-        <img src="assets/cg_earth_magic.jpg" alt="" />
+        <img data-src="assets/cg_earth_magic.jpg" alt="" decoding="async" />
       </div>
 
       <!-- Dual Counter Portrait Slots -->
       <div id="leftPortraitSlot" class="portrait-slot left hidden" aria-hidden="true">
         <div class="portrait-card">
-          <img id="leftPortraitImg" src="assets/richter_portrait.jpg" alt="利希塔立繪" />
+          <img id="leftPortraitImg" alt="利希塔立繪" decoding="async" />
           <div class="portrait-frame-corner tl"></div>
           <div class="portrait-frame-corner br"></div>
         </div>
@@ -38,7 +38,7 @@
 
       <div id="rightPortraitSlot" class="portrait-slot right hidden" aria-hidden="true">
         <div class="portrait-card">
-          <img id="rightPortraitImg" src="assets/guest_lukas.jpg" alt="客人立繪" />
+          <img id="rightPortraitImg" alt="客人立繪" decoding="async" />
           <div class="portrait-frame-corner tl"></div>
           <div class="portrait-frame-corner br"></div>
         </div>
@@ -111,7 +111,7 @@
           <div class="workbench-header">
             <div class="wb-title-block">
               <button type="button" id="wbItemThumbBtn" class="item-thumb-frame rarity-common" title="點擊檢視委託魔導具詳情圖鑑" data-i18n-title="wb.thumbTitle">
-                <img id="wbItemThumbImg" src="assets/item_wood_staff.jpg" alt="委託魔導具示意圖" />
+                <img id="wbItemThumbImg" alt="委託魔導具示意圖" decoding="async" />
                 <span class="thumb-zoom-dot" aria-hidden="true">🔍</span>
               </button>
               <div class="wb-title-texts">
@@ -383,7 +383,7 @@
             <button type="button" id="btnCloseItemCard" class="hud-btn" data-i18n="common.close">關閉</button>
           </div>
           <div class="ic-art-wrap">
-            <img id="icArtImg" src="assets/eq_engraver.jpg" alt="器具典藏示意圖" />
+            <img id="icArtImg" alt="器具典藏示意圖" decoding="async" />
           </div>
           <h3 id="icTitle" class="ic-title">協會特許銘文組</h3>
           <div id="icMeta" class="ic-meta">工坊器具 ｜ 售價 4 金 50 銀</div>
@@ -396,7 +396,7 @@
       <aside id="closureModal" class="decode-modal ending-modal hidden" role="dialog" aria-label="雨夜歇業終局與本輪回顧" data-i18n-aria="closure.aria">
         <div class="ending-showcase-card closure-theme">
           <div class="ending-hero">
-            <img id="closureCgImg" class="ending-hero-img" src="assets/cg_shop_closed.jpg" alt="雨夜熄燈歇業的工坊" />
+            <img id="closureCgImg" class="ending-hero-img" alt="雨夜熄燈歇業的工坊" decoding="async" />
             <div class="ending-hero-scrim"></div>
             <div class="ending-hero-top">
               <span id="closureEyebrow" class="ending-badge bad">BAD END // 過載爆裂</span>
@@ -428,7 +428,7 @@
       <aside id="victoryEndingModal" class="decode-modal ending-modal hidden" role="dialog" aria-label="第 4 夜破曉通關終局" data-i18n-aria="victory.aria">
         <div class="ending-showcase-card victory-theme">
           <div class="ending-hero">
-            <img id="victoryCgImg" class="ending-hero-img" src="assets/cg_shop_dawn.jpg" alt="破曉陽光照進奧伊薩斯特夜燈工坊" />
+            <img id="victoryCgImg" class="ending-hero-img" alt="破曉陽光照進奧伊薩斯特夜燈工坊" decoding="async" />
             <div class="ending-hero-scrim dawn"></div>
             <div class="ending-hero-top">
               <span id="victoryEyebrow" class="ending-badge good">ENDING // 契約達陣</span>
@@ -612,8 +612,8 @@
     </main>
   </div>
 
-  <audio id="bgmDailyAudio" src="assets/bgm_daily_workshop.mp3" loop preload="auto"></audio>
-  <audio id="bgmBadEndAudio" src="assets/bgm_bad_ending.mp3" loop preload="auto"></audio>
+  <audio id="bgmDailyAudio" src="assets/bgm_daily_workshop.mp3" loop preload="none"></audio>
+  <audio id="bgmBadEndAudio" src="assets/bgm_bad_ending.mp3" loop preload="none"></audio>
   <script src="story.js"></script>
   <script src="story_en.js"></script>
   <script src="i18n.js"></script>

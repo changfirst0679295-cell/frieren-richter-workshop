@@ -14,6 +14,54 @@
   const L = (zh, en) => (isEn() ? en : zh);
 
   const ASSETS = window.STORY_ASSETS || {};
+  const IMG_RETRY_DELAYS = [800, 2200, 4500];
+  const prefetchedImageUrls = new Set();
+
+  function prefetchImage(url) {
+    if (!url || prefetchedImageUrls.has(url)) return;
+    prefetchedImageUrls.add(url);
+    const img = new Image();
+    img.decoding = "async";
+    img.src = url;
+  }
+
+  document.addEventListener(
+    "error",
+    (ev) => {
+      const img = ev.target;
+      if (!img || img.tagName !== "IMG") return;
+      const rawSrc = img.getAttribute("src") || "";
+      if (!rawSrc || !rawSrc.includes("assets/")) return;
+      const cleanSrc = rawSrc.replace(/[?&]r=\d+$/, "");
+      if (img.dataset.imgBase !== cleanSrc) {
+        img.dataset.imgBase = cleanSrc;
+        img.dataset.imgRetry = "0";
+      }
+      const attempt = Number(img.dataset.imgRetry || "0");
+      if (attempt >= IMG_RETRY_DELAYS.length) return;
+      img.dataset.imgRetry = String(attempt + 1);
+      const sep = cleanSrc.includes("?") ? "&" : "?";
+      const retryUrl = `${cleanSrc}${sep}r=${attempt + 1}`;
+      setTimeout(() => {
+        if (!img.isConnected) return;
+        const curClean = (img.getAttribute("src") || "").replace(/[?&]r=\d+$/, "");
+        if (curClean !== cleanSrc) return;
+        img.src = retryUrl;
+      }, IMG_RETRY_DELAYS[attempt]);
+    },
+    true
+  );
+
+  document.addEventListener(
+    "load",
+    (ev) => {
+      const img = ev.target;
+      if (!img || img.tagName !== "IMG") return;
+      if (img.dataset.imgRetry) delete img.dataset.imgRetry;
+      if (img.dataset.imgBase) delete img.dataset.imgBase;
+    },
+    true
+  );
   const RARITY_META = window.RARITY_META || {};
   const RARITY_ECO = window.RARITY_ECONOMY || {
     common: { priceStep: 10, breakIndemnityRate: 0.50 },
@@ -1597,7 +1645,7 @@
         if (!this.dailyAudio) {
           this.dailyAudio = new Audio("assets/bgm_daily_workshop.mp3");
           this.dailyAudio.loop = true;
-          this.dailyAudio.preload = "auto";
+          this.dailyAudio.preload = "none";
         }
         this.dailyAudio.volume = 0;
         this.dailyAudio.addEventListener("error", () => {
@@ -1609,7 +1657,7 @@
         if (!this.badEndAudio) {
           this.badEndAudio = new Audio("assets/bgm_bad_ending.mp3");
           this.badEndAudio.loop = true;
-          this.badEndAudio.preload = "auto";
+          this.badEndAudio.preload = "none";
         }
         this.badEndAudio.volume = 0;
         this.badEndAudio.addEventListener("error", () => {
@@ -2210,16 +2258,19 @@
     const target = imgUrl || ASSETS.shop || "assets/shop_interior.jpg";
     if (!bgA || !bgB || currentBgSrc === target) return;
     currentBgSrc = target;
-    if (activeBgLayer === "A") {
-      bgB.src = target;
-      bgB.classList.add("active");
-      bgA.classList.remove("active");
-      activeBgLayer = "B";
-    } else {
-      bgA.src = target;
-      bgA.classList.add("active");
-      bgB.classList.remove("active");
-      activeBgLayer = "A";
+    const nextLayer = activeBgLayer === "A" ? bgB : bgA;
+    const prevLayer = activeBgLayer === "A" ? bgA : bgB;
+    const nextKey = activeBgLayer === "A" ? "B" : "A";
+    const commitSwap = () => {
+      if (currentBgSrc !== target) return;
+      nextLayer.classList.add("active");
+      prevLayer.classList.remove("active");
+      activeBgLayer = nextKey;
+    };
+    nextLayer.onload = commitSwap;
+    nextLayer.src = target;
+    if (nextLayer.complete && nextLayer.naturalWidth > 0) {
+      commitSwap();
     }
   }
 
@@ -2353,6 +2404,10 @@
 
   function flashEarthMagic() {
     if (!earthMagicFlash) return;
+    const flashImg = earthMagicFlash.querySelector("img");
+    if (flashImg && !flashImg.getAttribute("src") && flashImg.dataset.src) {
+      flashImg.src = flashImg.dataset.src;
+    }
     earthMagicFlash.classList.remove("active");
     void earthMagicFlash.offsetWidth;
     earthMagicFlash.classList.add("active");
@@ -4918,7 +4973,7 @@
           <span class="comm-price-pill">${L("預估", "Est.")} ${formatMoney(displaySuggest)}</span>
         </div>
         <div class="comm-item-row">
-          <img class="comm-thumb" src="${itemImg}" alt="${preview.itemName}" />
+          <img class="comm-thumb" src="${itemImg}" alt="${preview.itemName}" loading="lazy" decoding="async" />
           <div class="comm-item-meta">
             <span class="comm-guest">${preview.guestName}</span>
             <strong class="comm-item-name">${preview.itemName}</strong>
@@ -4979,6 +5034,7 @@
     const modTag = activeCommissionMod ? ` ‧ ${activeCommissionMod.icon}${activeCommissionMod.name}` : "";
     const introText = (activeOrderLink && activeOrderLink.introLine) || customer.introLine;
     applyPortraits("richter_dim", customer.guestKey);
+    if (customer.itemArt) prefetchImage(customer.itemArt);
     showDialogueLine(`${customer.guestName}${bondTag}${modTag}`, introText);
     updateChatButtonVisibility();
   }
@@ -5292,7 +5348,7 @@
       .map((id) => {
         const u = getUpgradeById(id);
         if (!u) return "";
-        const imgHtml = u.art ? `<img src="${u.art}" alt="${u.name}" />` : "";
+        const imgHtml = u.art ? `<img src="${u.art}" alt="${u.name}" loading="lazy" decoding="async" />` : "";
         return `<span class="ending-tool-chip">${imgHtml}${u.name}</span>`;
       })
       .filter(Boolean)
@@ -6331,6 +6387,8 @@
 
         const miniImg = document.createElement("img");
         miniImg.className = "slot-mini-img";
+        miniImg.loading = "lazy";
+        miniImg.decoding = "async";
         miniImg.src = upg.art || "";
         miniImg.alt = upg.name;
         miniImg.title = L("檢視器具典藏卡", "Inspect Codex Card");
@@ -6446,7 +6504,7 @@
         thumbBtn.dataset.inspectUpgrade = upg.id;
         thumbBtn.className = `upg-thumb-btn rarity-${rarity}`;
         thumbBtn.title = L(`檢視「${upg.name}」典藏卡`, `Inspect ${upg.name} Codex Card`);
-        thumbBtn.innerHTML = `<img src="${upg.art || ""}" alt="${upg.name}" /><span class="thumb-zoom-dot" aria-hidden="true">🔍</span>`;
+        thumbBtn.innerHTML = `<img src="${upg.art || ""}" alt="${upg.name}" loading="lazy" decoding="async" /><span class="thumb-zoom-dot" aria-hidden="true">🔍</span>`;
         thumbBtn.addEventListener("click", (e) => {
           e.stopPropagation();
           inspectUpgradeCard(upg);
@@ -6536,6 +6594,8 @@
 
           const img = document.createElement("img");
           img.className = "owned-mini-img";
+          img.loading = "lazy";
+          img.decoding = "async";
           img.src = upg.art || "";
           img.alt = upg.name;
           img.addEventListener("click", (e) => {
@@ -6927,7 +6987,7 @@
 
       card.innerHTML = `
         <div class="chr-head">
-          <img class="chr-avatar" src="${ASSETS[chr.guestKey] || ""}" alt="${chr.name}" />
+          <img class="chr-avatar" src="${ASSETS[chr.guestKey] || ""}" alt="${chr.name}" loading="lazy" decoding="async" />
           <div class="chr-meta">
             <div class="chr-name-row">
               <span class="chr-name">${chr.name}${completed ? L(" ‧ 舊識", " · Regular") : ""}</span>
