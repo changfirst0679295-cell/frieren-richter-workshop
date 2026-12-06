@@ -2484,13 +2484,11 @@
     return itemRepair - before;
   }
 
+  const QUALITY_ORDER = ["standard", "masterwork", "legendary"];
+
   function addItemPurity(amount) {
     const before = itemPurity;
     const rounded = Math.round(amount || 0);
-    // 一旦淬成「✧ 傳世」或感應高壓機緣傳世，傳世成色即定格，不再因魔力滲漏或粗塗回落！
-    if (rounded < 0 && (orderSerendipityLegend || reachedQualityId === "legendary")) {
-      return 0;
-    }
     itemPurity = Math.max(0, Math.min(getMaxPurity(), itemPurity + rounded));
     return itemPurity - before;
   }
@@ -2614,9 +2612,8 @@
 
   function checkQualityMilestone(silentBanner) {
     const tier = getQualityTier(itemPurity);
-    const order = ["standard", "masterwork", "legendary"];
-    const prevIdx = order.indexOf(reachedQualityId);
-    const curIdx = order.indexOf(tier.id);
+    const prevIdx = QUALITY_ORDER.indexOf(reachedQualityId);
+    const curIdx = QUALITY_ORDER.indexOf(tier.id);
     if (curIdx > prevIdx) {
       reachedQualityId = tier.id;
       let refluxNote = "";
@@ -2641,7 +2638,7 @@
             orderSerendipityLegend
               ? L("SERENDIPITY // 靈光一閃・機緣傳世", "SERENDIPITY // MASTERWORK SPARK")
               : L("ÄUSSERST MIRACLE // 極致鍛鍊・傳世誕生", "ÄUSSERST MIRACLE // TRUE MASTERWORK"),
-            L(`✧ 傳世奇蹟誕生！（匠譽 +2）${refluxNote}`, `✧ Masterwork Born! (Renown +2)${refluxNote}`),
+            L(`✧ 傳世奇蹟達成！（交件結算：匠譽 +2・工資 ×1.55・贈回禮）${refluxNote}`, `✧ Masterwork Reached! (On Delivery: Renown +2 · ×1.55 · Gift)${refluxNote}`),
             "storm"
           );
         } else if (tier.id === "masterwork") {
@@ -2649,7 +2646,7 @@
           SoundEngine.playSfx("rune");
           showEpicBanner(
             L("MASTERWORK // 鍛鍊成器・逸品誕生", "FINE CRAFT // ARTISAN GRADE"),
-            L(`✦ 逸品達成！（匠譽 +1・工資 ×1.25）${refluxNote}`, `✦ Fine Craft! (Renown +1 · Fee ×1.25)${refluxNote}`),
+            L(`✦ 逸品成色達成！（交件結算：匠譽 +1・工資 ×1.25）${refluxNote}`, `✦ Fine Craft Reached! (On Delivery: Renown +1 · Fee ×1.25)${refluxNote}`),
             "storm"
           );
         }
@@ -3375,6 +3372,8 @@
       logNotes.push(L("備料箱順手抽1牌", "Crate Draw +1"));
     }
 
+    const prevTierIdx = QUALITY_ORDER.indexOf(getQualityTier(itemPurity).id);
+
     for (let t = 0; t < castTimes; t++) {
       const pMult = getPurityGainMultiplier();
       const rMult = nextRepairMult || 1;
@@ -3466,6 +3465,13 @@
       logNotes.push(L("✧ 靈光一閃！高壓機緣傳世！", "✧ Serendipity! Masterwork Spark!"));
     }
 
+    const afterTier = getQualityTier(itemPurity);
+    const afterTierIdx = QUALITY_ORDER.indexOf(afterTier.id);
+    const qualityDropped = afterTierIdx < prevTierIdx;
+    if (qualityDropped) {
+      logNotes.push(L(`⚠️ 跌回${afterTier.short}`, `⚠️ Dropped to ${afterTier.short}`));
+    }
+
     checkQualityMilestone(false);
 
     if (card.ventPressureToRepairPct || card.doubleNextCard || card.forgeBonusPurity) {
@@ -3495,7 +3501,7 @@
           `${card.icon} 打出【${card.name}】${resBits.length ? `：${resBits.join("｜")}` : "！"}`,
           `${card.icon} Played ${card.name}${resBits.length ? `: ${resBits.join(" | ")}` : "!"}`
         ),
-        logNotes.length || totalPur >= 20 ? "synergy" : ""
+        qualityDropped ? "danger" : logNotes.length || totalPur >= 20 ? "synergy" : ""
       );
     }
 
@@ -3524,13 +3530,20 @@
     let endMode = "";
     if (!intentNullified && !isAnchorProtected()) {
       const notes = [];
+      const prevTierIdx = QUALITY_ORDER.indexOf(getQualityTier(itemPurity).id);
+      let qualityDropped = false;
       if (intent.pressureDelta > 0 && !pressureLockedThisTurn) {
         itemPressure += intent.pressureDelta;
         notes.push(L(`魔壓 +${intent.pressureDelta}`, `Pres +${intent.pressureDelta}`));
       }
       if (intent.purityDelta) {
-        itemPurity = Math.max(0, itemPurity + intent.purityDelta);
+        addItemPurity(intent.purityDelta);
         notes.push(L(`成色 ${intent.purityDelta}`, `Qual ${intent.purityDelta}`));
+        const afterTier = getQualityTier(itemPurity);
+        if (QUALITY_ORDER.indexOf(afterTier.id) < prevTierIdx) {
+          qualityDropped = true;
+          notes.push(L(`⚠️ 跌回${afterTier.short}`, `⚠️ Dropped to ${afterTier.short}`));
+        }
       }
       if (intent.freezeCards > 0 && !hasEquipped("bellows")) {
         pendingFreezeNextTurn = intent.freezeCards;
@@ -3543,7 +3556,7 @@
           `${intent.icon} 魔導具反動【${intent.name}】：${notes.join("、")}！`,
           `${intent.icon} Backlash (${intent.name}): ${notes.join(", ")}!`
         );
-        endMode = intent.pressureDelta >= 20 ? "danger" : "";
+        endMode = qualityDropped || intent.pressureDelta >= 20 ? "danger" : "";
       }
       if (checkPressureExplosion()) return;
       SoundEngine.playSfx(intent.pressureDelta >= 20 ? "earth" : "tick");
