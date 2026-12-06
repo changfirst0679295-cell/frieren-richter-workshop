@@ -385,13 +385,13 @@ window.ASSOCIATION_RANKS = [
   {
     tier: 1,
     id: "rank_3",
-    minRenown: 1,
+    minRenown: 2,
     icon: "🥉",
     shortLabel: "三級特許",
     fullName: "三級協會登錄工坊",
-    perkBrief: "偏高價成交率 +8%・打烊首次商隊換貨免費",
+    perkBrief: "偏高價成交率 +6%・打烊首次商隊換貨免費",
     perkList: [
-      "街坊信任：全體客人偏高價成交率 +8%",
+      "街坊信任：全體客人偏高價成交率 +6%",
       "協會商路：每夜打烊首次「🔍 換貨」免費（0 銅）",
       "開放權限：進階 R 器具（虎鉗／漆壺）與「加寬器具配置槽」擴建"
     ],
@@ -400,14 +400,14 @@ window.ASSOCIATION_RANKS = [
   {
     tier: 2,
     id: "rank_2",
-    minRenown: 2,
+    minRenown: 5,
     icon: "🥈",
     shortLabel: "二級匠師",
     fullName: "二級公認修繕匠師",
-    perkBrief: "每夜首個利希塔法術耗魔 -1 ◆（繼承三級全部特權）",
+    perkBrief: "偏高價升至 +8%・每夜首個利希塔法術耗魔 -1 ◆",
     perkList: [
       "老練魔力操控：每夜首次施展利希塔法術耗魔 -1 ◆（大地/凝視 2→1◆、周旋免費）",
-      "繼承三級特權：偏高價成交率 +8%、打烊首次換貨免費",
+      "口碑進階：偏高價成交率升至 +8%，並繼承打烊首次換貨免費",
       "開放權限：商隊亮出 4 件 SR 名匠器具，並開放「魔力結晶座 II」擴建"
     ],
     unlockNote: "SR 名匠器具＋魔力結晶座 II"
@@ -415,15 +415,15 @@ window.ASSOCIATION_RANKS = [
   {
     tier: 3,
     id: "rank_1",
-    minRenown: 4,
+    minRenown: 9,
     icon: "🥇",
     shortLabel: "一級特許",
     fullName: "一級特許殿堂工坊",
-    perkBrief: "打烊店租減半・每夜牌庫整理 2 次・✦4 以上每點再 +2% 議價",
+    perkBrief: "偏高價 +10%（✦9 後每點再 +2%）・店租減半・每夜牌庫整理 2 次",
     perkList: [
       "一級魔法使減租特權：每夜打烊固定店租由協會補貼 50%（直接減半）",
       "工坊精煉雙配額：每夜打烊可整理基礎牌庫 2 次（鍛打／汰除）",
-      "殿堂口碑餘韻：超越 ✦4 後，每多 1 點匠譽再令偏高價成交率 +2%（總計上限 +20%）",
+      "殿堂口碑餘韻：偏高價成交率升至 +10%，超越 ✦9 後每多 1 點匠譽再 +2%（總計上限 +20%）",
       "開放權限：商隊亮出 SSR 傳承珍品，並開放「奧伊薩斯特招牌翻新」擴建"
     ],
     unlockNote: "SSR 傳承珍品＋招牌翻新擴建"
@@ -912,13 +912,13 @@ window.SHOP_UPGRADES = [
     icon: "🗜️",
     art: "assets/eq_earth_clamp.jpg",
     rarity: "r",
-    minRenown: 1,
+    minRenown: 2,
     name: "土紋精密虎鉗",
     cost: 320, // 3 銀 20 銅
     grantCard: "card_earth_clamp",
     passiveShort: "明夜起魔力上限 +1 ◆",
     desc: "被動：明夜起整夜魔力上限 +1 ◆。牌庫加入「🗜️ 虎鉗定型（1⚡）」。",
-    artisanNote: "需要些許街坊匠譽，商隊才願讓出這副以土系魔紋精鑄的重型虎鉗。",
+    artisanNote: "需要些許街坊匠譽（三級特許 ✦2），商隊才願讓出這副以土系魔紋精鑄的重型虎鉗。",
     shortLore: "「刻有土系定型紋的精鑄鐵鉗，如大地般咬牢杖身。」",
     lore: "利希塔親手以鍛鐵與土系魔紋改造的工作台虎鉗，能分擔大半魔力維持負荷，讓法師騰出更多魔力餘裕牢牢定住暴動的魔導具。"
   },
@@ -927,29 +927,29 @@ window.SHOP_UPGRADES = [
     icon: "🍯",
     art: "assets/eq_amber_varnish.jpg",
     rarity: "r",
-    minRenown: 1,
+    minRenown: 2,
     name: "琥珀封釉漆壺",
     cost: 360, // 3 銀 60 銅
     grantCard: "card_amber_varnish",
     passiveShort: "每回合第 3 張牌額外成色 +10",
     desc: "被動：每回合打出第 3 張牌時，額外獲得成色 +10。牌庫加入「🍯 琥珀封光（1⚡）」。",
-    artisanNote: "行腳商只在聽說你的逸品名聲後才拿出的南境秘製封釉，能替佳作鎖住溫潤寶光。",
+    artisanNote: "行腳商只在聽說你的逸品名聲（三級特許 ✦2）後才拿出的南境秘製封釉，能替佳作鎖住溫潤寶光。",
     shortLore: "「薄刷一層便能讓舊杖泛起如新琥珀光的秘製封釉。」",
     lore: "以南境松脂與微光魔粉慢火熬製的琥珀封釉漆，能將累積在杖體上的魔力光華收束成堅固表層，為每件精工覆上溫潤寶光。"
   },
-  // ===== SR ‧ ★★★ 名匠壓箱貨（6銀～9銀，需匠譽 ≥ 2 解鎖，4 件） =====
+  // ===== SR ‧ ★★★ 名匠壓箱貨（6銀～9銀，需匠譽 ≥ 5 解鎖，4 件） =====
   {
     id: "grounding",
     icon: "⚡",
     art: "assets/eq_grounding.jpg",
     rarity: "sr",
-    minRenown: 2,
+    minRenown: 5,
     name: "導流接地銅板",
     cost: 600, // 6 銀
     grantCard: "card_grounding",
     passiveShort: "魔壓上限由 100 升至 115",
     desc: "被動：魔壓上限提高至 115（高壓區更寬裕）。牌庫加入「⚡ 接地卸壓（1⚡）」。",
-    artisanNote: "商隊壓箱名匠器具（需匠譽 ≥ 2）：把狂躁高壓導入地基並反轉為修復動能。",
+    artisanNote: "商隊壓箱名匠器具（需匠譽 ≥ 5）：把狂躁高壓導入地基並反轉為修復動能。",
     shortLore: "「以土系脈紋將暴走魔力導入地底的鎮壓板。」",
     lore: "以厚實紅銅鍛打、親手蝕刻土魔法導流陣的專用工作墊板。面對隨時可能爆裂的高壓魔杖，能一口氣把狂躁魔壓導入地基並轉化為修復動能。"
   },
@@ -958,13 +958,13 @@ window.SHOP_UPGRADES = [
     icon: "🍵",
     art: "assets/eq_tea.jpg",
     rarity: "sr",
-    minRenown: 2,
+    minRenown: 5,
     name: "奧伊薩斯特紅茶壺",
     cost: 700, // 7 銀
     grantCard: "card_tea",
     passiveShort: "客人預算 +15%、偏高價成交率 +18%",
     desc: "被動：客人預算 +15%、偏高價成交率 +18%。牌庫加入「🍵 歇息品茗（1⚡）」。",
-    artisanNote: "商隊壓箱名匠器具（需匠譽 ≥ 2）：寒雨夜裡一盞熱茶，最能軟化挑剔客人的錢袋。",
+    artisanNote: "商隊壓箱名匠器具（需匠譽 ≥ 5）：寒雨夜裡一盞熱茶，最能軟化挑剔客人的錢袋。",
     shortLore: "「寒雨夜裡一杯溫茶，總能軟化挑剔法師的錢袋。」",
     lore: "釉色沉穩的宮廷骨瓷茶壺與金邊茶杯，配以南境輸入的佛手柑乾葉。等件時端上一盞熱氣裊裊的紅茶，就連最吝嗇的學院派法師也會心甘情願多掏幾枚銀幣。"
   },
@@ -973,13 +973,13 @@ window.SHOP_UPGRADES = [
     icon: "🔔",
     art: "assets/eq_tuning_fork.jpg",
     rarity: "sr",
-    minRenown: 2,
+    minRenown: 5,
     name: "白銀調頻音叉",
     cost: 800, // 8 銀
     grantCard: "card_tuning_fork",
     passiveShort: "免疫「秘傳共振」同色連出反彈",
     desc: "被動：完全免疫秘傳共振的同色連出反彈。牌庫加入「🔔 諧波校頻（1⚡）」。",
-    artisanNote: "商隊壓箱名匠器具（需匠譽 ≥ 2）：輕敲杖首即可聽出帝國雙頻魔晶的諧波斷點。",
+    artisanNote: "商隊壓箱名匠器具（需匠譽 ≥ 5）：輕敲杖首即可聽出帝國雙頻魔晶的諧波斷點。",
     shortLore: "「一敲便能聽出帝國多頻魔晶諧波斷點的純銀音叉。」",
     lore: "為應對帝國流入的新型共振魔晶而特製的純銀音叉。輕敲杖首聽取共鳴餘韻，便能精準化解反動波並拉升成品成色。"
   },
@@ -988,29 +988,29 @@ window.SHOP_UPGRADES = [
     icon: "🔥",
     art: "assets/eq_bellows.jpg",
     rarity: "sr",
-    minRenown: 2,
+    minRenown: 5,
     name: "鍛爐快熱鼓風機",
     cost: 900, // 9 銀
     grantCard: "card_bellows",
     passiveShort: "手牌免疫「寒霜凝結」凍結",
     desc: "被動：手牌完全免疫寒霜凍結。牌庫加入「🔥 炙風淬火（2⚡）」。",
-    artisanNote: "商隊壓箱名匠器具（需匠譽 ≥ 2）：北境矮人紅晶爐風，一舉驅散萬年魔霜。",
+    artisanNote: "商隊壓箱名匠器具（需匠譽 ≥ 5）：北境矮人紅晶爐風，一舉驅散萬年魔霜。",
     shortLore: "「熔解北境高原萬年魔霜的高壓熱風爐具。」",
     lore: "鑲有矮人式黃銅風閥與耐火紅晶的加壓鼓風機。一推風柄便能湧出炙流驅散手牌寒霜，更能讓下一道工序以雙倍火候一次淬成。"
   },
-  // ===== SSR ‧ ★★★★ 傳承壓箱珍品（16 銀，需匠譽 ≥ 4 解鎖，1 件） =====
+  // ===== SSR ‧ ★★★★ 傳承壓箱珍品（16 銀，需匠譽 ≥ 9 解鎖，1 件） =====
   {
     id: "engraver",
     icon: "✨",
     art: "assets/eq_engraver.jpg",
     rarity: "ssr",
-    minRenown: 4,
+    minRenown: 9,
     name: "協會特許銘文組",
     cost: 1600, // 16 銀
     grantCard: "card_engraver",
     passiveShort: "每單達成逸品／傳世時立刻回魔 +1 ◆",
     desc: "被動：每單首次達成逸品或傳世時立刻汲回魔力 +1 ◆。牌庫加入「✨ 金墨落款（2⚡）」。",
-    artisanNote: "唯達一級特許（匠譽 ≥ 4）方能向行腳商求得的壓箱珍品，落款剎那便有機會見證傳世。",
+    artisanNote: "唯達一級特許（匠譽 ≥ 9）方能向行腳商求得的壓箱珍品，落款剎那便有機會見證傳世。",
     shortLore: "「唯獲協會一級特許的殿堂工坊方能落款的金墨刻組。」",
     lore: "天鵝絨襯盒內整齊收著祕銀雕刀、星塵金墨與大陸魔法協會核發的蠟封印章。在火候足備的魔導具柄端落下一道微光銘印，便能將成色推往傳世之境。"
   }
@@ -1041,28 +1041,28 @@ window.WORKSHOP_INVESTMENTS = [
     icon: "💎",
     name: "增設魔力結晶座 II",
     cost: 1200, // 12 銀
-    minRenown: 2,
+    minRenown: 5,
     requires: "mana_crystal_1",
     short: "整夜魔力上限 4 → 5 ◆",
-    desc: "擴充高純度雙晶導流座（需先裝設結晶座 I 且達二級匠師 ✦2）：魔力上限升至 5 ◆。"
+    desc: "擴充高純度雙晶導流座（需先裝設結晶座 I 且達二級匠師 ✦5）：魔力上限升至 5 ◆。"
   },
   {
     id: "extra_slot",
     icon: "🧰",
     name: "加寬器具配置槽",
     cost: 900, // 9 銀
-    minRenown: 1,
+    minRenown: 2,
     short: "案頭同時可裝器具 3 → 4 格",
-    desc: "改裝實木案頭掛架（需達三級特許 ✦1）：可同時裝備 4 件工坊器具與 4 張專屬牌！"
+    desc: "改裝實木案頭掛架（需達三級特許 ✦2）：可同時裝備 4 件工坊器具與 4 張專屬牌！"
   },
   {
     id: "grand_signboard",
     icon: "🪧",
     name: "奧伊薩斯特招牌翻新",
     cost: 1400, // 14 銀
-    minRenown: 4,
+    minRenown: 9,
     short: "全委託基本工資與客人預算 +20%",
-    desc: "重漆門面並掛上協會一級特許木牌（需達一級特許 ✦4）：所有委託基本工資與客人預算提高 20%。"
+    desc: "重漆門面並掛上協會一級特許木牌（需達一級特許 ✦9）：所有委託基本工資與客人預算提高 20%。"
   }
 ];
 

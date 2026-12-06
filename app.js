@@ -675,9 +675,11 @@
     const r = typeof renownVal === "number" ? renownVal : (gameState.renown || 0);
     const rk = getAssociationRank(r);
     if (rk.tier <= 0) return 0;
-    if (rk.tier < 3) return 8;
-    // 一級特許（✦4+）：基礎 +8%，超過 ✦4 每多 1 點再 +2%（上限 +20%）
-    return Math.min(20, 8 + Math.max(0, r - 4) * 2);
+    if (rk.tier === 1) return 6;
+    if (rk.tier === 2) return 8;
+    // 一級特許（✦9+）：基礎 +10%，超過門檻每多 1 點再 +2%（總計上限 +20%）
+    const baseMin = rk.minRenown || 9;
+    return Math.min(20, 10 + Math.max(0, r - baseMin) * 2);
   }
 
   function getEffectiveNightUpkeep(cfg) {
@@ -991,8 +993,9 @@
     }
 
     // If player unlocked SR/SSR via Renown, give high chance to showcase 1 newly unlocked gem!
-    if (curRenown >= 2 && chosen.length < maxOffers) {
-      const prestigePool = pool.filter((u) => (u.minRenown || 0) >= 2 && !chosen.includes(u.id));
+    const rank2Min = (ASSOCIATION_RANKS.find((rk) => rk.tier === 2) || {}).minRenown || 5;
+    if (curRenown >= rank2Min && chosen.length < maxOffers) {
+      const prestigePool = pool.filter((u) => (u.minRenown || 0) >= rank2Min && !chosen.includes(u.id));
       if (prestigePool.length > 0 && Math.random() < 0.78) {
         const pPick = pickFrom(prestigePool);
         if (pPick) chosen.push(pPick.id);

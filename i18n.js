@@ -265,7 +265,7 @@
     "ne.refineBtnTitle": "Refine base deck: Forge 1 base card to + version or Trim a card permanently",
     "ne.goldBadgeTitle": "1 Gold = 100 Silver: the long-term dream milestone of Äußerst's finest workshop",
     "ne.investHead": "🛠️ Hardware Expansions (invest silver for permanent growth; keep rent reserve!)",
-    "ne.shopShelfHead": "🛒 Caravan Shelf (3rd ✦1 Adv. R · 2nd ✦2 SR · 1st ✦4 SSR)",
+    "ne.shopShelfHead": "🛒 Caravan Shelf (3rd ✦2 Adv. R · 2nd ✦5 SR · 1st ✦9 SSR)",
     "ne.synergyHint": "Click art for Codex",
     "ne.rerollTitle": "Restock caravan offers for tonight",
     "ne.ownedHead": "📦 Owned Workshop Tools (click to equip/unequip)",

@@ -200,9 +200,9 @@ window.STORY_EN_PATCH = {
     rank_3: {
       shortLabel: "3rd-Class",
       fullName: "3rd-Class Registered Workshop",
-      perkBrief: "High-Price deal +8% · 1st caravan restock free (0c)",
+      perkBrief: "High-Price deal +6% · 1st caravan restock free (0c)",
       perkList: [
-        "Alley Trust: All clients gain +8% High-Price deal chance.",
+        "Alley Trust: All clients gain +6% High-Price deal chance.",
         "Guild Trade Route: First caravan '🔍 Restock' each night is free (0c).",
         "Unlocks: Advanced R tools (Clamp / Varnish) & 4th Tool Slot expansion."
       ],
@@ -211,10 +211,10 @@ window.STORY_EN_PATCH = {
     rank_2: {
       shortLabel: "2nd-Class",
       fullName: "2nd-Class Certified Artisan",
-      perkBrief: "1st Richter spell each night costs -1 ◆ (keeps all 3rd-Class perks)",
+      perkBrief: "High-Price deal +8% · 1st Richter spell each night -1 ◆",
       perkList: [
         "Seasoned Mana Control: First Richter spell each night costs -1 ◆ (Earth/Sight 2→1◆, Pitch free).",
-        "Inherits 3rd-Class Perks: +8% High-Price deal rate & free first caravan restock.",
+        "Reputation Rises: High-Price deal rate increases to +8%, plus free first caravan restock.",
         "Unlocks: 4 SR Master tools in caravan & 'Mana Crystal Stand II' expansion."
       ],
       unlockNote: "SR Master Tools + Crystal Stand II"
@@ -222,11 +222,11 @@ window.STORY_EN_PATCH = {
     rank_1: {
       shortLabel: "1st-Class",
       fullName: "1st-Class Chartered Hall",
-      perkBrief: "50% nightly rent subsidy · 2 deck refines/night · +2% deal per Renown past ✦4",
+      perkBrief: "High-Price +10% (+2% past ✦9) · 50% rent subsidy · 2 deck refines/night",
       perkList: [
         "1st-Class Rent Subsidy: Association covers 50% of nightly fixed rent & lamp oil.",
         "Double Bench Quota: Refine your base deck twice per night (Forge / Trim).",
-        "Hall Prestige Overflow: Every +1 Renown past ✦4 adds +2% High-Price deal rate (up to +20% total).",
+        "Hall Prestige Overflow: High-Price deal rate rises to +10%, plus +2% per Renown past ✦9 (cap +20%).",
         "Unlocks: SSR Relic tool in caravan & 'Äußerst Signboard Renovation'."
       ],
       unlockNote: "SSR Relic Tool + Grand Signboard"
@@ -458,7 +458,7 @@ window.STORY_EN_PATCH = {
       name: "Grounding Copper Plate",
       passiveShort: "Max Pressure cap raised 100 → 115",
       desc: "Passive: Raises Max Pressure cap to 115 (wider High-Pressure Zone). Adds '⚡ Ground Discharge (1⚡)'.",
-      artisanNote: "Master caravan stock (Renown ✦2): channels wild surges straight into the floorboards.",
+      artisanNote: "Master caravan stock (Renown ✦5): channels wild surges straight into the floorboards.",
       shortLore: "\"A hammered copper grounding mat carved with earth channels.\"",
       lore: "Thick red copper etched by hand with earth-magic grounding arrays. When an overcharged wand threatens to burst, it bleeds the fury straight into the foundation and turns it into repair force."
     },
@@ -466,7 +466,7 @@ window.STORY_EN_PATCH = {
       name: "Äußerst Black Tea Set",
       passiveShort: "Client budget +15% · High-Price deal +18%",
       desc: "Passive: Raises client budgets +15% and High-Price deal rate +18%. Adds '🍵 Tea Breather (1⚡)'.",
-      artisanNote: "Master caravan stock (Renown ✦2): a hot cup on a rainy night softens the stingiest mage.",
+      artisanNote: "Master caravan stock (Renown ✦5): a hot cup on a rainy night softens the stingiest mage.",
       shortLore: "\"A steaming cup on a cold rainy night loosens any picky mage's purse.\"",
       lore: "Glazed porcelain pot and gilt-rimmed cups steeped with imported southern bergamot. Pouring a warm cup while a client waits convinces even the stiffest academy mage to part with a few more silvers."
     },
@@ -474,7 +474,7 @@ window.STORY_EN_PATCH = {
       name: "Silver Harmonic Fork",
       passiveShort: "Immune to 'Arcane Resonance' combo backlash",
       desc: "Passive: Completely immune to Arcane Resonance same-color backlash. Adds '🔔 Harmonic Tune (1⚡)'.",
-      artisanNote: "Master caravan stock (Renown ✦2): one tap reveals the nodal break in Imperial dual-band cores.",
+      artisanNote: "Master caravan stock (Renown ✦5): one tap reveals the nodal break in Imperial dual-band cores.",
       shortLore: "\"Pure silver tines that sing out the break point of dual-band crystals.\"",
       lore: "Forged to counter new resonant crystals drifting in from the Empire. One light tap against a staff head reads its harmonic overtone, neutralizing backlash while lifting its finish."
     },
@@ -482,7 +482,7 @@ window.STORY_EN_PATCH = {
       name: "Red-Crystal Forge Bellows",
       passiveShort: "Hand immune to 'Hoarfrost Chill' freeze",
       desc: "Passive: Your hand is completely immune to Hoarfrost freezing. Adds '🔥 Blaze Draft (2⚡)'.",
-      artisanNote: "Master caravan stock (Renown ✦2): Dwarven red-crystal blast melts perennial plateau frost.",
+      artisanNote: "Master caravan stock (Renown ✦5): Dwarven red-crystal blast melts perennial plateau frost.",
       shortLore: "\"High-draft forge bellows built to thaw perennial northern hoarfrost.\"",
       lore: "Pressurized bellows fitted with dwarven brass valves and fire-red mana crystal. One pump clears bitter frost from the bench and doubles the heat of the very next technique."
     },
@@ -490,7 +490,7 @@ window.STORY_EN_PATCH = {
       name: "Chartered Gilt Engraver",
       passiveShort: "First Fine / Masterwork each order restores +1 ◆",
       desc: "Passive: Restores +1 ◆ Mana the first time an order reaches Fine or Masterwork. Adds '✨ Gilt Hallmark (2⚡)'.",
-      artisanNote: "Reserved for 1st-Class Chartered Halls (Renown ✦4). One mark at peak heat can birth a Masterwork.",
+      artisanNote: "Reserved for 1st-Class Chartered Halls (Renown ✦9). One mark at peak heat can birth a Masterwork.",
       shortLore: "\"Gold-ink burins reserved for 1st-Class Chartered workshops.\"",
       lore: "A velvet-lined box holding mithril burins, stardust gold ink, and an Association wax seal. Setting a glowing hallmark onto a tempered shaft lifts fine craft into true Masterwork."
     }
@@ -510,17 +510,17 @@ window.STORY_EN_PATCH = {
     mana_crystal_2: {
       name: "Mana Crystal Stand II",
       short: "Nightly Max Mana 4 → 5 ◆",
-      desc: "Upgrade to a dual high-purity conduit (needs Stand I & 2nd-Class ✦2): raises Max Mana to 5 ◆."
+      desc: "Upgrade to a dual high-purity conduit (needs Stand I & 2nd-Class ✦5): raises Max Mana to 5 ◆."
     },
     extra_slot: {
       name: "Expanded Tool Pegboard",
       short: "Equipped Tool Slots 3 → 4",
-      desc: "Refit the solid oak pegboard (needs 3rd-Class ✦1): equip 4 workshop tools and 4 signature cards at once!"
+      desc: "Refit the solid oak pegboard (needs 3rd-Class ✦2): equip 4 workshop tools and 4 signature cards at once!"
     },
     grand_signboard: {
       name: "Äußerst Signboard Refit",
       short: "All base fees & client budgets +20%",
-      desc: "Repaint the storefront and hang a 1st-Class Chartered plaque (needs 1st-Class ✦4): +20% base fee and client budget on all orders."
+      desc: "Repaint the storefront and hang a 1st-Class Chartered plaque (needs 1st-Class ✦9): +20% base fee and client budget on all orders."
     }
   },
 
