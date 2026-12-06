@@ -566,9 +566,12 @@
       <!-- Title Screen -->
       <section id="titleScreen" class="overlay-screen active">
         <div class="title-card">
-          <div class="title-lang-switch" role="group" aria-label="Language">
-            <button type="button" id="btnLangZh" class="lang-seg-btn active" data-lang-opt="zh" aria-pressed="true">繁中</button>
-            <button type="button" id="btnLangEn" class="lang-seg-btn" data-lang-opt="en" aria-pressed="false">EN</button>
+          <div class="title-top-controls">
+            <button type="button" id="btnTitleBgm" class="title-bgm-btn" title="開啟或關閉標題與選擇介面背景音樂" data-i18n="title.bgmOff" data-i18n-title="title.bgmTitle" aria-pressed="false">♪ 音樂</button>
+            <div class="title-lang-switch" role="group" aria-label="Language">
+              <button type="button" id="btnLangZh" class="lang-seg-btn active" data-lang-opt="zh" aria-pressed="true">繁中</button>
+              <button type="button" id="btnLangEn" class="lang-seg-btn" data-lang-opt="en" aria-pressed="false">EN</button>
+            </div>
           </div>
           <div class="title-eyebrow" data-i18n="title.eyebrow">DECKBUILDER ATELIER // 工坊牌組 × 魔壓博弈</div>
           <h1 class="title-main" data-i18n="title.main">奧伊薩斯特夜燈工坊</h1>
@@ -612,6 +615,7 @@
     </main>
   </div>
 
+  <audio id="bgmTitleAudio" src="assets/bgm_title_menu.mp3" loop preload="none"></audio>
   <audio id="bgmDailyAudio" src="assets/bgm_daily_workshop.mp3" loop preload="none"></audio>
   <audio id="bgmBadEndAudio" src="assets/bgm_bad_ending.mp3" loop preload="none"></audio>
   <script src="story.js"></script>

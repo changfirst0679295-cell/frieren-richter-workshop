@@ -306,6 +306,8 @@
     "dlg.hint": "Click anywhere or press Space / Enter to continue",
 
     // Title Screen
+    "title.bgmOff": "♪ Music",
+    "title.bgmTitle": "Toggle title & menu background music",
     "title.eyebrow": "DECKBUILDER ATELIER // CARDS × MANA PRESSURE",
     "title.main": "Äußerst Night-Lantern Workshop",
     "title.sub": "A Frieren Fan-Made Deckbuilder & Shop Management Interlude · Richter's Bench",

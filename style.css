@@ -167,7 +167,8 @@ html, body {
   background: #14161e;
 }
 
-.portrait-card img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; object-position: top center; }
+.portrait-card img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; object-position: top center; transition: opacity 0.16s ease; }
+.item-thumb-frame img, .ic-art-wrap img, .ending-hero-img { transition: opacity 0.16s ease; }
 .portrait-frame-corner { position: absolute; width: 14px; height: 14px; border-color: var(--gold); border-style: solid; }
 .portrait-frame-corner.tl { top: 5px; left: 5px; border-width: 2px 0 0 2px; }
 .portrait-frame-corner.br { right: 5px; bottom: 5px; border-width: 0 2px 2px 0; }
@@ -2546,7 +2547,7 @@ html, body {
   z-index: 7;
   transition: opacity 0.25s ease;
 }
-.dialogue-wrap.hidden { opacity: 0; pointer-events: none; }
+.dialogue-wrap.hidden { opacity: 0; pointer-events: none; visibility: hidden; transition: none; }
 
 .dialogue-top-row {
   display: flex;
@@ -5145,10 +5146,42 @@ html, body {
 /* ============================================================================
    Bilingual Language Switcher & English Typography / Layout Hardening
    ============================================================================ */
-.title-lang-switch {
+.title-top-controls {
   position: absolute;
   top: 14px;
   right: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 2;
+}
+
+.title-bgm-btn {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 180, 117, 0.36);
+  background: rgba(10, 13, 22, 0.92);
+  color: #b7c2d2;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.title-bgm-btn:hover {
+  color: #fff5da;
+  border-color: rgba(242, 213, 148, 0.62);
+}
+
+.title-bgm-btn.active {
+  background: linear-gradient(135deg, rgba(212, 180, 117, 0.28), rgba(140, 88, 42, 0.38));
+  color: #ffe8aa;
+  border-color: rgba(242, 213, 148, 0.62);
+}
+
+.title-lang-switch {
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -5157,7 +5190,6 @@ html, body {
   background: rgba(10, 13, 22, 0.92);
   border: 1px solid rgba(212, 180, 117, 0.42);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
-  z-index: 2;
 }
 
 .lang-seg-btn {
@@ -5572,7 +5604,8 @@ html[data-lang="en"] .ending-chip {
 
 /* Mobile Portrait Adjustments */
 @media (max-width: 760px) {
-  .title-lang-switch { position: static; margin: 0 auto 8px; }
+  .title-top-controls { position: static; justify-content: center; margin: 0 auto 8px; }
+  .title-lang-switch { margin: 0; }
   .app-shell { padding: 0; }
   .stage { width: 100%; height: 100%; max-height: 100%; aspect-ratio: auto; border-radius: 0; border: none; }
 

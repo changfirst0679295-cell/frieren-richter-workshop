@@ -24,6 +24,7 @@ const REQUIRED_FILES = [
   "story_en.js",
   "i18n.js",
   "app.js",
+  "assets/bgm_title_menu.mp3",
   "assets/bgm_daily_workshop.mp3",
   "assets/bgm_bad_ending.mp3"
 ];

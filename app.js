@@ -25,6 +25,29 @@
     img.src = url;
   }
 
+  function swapImageSafely(imgEl, nextUrl) {
+    if (!imgEl || !nextUrl) return;
+    const curRaw = (imgEl.getAttribute("src") || "").replace(/[?&]r=\d+$/, "");
+    if (curRaw === nextUrl && imgEl.complete && imgEl.naturalWidth > 0) {
+      imgEl.style.opacity = "1";
+      return;
+    }
+    const token = String((Number(imgEl.dataset.swapToken || "0") || 0) + 1);
+    imgEl.dataset.swapToken = token;
+    imgEl.style.opacity = "0";
+    const reveal = () => {
+      if (imgEl.dataset.swapToken !== token) return;
+      imgEl.style.opacity = "1";
+    };
+    imgEl.onload = reveal;
+    imgEl.src = nextUrl;
+    if (imgEl.complete && imgEl.naturalWidth > 0) {
+      reveal();
+    } else {
+      setTimeout(reveal, 2500);
+    }
+  }
+
   document.addEventListener(
     "error",
     (ev) => {
@@ -367,6 +390,7 @@
   const nextIndicator = document.getElementById("nextIndicator");
 
   const titleScreen = document.getElementById("titleScreen");
+  const btnTitleBgm = document.getElementById("btnTitleBgm");
   const titleSaveSummary = document.getElementById("titleSaveSummary");
   const btnContinueSound = document.getElementById("btnContinueSound");
   const btnStartSound = document.getElementById("btnStartSound");
@@ -1617,15 +1641,32 @@
   }
 
   // ==========================================================================
-  // Web Audio API + Adaptive Dual-Track BGM Sound Engine (Daily + Bad Ending)
+  // Web Audio API + Extensible Multi-Track Adaptive BGM Sound Engine
+  // (Title & Menu + Daily Workshop + Bad Ending; add new tracks via BGM_TRACK_DEFS)
   // ==========================================================================
-  const BGM_MOOD_CONFIG = {
-    daily:     { vol: 0.36, badVol: 0,    rain: 0.022 },
-    workbench: { vol: 0.22, badVol: 0,    rain: 0.03 },
-    title:     { vol: 0.18, badVol: 0,    rain: 0.032 },
-    ambient:   { vol: 0,    badVol: 0,    rain: 0.048 },
-    badEnding: { vol: 0,    badVol: 0.42, rain: 0.034 }
+  const BGM_TRACK_DEFS = {
+    title:  { id: "bgmTitleAudio",  src: "assets/bgm_title_menu.mp3",     fadeInMs: 700 },
+    daily:  { id: "bgmDailyAudio",  src: "assets/bgm_daily_workshop.mp3", fadeInMs: 580 },
+    badEnd: { id: "bgmBadEndAudio", src: "assets/bgm_bad_ending.mp3",     fadeInMs: 760 }
   };
+
+  const BGM_MOOD_CONFIG = {
+    title:     { track: "title",  vol: 0.36, rain: 0.028 },
+    daily:     { track: "daily",  vol: 0.36, rain: 0.022 },
+    workbench: { track: "daily",  vol: 0.22, rain: 0.03 },
+    ambient:   { track: null,     vol: 0,    rain: 0.048 },
+    badEnding: { track: "badEnd", vol: 0.42, rain: 0.034 }
+  };
+
+  function syncTitleBgmButton() {
+    if (!btnTitleBgm) return;
+    btnTitleBgm.classList.toggle("active", soundEnabled);
+    btnTitleBgm.setAttribute("aria-pressed", soundEnabled ? "true" : "false");
+    btnTitleBgm.textContent = soundEnabled ? L("♪ 音樂：開", "♪ Music: On") : L("♪ 音樂", "♪ Music");
+    btnTitleBgm.title = soundEnabled
+      ? L("標題與遊戲音樂已開啟（點擊靜音）", "Title & workshop music is On (click to mute)")
+      : L("開啟標題與選擇介面背景音樂", "Play title & menu background music");
+  }
 
   const SoundEngine = {
     ctx: null,
@@ -1633,44 +1674,37 @@
     rainGain: null,
     bgmTimer: null,
     noteStep: 0,
+    tracks: {},
+    titleAudio: document.getElementById("bgmTitleAudio"),
     dailyAudio: document.getElementById("bgmDailyAudio"),
     badEndAudio: document.getElementById("bgmBadEndAudio"),
-    dailyBound: false,
-    badEndBound: false,
-    dailyFailed: false,
-    badEndFailed: false,
+    tracksBound: false,
     bgmMood: "title",
-    fadeTimers: { daily: null, badEnd: null },
 
-    bindDailyAudio() {
-      if (!this.dailyBound) {
-        this.dailyBound = true;
-        if (!this.dailyAudio) {
-          this.dailyAudio = new Audio("assets/bgm_daily_workshop.mp3");
-          this.dailyAudio.loop = true;
-          this.dailyAudio.preload = "none";
+    bindTracks() {
+      if (this.tracksBound) return;
+      this.tracksBound = true;
+      Object.entries(BGM_TRACK_DEFS).forEach(([key, def]) => {
+        let el = document.getElementById(def.id);
+        if (!el) {
+          el = new Audio(def.src);
+          el.loop = true;
+          el.preload = "none";
         }
-        this.dailyAudio.volume = 0;
-        this.dailyAudio.addEventListener("error", () => {
-          this.dailyFailed = true;
+        el.volume = 0;
+        const entry = { key, el, failed: false, fadeTimer: null, fadeInMs: def.fadeInMs || 600 };
+        el.addEventListener("error", () => {
+          entry.failed = true;
         });
-      }
-      if (!this.badEndBound) {
-        this.badEndBound = true;
-        if (!this.badEndAudio) {
-          this.badEndAudio = new Audio("assets/bgm_bad_ending.mp3");
-          this.badEndAudio.loop = true;
-          this.badEndAudio.preload = "none";
-        }
-        this.badEndAudio.volume = 0;
-        this.badEndAudio.addEventListener("error", () => {
-          this.badEndFailed = true;
-        });
-      }
+        this.tracks[key] = entry;
+      });
+      this.titleAudio = this.tracks.title ? this.tracks.title.el : null;
+      this.dailyAudio = this.tracks.daily ? this.tracks.daily.el : null;
+      this.badEndAudio = this.tracks.badEnd ? this.tracks.badEnd.el : null;
     },
 
     init() {
-      this.bindDailyAudio();
+      this.bindTracks();
       if (this.ctx) return;
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return;
@@ -1683,17 +1717,18 @@
     },
 
     shouldPlayAmbientChime() {
-      if (this.bgmMood === "badEnding") {
-        return this.badEndFailed || !this.badEndAudio;
-      }
-      return this.bgmMood === "ambient" || this.dailyFailed || !this.dailyAudio;
+      const cfg = BGM_MOOD_CONFIG[this.bgmMood] || BGM_MOOD_CONFIG.ambient;
+      if (!cfg.track) return true;
+      const entry = this.tracks[cfg.track];
+      return !entry || entry.failed || !entry.el;
     },
 
-    fadeTrackVolume(trackKey, audioEl, targetVol, durationMs = 550, pauseAtZero = false) {
-      if (!audioEl) return;
-      if (this.fadeTimers[trackKey]) {
-        clearInterval(this.fadeTimers[trackKey]);
-        this.fadeTimers[trackKey] = null;
+    fadeTrackVolume(entry, targetVol, durationMs = 550, pauseAtZero = false) {
+      if (!entry || !entry.el) return;
+      const audioEl = entry.el;
+      if (entry.fadeTimer) {
+        clearInterval(entry.fadeTimer);
+        entry.fadeTimer = null;
       }
       const clamped = Math.max(0, Math.min(1, targetVol));
       const startVol = Number.isFinite(audioEl.volume) ? audioEl.volume : 0;
@@ -1707,14 +1742,14 @@
       const stepMs = 30;
       const totalSteps = Math.max(1, Math.round(durationMs / stepMs));
       let step = 0;
-      this.fadeTimers[trackKey] = setInterval(() => {
+      entry.fadeTimer = setInterval(() => {
         step += 1;
         const t = Math.min(1, step / totalSteps);
         const nextVol = Math.max(0, Math.min(1, startVol + (clamped - startVol) * t));
         audioEl.volume = nextVol;
         if (t >= 1) {
-          clearInterval(this.fadeTimers[trackKey]);
-          this.fadeTimers[trackKey] = null;
+          clearInterval(entry.fadeTimer);
+          entry.fadeTimer = null;
           audioEl.volume = clamped;
           if (pauseAtZero && clamped <= 0.001 && !audioEl.paused) {
             audioEl.pause();
@@ -1723,14 +1758,15 @@
       }, stepMs);
     },
 
-    syncTrack(trackKey, audioEl, failed, targetVol, { restart = false, fast = false, fadeInMs = 580 } = {}) {
-      if (!audioEl) return;
+    syncTrack(entry, targetVol, { restart = false, fast = false } = {}) {
+      if (!entry || !entry.el) return;
+      const audioEl = entry.el;
       audioEl.dataset.mood = this.bgmMood;
       audioEl.dataset.targetVol = String(soundEnabled ? targetVol : 0);
-      if (failed) return;
+      if (entry.failed) return;
 
       if (!soundEnabled || targetVol <= 0) {
-        this.fadeTrackVolume(trackKey, audioEl, 0, fast ? 160 : 520, true);
+        this.fadeTrackVolume(entry, 0, fast ? 160 : 520, true);
         return;
       }
 
@@ -1749,11 +1785,11 @@
           playPromise.catch(() => {});
         }
       }
-      this.fadeTrackVolume(trackKey, audioEl, targetVol, fast ? 220 : fadeInMs, false);
+      this.fadeTrackVolume(entry, targetVol, fast ? 220 : entry.fadeInMs, false);
     },
 
     applyBgmState({ restart = false, fast = false } = {}) {
-      this.bindDailyAudio();
+      this.bindTracks();
       const cfg = BGM_MOOD_CONFIG[this.bgmMood] || BGM_MOOD_CONFIG.ambient;
 
       if (this.rainGain && this.ctx) {
@@ -1762,15 +1798,13 @@
         this.rainGain.gain.linearRampToValueAtTime(cfg.rain, now + (fast ? 0.18 : 0.45));
       }
 
-      this.syncTrack("daily", this.dailyAudio, this.dailyFailed, cfg.vol || 0, {
-        restart: restart && (cfg.vol || 0) > 0,
-        fast,
-        fadeInMs: 580
-      });
-      this.syncTrack("badEnd", this.badEndAudio, this.badEndFailed, cfg.badVol || 0, {
-        restart: restart && (cfg.badVol || 0) > 0,
-        fast,
-        fadeInMs: 760
+      Object.keys(BGM_TRACK_DEFS).forEach((key) => {
+        const entry = this.tracks[key];
+        const isActive = cfg.track === key && (cfg.vol || 0) > 0;
+        this.syncTrack(entry, isActive ? cfg.vol : 0, {
+          restart: restart && isActive,
+          fast
+        });
       });
     },
 
@@ -1794,6 +1828,7 @@
         ? L("背景音樂與工坊音效已開啟（按 M 或點擊切換）", "Music & SFX On (press M or click to toggle)")
         : L("背景音樂與工坊音效已靜音（按 M 或點擊切換）", "Music & SFX Muted (press M or click to toggle)");
       btnSound.classList.toggle("active", enabled);
+      syncTitleBgmButton();
     },
 
     setupRainAmbience() {
@@ -2422,16 +2457,25 @@
     stage.classList.add("shake");
   }
 
-  function applyPortraits(leftSpec, rightSpec) {
+  function applyPortraits(leftSpec, rightSpec, opts = {}) {
+    const instant = Boolean(opts && opts.instant);
     const updateSlot = (slot, img, spec) => {
       if (!spec || spec === "none") {
-        slot.classList.add("hidden");
-        slot.classList.remove("dim");
+        if (instant) {
+          slot.style.transition = "none";
+          slot.classList.add("hidden");
+          slot.classList.remove("dim");
+          void slot.offsetWidth;
+          slot.style.transition = "";
+        } else {
+          slot.classList.add("hidden");
+          slot.classList.remove("dim");
+        }
         return;
       }
       const isDim = spec.endsWith("_dim");
       const key = isDim ? spec.replace("_dim", "") : spec;
-      if (ASSETS[key]) img.src = ASSETS[key];
+      if (ASSETS[key]) swapImageSafely(img, ASSETS[key]);
       slot.classList.remove("hidden");
       slot.classList.toggle("dim", isDim);
     };
@@ -4089,7 +4133,7 @@
     const rMeta = getRarityMeta(activeRarity);
     workbenchPanel.className = `workbench-panel rarity-${activeRarity}`;
     wbItemThumbBtn.className = `item-thumb-frame rarity-${activeRarity}`;
-    wbItemThumbImg.src = customer.itemArt || ASSETS.item_wood_staff || "";
+    swapImageSafely(wbItemThumbImg, customer.itemArt || ASSETS.item_wood_staff || "");
     wbItemThumbImg.alt = customer.itemName;
     wbRarityBadge.className = `rarity-pill rarity-${activeRarity}`;
     wbRarityBadge.textContent = rMeta.badge;
@@ -4124,7 +4168,7 @@
     icCardFrame.className = `ic-card rarity-${rKey}`;
     icRarityPill.className = `rarity-pill rarity-${rKey}`;
     icRarityPill.textContent = rMeta.badge;
-    icArtImg.src = art || "";
+    swapImageSafely(icArtImg, art || "");
     icArtImg.alt = title || "";
     icTitle.textContent = title || "";
     icMeta.textContent = meta || "";
@@ -4569,6 +4613,8 @@
     phase = "event";
     hideEpicBanner();
     updateChatButtonVisibility();
+    if (dialogueWrap) dialogueWrap.classList.add("hidden");
+    applyPortraits("none", "none", { instant: true });
 
     if (!Array.isArray(gameState.seenEventIds)) gameState.seenEventIds = [];
     let unseen = RANDOM_EVENTS.filter((ev) => !gameState.seenEventIds.includes(ev.id));
@@ -4935,6 +4981,8 @@
     phase = "commission";
     hideEpicBanner();
     updateChatButtonVisibility();
+    if (dialogueWrap) dialogueWrap.classList.add("hidden");
+    applyPortraits("none", "none", { instant: true });
     refreshHud();
 
     const total = Math.max(1, nightSlots.length);
@@ -5384,12 +5432,12 @@
     dialogueWrap.classList.add("hidden");
     nightEndOverlay.classList.remove("active");
     if (victoryEndingModal) victoryEndingModal.classList.add("hidden");
-    applyPortraits("none", "none");
+    applyPortraits("none", "none", { instant: true });
     setStageBg(ASSETS.shopClosed);
 
     const res = lastClosureResult || evaluateAndUnlockClosureEnding();
     const cl = res && res.closure ? res.closure : null;
-    if (closureCgImg) closureCgImg.src = ASSETS.shopClosed || "assets/cg_shop_closed.jpg";
+    if (closureCgImg) swapImageSafely(closureCgImg, ASSETS.shopClosed || "assets/cg_shop_closed.jpg");
     if (closureEyebrow) {
       closureEyebrow.textContent = cl
         ? `${cl.badge}${res.isNew ? " ‧ NEW!" : ""}`
@@ -5481,12 +5529,12 @@
     dialogueWrap.classList.add("hidden");
     nightEndOverlay.classList.remove("active");
     closureModal.classList.add("hidden");
-    applyPortraits("none", "none");
+    applyPortraits("none", "none", { instant: true });
     setStageBg(ASSETS.shopDawn);
 
     lastNight4EndingRes = evaluateAndUnlockRunEnding();
     const endObj = lastNight4EndingRes && lastNight4EndingRes.ending ? lastNight4EndingRes.ending : null;
-    if (victoryCgImg) victoryCgImg.src = ASSETS.shopDawn || "assets/cg_shop_dawn.jpg";
+    if (victoryCgImg) swapImageSafely(victoryCgImg, ASSETS.shopDawn || "assets/cg_shop_dawn.jpg");
     if (victoryEyebrow) {
       victoryEyebrow.textContent = endObj
         ? `${endObj.badge}${lastNight4EndingRes.isNew ? " ‧ NEW!" : ""}`
@@ -6294,7 +6342,7 @@
     dialogueWrap.classList.add("hidden");
     closureModal.classList.add("hidden");
     if (victoryEndingModal) victoryEndingModal.classList.add("hidden");
-    applyPortraits("none", "none");
+    applyPortraits("none", "none", { instant: true });
 
     const passed = nightNet >= currentNightCfg.quota;
     SoundEngine.setBgmMood(passed ? "daily" : "ambient");
@@ -6813,6 +6861,14 @@
     closureModal.classList.add("hidden");
     if (victoryEndingModal) victoryEndingModal.classList.add("hidden");
     nightEndOverlay.classList.remove("active");
+    if (dialogueWrap) dialogueWrap.classList.add("hidden");
+    applyPortraits("none", "none", { instant: true });
+    if (pendingOpeningSound) {
+      SoundEngine.bgmMood = "title";
+      SoundEngine.setEnabled(true);
+    } else {
+      SoundEngine.setEnabled(false);
+    }
     openingModal.classList.remove("hidden");
   }
 
@@ -6952,10 +7008,11 @@
     setStageBg(ASSETS.shop);
     syncLanternAtmosphere();
     Particles.setMode("rain");
-    applyPortraits("none", "none");
+    applyPortraits("none", "none", { instant: true });
     logModal.classList.add("hidden");
     closeItemCardModal();
     refreshTitleScreenSave();
+    syncTitleBgmButton();
     titleScreen.classList.add("active");
   }
 
@@ -7061,6 +7118,18 @@
   }
 
   // Event Listeners
+  if (btnTitleBgm) {
+    btnTitleBgm.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!soundEnabled) {
+        SoundEngine.bgmMood = "title";
+        SoundEngine.setEnabled(true);
+      } else {
+        SoundEngine.setEnabled(false);
+      }
+    });
+  }
+
   btnContinueSound.addEventListener("click", (e) => {
     e.stopPropagation();
     startGameSession(true, true);
@@ -7201,10 +7270,14 @@
         titleScreen.classList.add("active");
       } else if (phase === "nightEnd") {
         nightEndOverlay.classList.add("active");
+        const passed = currentNightCfg ? nightNet >= currentNightCfg.quota : true;
+        SoundEngine.setBgmMood(passed ? "daily" : "ambient");
       } else if (phase === "closure") {
         closureModal.classList.remove("hidden");
+        SoundEngine.setBgmMood("badEnding");
       } else if (phase === "victoryEnding" && victoryEndingModal) {
         victoryEndingModal.classList.remove("hidden");
+        SoundEngine.setBgmMood("daily");
       }
     });
   }
@@ -7448,6 +7521,7 @@
         ? L("背景音樂與工坊音效已開啟（按 M 或點擊切換）", "Music & SFX On (press M or click to toggle)")
         : L("背景音樂與工坊音效已靜音（按 M 或點擊切換）", "Music & SFX Muted (press M or click to toggle)");
     }
+    syncTitleBgmButton();
     refreshTitleScreenSave();
     if (started) {
       if (currentNightCfg && NIGHT_CONFIGS[gameState.night]) {
@@ -7558,5 +7632,6 @@
   if (btnSound) {
     btnSound.textContent = soundEnabled ? L("音效：開", "SFX: On") : L("音效：關", "SFX: Off");
   }
+  syncTitleBgmButton();
   refreshTitleScreenSave();
 })();
